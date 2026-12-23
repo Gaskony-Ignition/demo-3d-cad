@@ -204,8 +204,6 @@
   html.light .layers span.part { background: var(--warn); }
   html.light .cam { background: var(--panel); border-color: var(--line); color: var(--ink); }
   html.light .cam.active { background: #d3e8f3; border-color: var(--info); color: #0a5478; }
-  html.light .pill.run { background: #dcf2e4; border-color: #8fcfa8; color: #14683a; }
-  html.light .pill.idle { background: #e8ecf0; border-color: var(--line); }
 
   /* ---- link state ---- */
   #link {
@@ -745,9 +743,10 @@
   var EXPOSURE = 1.0;
 
   // Tone mapping is what gives the metal its range, and it also shifts flat
-  // colours. The photo-eye beams are a STATE colour, so they are fed through
-  // the inverse of the ACES curve first and come out on screen as exactly the
-  // green and red the rest of the project uses.
+  // colours. The photo-eye beams are a STATE colour and must come out as exactly
+  // the green and red the rest of the project uses. In SD they are simply left
+  // out of the curve. HD puts the whole frame through it, so there they are fed
+  // through its inverse first; a value below zero is part of that answer.
   function beforeTone(hex) {
     var c = new THREE.Color(hex);
     if (!LOOK) return c;
@@ -760,9 +759,13 @@
       v[k] = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
     });
     v.applyMatrix3(IN).multiplyScalar(0.6 / EXPOSURE);
-    return c.setRGB(Math.max(0, v.x), Math.max(0, v.y), Math.max(0, v.z), THREE.LinearSRGBColorSpace);
+    c.r = v.x; c.g = v.y; c.b = v.z;
+    return c;
   }
-  var BEAM_RUN = beforeTone(COL.run), BEAM_FAULT = beforeTone(COL.fault);
+  var FAULT_GLOW = beforeTone(COL.fault);
+  FAULT_GLOW.setRGB(Math.max(0, FAULT_GLOW.r), Math.max(0, FAULT_GLOW.g), Math.max(0, FAULT_GLOW.b), THREE.LinearSRGBColorSpace);
+  var BEAM_RUN = HD ? beforeTone(COL.run) : new THREE.Color(COL.run);
+  var BEAM_FAULT = HD ? beforeTone(COL.fault) : new THREE.Color(COL.fault);
 
   // A fixed-seed generator: the same floor and the same cartons every load.
   function rng(seed) {
@@ -1103,6 +1106,7 @@
       var b = e.children.filter(function (c) { return /^peBeam/.test(c.name); })[0];
       if (!b) return;
       b.userData.noAO = true;
+      b.material.toneMapped = false;
       [-1, 1].forEach(function (z) { heads.push([gBox(0.06, 0.075, 0.05), b.position.x, beamY, z * (W / 2 + 0.105)]); });
     });
     if (heads.length) put(by.InfeedConveyor, merge(heads), LK.black, false);
@@ -2406,7 +2410,7 @@
           // stands, or orange plus red comes out as a slightly pinker orange.
           var c0 = m.userData.paint || (m.userData.paint = m.material.color.clone());
           m.material.color.copy(c0).multiplyScalar(on ? 0.45 - 0.25 * pulse : 1);
-          m.material.emissive.copy(BEAM_FAULT);
+          m.material.emissive.copy(FAULT_GLOW);
           m.material.emissiveIntensity = on ? 0.35 + 0.55 * pulse : 0;
           return;
         }

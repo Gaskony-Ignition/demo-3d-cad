@@ -175,6 +175,48 @@ header = {
             },
         },
         {
+            # Swaps the page to ?quality=hd. Off by default: the standard view
+            # is the one a panel with no graphics card can run. CadModel's
+            # builder strips this node too.
+            "type": "ia.input.button",
+            "meta": {"name": "HdToggle", "tooltip": {
+                "enabled": True,
+                "text": "High definition 3D: the building, finer shadows and ambient occlusion. "
+                        "Needs a graphics card."}},
+            "position": {"shrink": 0},
+            "props": {
+                "text": "HD",
+                "style": {
+                    "backgroundColor": "var(--md-well, #262e36)",
+                    "color": "var(--md-ink-mid, #cdd6dd)",
+                    "border": "1px solid var(--md-line-soft, #38424c)",
+                    "borderRadius": "7px",
+                    "fontWeight": "bold",
+                    "fontSize": "12.5px",
+                    "minHeight": "38px",
+                    "padding": "0 16px",
+                    "alignItems": "center",
+                },
+            },
+            "propConfig": {
+                "props.style.backgroundColor": {"binding": expr_binding(
+                    'if({view.custom.hd}, "var(--md-info-bg-2, #14313e)", "var(--md-well, #262e36)")')},
+                "props.style.color": {"binding": expr_binding(
+                    'if({view.custom.hd}, "var(--md-info-ink, #9fdcf5)", "var(--md-ink-mid, #cdd6dd)")')},
+                "props.style.borderColor": {"binding": expr_binding(
+                    'if({view.custom.hd}, "var(--md-info-line, #1e546c)", "var(--md-line-soft, #38424c)")')},
+            },
+            "events": {
+                "component": {
+                    "onActionPerformed": {
+                        "type": "script",
+                        "scope": "G",
+                        "config": {"script": "\tself.view.custom.hd = not self.view.custom.hd\n"},
+                    }
+                }
+            },
+        },
+        {
             # Opens the geometry panel beside the 3D view. CadModel's builder
             # copies this header and strips THIS node by name - a toggle for a
             # panel that view does not have would be an inert button.
@@ -305,7 +347,8 @@ bind(
     ' + "&hud=" + if({view.params.hud}, "1", "0")'
     ' + "&theme=" + {view.params.theme}'
     ' + "&watermark=" + if({view.params.watermark}, "1", "0")'
-    ' + if({view.params.scene} = "", "", "&scene=" + {view.params.scene})',
+    ' + if({view.params.scene} = "", "", "&scene=" + {view.params.scene})'
+    ' + if({view.custom.hd}, "&quality=hd", "")',
 )
 cell_iframe["propConfig"]["props.src"]["binding"]["transforms"] = [
     {"type": "script", "code": '\treturn MachineDemo.ui.webdevUrl("%s", value)' % WEBDEV_RES}]
@@ -526,7 +569,7 @@ body = {
 }
 
 view = {
-    "custom": {"geometry": False},
+    "custom": {"geometry": False, "hd": False},
     "params": {
         "camera": "overview",
         "hud": True,

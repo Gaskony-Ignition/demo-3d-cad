@@ -81,6 +81,7 @@ if header_slot is None:
 header_slot.pop("propConfig", None)
 
 drop(header_slot, "GeomToggle")
+drop(header_slot, "HdToggle")
 find(header_slot, "Heading")["props"]["text"] = TITLE
 find(header_slot, "Subheading")["props"]["text"] = SUBTITLE
 # RobotState reads the cell's own tags; a CAD model has none.

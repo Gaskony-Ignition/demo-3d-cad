@@ -198,22 +198,23 @@
       out[3 * i] = x / l; out[3 * i + 1] = y / l; out[3 * i + 2] = z / l;
     }
     g.setAttribute("normal", new THREE.BufferAttribute(out, 3));
-  }
 
-  // Tone mapping shifts flat colours. The fault red is a STATE colour, so it
-  // goes through the inverse of the curve first and lands on screen unchanged.
-  function beforeTone(hex) {
-    var c = new THREE.Color(hex);
-    var OUT = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
-    var IN = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777).invert();
-    var v = new THREE.Vector3(c.r, c.g, c.b).applyMatrix3(OUT);
-    ["x", "y", "z"].forEach(function (k) {
-      var y = Math.max(0, Math.min(0.98, v[k]));
-      var A = 1 - 0.983729 * y, B = 0.0245786 - 0.4329510 * y, C = -0.000090537 - 0.238081 * y;
-      v[k] = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
-    });
-    v.applyMatrix3(IN).multiplyScalar(0.6);
-    return c.setRGB(Math.max(0, v.x), Math.max(0, v.y), Math.max(0, v.z), THREE.LinearSRGBColorSpace);
+    // A shell with no holes, wound outwards, never shows the inside of a face, so
+    // those faces need not be drawn. Every edge must be used once each way and
+    // the volume come out positive; anything else keeps both sides.
+    var edges = {}, open = 0, volume = 0;
+    for (i = 0; i < n; i += 3) {
+      var t = [keys[i], keys[i + 1], keys[i + 2]];
+      if (t[0] === t[1] || t[1] === t[2] || t[2] === t[0]) continue;
+      for (k = 0; k < 3; k++) {
+        var to = t[k] + "|" + t[(k + 1) % 3], back = t[(k + 1) % 3] + "|" + t[k];
+        if (edges[back]) { edges[back]--; open--; } else { edges[to] = (edges[to] || 0) + 1; open++; }
+      }
+      var A = 3 * i, B = A + 3, C = A + 6;
+      volume += p[A] * (p[B + 1] * p[C + 2] - p[B + 2] * p[C + 1]) - p[A + 1] * (p[B] * p[C + 2] - p[B + 2] * p[C]) +
+                p[A + 2] * (p[B] * p[C + 1] - p[B + 1] * p[C]);
+    }
+    g.userData.closed = open === 0 && volume > 0;
   }
 
   function fetchBytes(url) {
@@ -309,22 +310,8 @@
     var renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    // Four compares blended by where the pixel falls between them, in place of
-    // the library's seventeen: the same edge for a quarter of the reads, which
-    // is most of what a frame costs on a machine with no GPU.
-    THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
-      /vec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;\s*float dx0[\s\S]*?\( 1\.0 \/ 17\.0 \);/,
-      "vec2 tx = vec2( 1.0 ) / shadowMapSize; vec2 pp = shadowCoord.xy * shadowMapSize - 0.5; vec2 ff = fract( pp );" +
-      "vec2 b0 = ( floor( pp ) + 0.5 ) * tx;" +
-      "shadow = mix( mix( texture2DCompare( shadowMap, b0, shadowCoord.z ), texture2DCompare( shadowMap, b0 + vec2( tx.x, 0.0 ), shadowCoord.z ), ff.x )," +
-      " mix( texture2DCompare( shadowMap, b0 + vec2( 0.0, tx.y ), shadowCoord.z ), texture2DCompare( shadowMap, b0 + tx, shadowCoord.z ), ff.x ), ff.y );");
-    // The model does not move under the light, so its shadow is drawn once.
-    renderer.shadowMap.autoUpdate = false;
     document.body.appendChild(renderer.domElement);
-    var FAULT_RED = beforeTone(COL_FAULT), tint = new THREE.Color();
+    var tint = new THREE.Color();
     var cv = renderer.domElement;
 
     var scene = new THREE.Scene();
@@ -336,27 +323,34 @@
     window.__cadScene = scene;
     var camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
 
-    // Studio light, built here rather than loaded: a dim room with one broad
-    // softbox overhead and a strip each side. Reflected in the surface, those
-    // three edges are what show where a part curves.
-    (function () {
-      var room = new THREE.Scene();
-      function slab(w, h, d, x, y, z, v, back) {
-        var m = new THREE.MeshBasicMaterial({ side: back ? THREE.BackSide : THREE.FrontSide });
-        m.color.setRGB(v * 0.96, v, v * 1.05);
-        var b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); room.add(b);
-      }
-      slab(20, 12, 20, 0, 2, 0, 0.16, true);
-      slab(9, 0.1, 6, 0, 7.5, 1, 3.2);
-      slab(0.1, 6, 2.2, -9, 3, 3, 4);
-      slab(2.2, 6, 0.1, 5, 3, -9, 3.5);
-      var pm = new THREE.PMREMGenerator(renderer);
-      scene.environment = pm.fromScene(room, 0.03).texture;
-      pm.dispose();
-    })();
-    var key = new THREE.DirectionalLight(0xfff6ea, 1.25);
-    key.castShadow = true; key.shadow.mapSize.set(512, 512);
-    scene.add(key, key.target);
+    // One light to shape the part and give it a highlight, and sky and ground
+    // light to fill the rest, written out for exactly that: the library's own
+    // material spends twice as long a pixel on lights this page does not have.
+    // No tone mapping, so the fault red reaches the screen as it is written.
+    var LIGHT = new THREE.Vector3(1.1, 2.6, 0.9);
+    function partMaterial(hex, side) {
+      var m = new THREE.ShaderMaterial({
+        side: side,
+        uniforms: { color: { value: new THREE.Color(hex) }, glow: { value: new THREE.Color(0) },
+                    sun: { value: LIGHT.clone().normalize() } },
+        vertexShader:
+          "varying vec3 n; varying vec3 e; void main() { vec4 w = modelMatrix * vec4( position, 1.0 );" +
+          " n = mat3( modelMatrix ) * normal; e = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+        fragmentShader:
+          "uniform vec3 color, glow, sun; varying vec3 n; varying vec3 e; void main() {" +
+          " vec3 N = normalize( n )" + (side === THREE.DoubleSide ? " * ( gl_FrontFacing ? 1.0 : -1.0 )" : "") + ";" +
+          " float up = N.y * 0.5 + 0.5, d = max( dot( N, sun ), 0.0 );" +
+          " float s = max( dot( N, normalize( normalize( e ) + sun ) ), 0.0 ); s *= s; s *= s; s *= s; s *= s; s *= s;" +
+          " vec3 lit = color * ( mix( vec3( 0.014, 0.018, 0.024 ), vec3( 0.41, 0.46, 0.50 ), up ) + vec3( 0.50, 0.48, 0.44 ) * d );" +
+          " gl_FragColor = vec4( lit + 0.10 * s * d + glow, 1.0 );" +
+          "\n#include <colorspace_fragment>\n }"
+      });
+      m.color = m.uniforms.color.value;
+      m.emissive = new THREE.Color(0);
+      m.emissiveIntensity = 0;
+      m.onBeforeRender = function () { m.uniforms.glow.value.copy(m.emissive).multiplyScalar(m.emissiveIntensity); m.uniformsNeedUpdate = true; };
+      return m;
+    }
 
     // CAD is Z-up; three.js is Y-up. Rotate only the MODEL, never the scene -
     // scene.rotation turns the lights with it and lights the model from below.
@@ -371,9 +365,8 @@
       var entry = { name: p.name, meshes: [], alarm: null };
       p.geometries.forEach(function (g) {
         var base = g.color != null ? g.color : COL_BASE;
-        var mesh = new THREE.Mesh(g.geometry, new THREE.MeshStandardMaterial(
-          { color: base, metalness: 0.0, roughness: 0.42, side: THREE.DoubleSide }));
-        mesh.castShadow = mesh.receiveShadow = true;
+        var mesh = new THREE.Mesh(g.geometry, partMaterial(base,
+          g.geometry.userData.closed ? THREE.FrontSide : THREE.DoubleSide));
         mesh.name = p.name;
         mesh.userData.base = base;
         root.add(mesh);
@@ -401,39 +394,100 @@
     var span = Math.max(size.x, size.y, size.z) || 1;
     // the grid is sized to the footprint, with a margin round it
     var foot = Math.max(size.x, size.z) * 1.6 || span;
-    // The floor: a disc that catches the shadow and fades to the background, so
-    // the grid has something to be drawn on and no edge to stop at.
-    function fade(draw) {
-      var c = document.createElement("canvas"); c.width = c.height = 1024;
-      var g = c.getContext("2d"); draw(g, 1024);
-      g.globalCompositeOperation = "destination-in";
-      var r = g.createRadialGradient(512, 512, 90, 512, 512, 512);
-      r.addColorStop(0, "rgba(0,0,0,1)"); r.addColorStop(0.55, "rgba(0,0,0,.62)"); r.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = r; g.fillRect(0, 0, 1024, 1024);
-      var x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x;
+    // The floor: a pool of light under the model, a grid fading out past it, and
+    // the model's shadow. On a machine with no GPU every covered pixel costs, so
+    // the light and the grid are coloured at their corners, not from a picture,
+    // and only the patch the shadow falls on is textured. The colours are written
+    // as they should appear and drawn as they are.
+    var BG = [23, 27, 32], floorR = foot * 0.8, gridR = foot * 1.4;
+    function flatMaterial(tex) {
+      return new THREE.ShaderMaterial({
+        uniforms: { map: { value: tex || null } }, depthWrite: false, depthTest: false,
+        blending: tex ? THREE.MultiplyBlending : THREE.NoBlending,
+        vertexShader: (tex ? "varying vec2 v; void main() { v = uv;" : "attribute vec3 tone; varying vec3 v; void main() { v = tone;") +
+          " gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }",
+        fragmentShader: tex ? "uniform sampler2D map; varying vec2 v; void main() { gl_FragColor = vec4( vec3( 1.0 - 0.88 * texture2D( map, v ).a ), 1.0 ); }"
+                            : "varying vec3 v; void main() { gl_FragColor = vec4( v, 1.0 ); }" });
     }
-    var disc = foot * 2.6, cells = 32;
-    var floorTex = fade(function (g, W) {
-      g.fillStyle = "#4c545c"; g.fillRect(0, 0, W, W);
-      for (var i = 0; i <= cells; i++) {
-        g.fillStyle = i % 4 ? "rgba(140,154,166,.16)" : "rgba(170,184,196,.30)";
-        var a = Math.round(i * W / cells), w = i % 4 ? 1 : 2;
-        g.fillRect(a, 0, w, W); g.fillRect(0, a, W, w);
+    // Painted first and without depth, and the model goes over it: true whenever
+    // the camera is above the floor. From below, the grid is tested as usual.
+    var FLOOR = [];
+    function floorOrder(below) {
+      FLOOR.forEach(function (o, i) { o.renderOrder = (below ? 1 : -9) + i; o.material.depthTest = below; });
+    }
+    function floorLight(r) { var t = Math.min(1, r / floorR); return (1 - t * t) * (1 - t * t); }
+    function lay(object, name) {
+      object.position.y = -span * 0.002; object.name = name;
+      FLOOR.push(object); scene.add(object);
+    }
+    function toned(geometry, colourAt) {
+      var a = geometry.attributes.position, t = new Float32Array(a.count * 3);
+      for (var i = 0; i < a.count; i++) {
+        var c = colourAt(Math.hypot(a.getX(i), a.getZ(i)), i);
+        for (var k = 0; k < 3; k++) t[3 * i + k] = c[k] / 255;
       }
-    });
-    var floor = new THREE.Mesh(new THREE.PlaneGeometry(disc, disc),
-      new THREE.MeshLambertMaterial({ map: floorTex, transparent: true, depthWrite: false }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -span * 0.002; floor.receiveShadow = true;
-    scene.add(floor);
-    scene.add(new THREE.AmbientLight(0xdfe8f2, 0.9));
-    // The light and its shadow are sized to the model, a 20 mm part or a 20 m line.
-    var rad = box.getBoundingSphere(new THREE.Sphere()).radius;
-    key.target.position.copy(target);
-    key.position.copy(target).add(new THREE.Vector3(1.1, 2.6, 0.9).multiplyScalar(rad));
-    var sc = key.shadow.camera;
-    sc.left = sc.bottom = -rad * 1.25; sc.right = sc.top = rad * 1.25; sc.near = rad * 0.2; sc.far = rad * 6;
-    key.shadow.bias = -0.0008; key.shadow.normalBias = rad * 0.004;
-    renderer.shadowMap.needsUpdate = true;
+      geometry.setAttribute("tone", new THREE.BufferAttribute(t, 3));
+      return geometry;
+    }
+    function lit(r, add) { var f = floorLight(r); return BG.map(function (b, k) { return b + (40 + 2 * k) * f + (add || 0); }); }
+    var pool = new THREE.RingGeometry(0, floorR, 40, 8); pool.rotateX(-Math.PI / 2);
+    lay(new THREE.Mesh(toned(pool, function (r) { return lit(r); }), flatMaterial()), "floor");
+
+    // Lines are cut into short runs so that each can fade along its length.
+    var pts = [], strong = [], step = foot / 12, n = Math.floor(gridR / step), at, k, q;
+    for (k = -n; k <= n; k++) {
+      at = k * step;
+      // The fine lines stop with the light; only every fourth runs on past it.
+      var reach = k % 4 ? floorR * 0.9 : gridR, runs = 8;
+      if (Math.abs(at) >= reach) continue;
+      var half = Math.sqrt(reach * reach - at * at);
+      for (q = 0; q < runs; q++) {
+        var a0 = -half + 2 * half * q / runs, a1 = -half + 2 * half * (q + 1) / runs;
+        pts.push(at, 0, a0, at, 0, a1, a0, 0, at, a1, 0, at);
+        for (var e = 0; e < 4; e++) strong.push(k % 4 === 0);
+      }
+    }
+    var lines = new THREE.BufferGeometry();
+    lines.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    toned(lines, function (r, i) { return lit(r, (strong[i] ? 34 : 13) * Math.max(0, 1 - Math.pow(r / (strong[i] ? gridR : floorR * 0.9), 2))); });
+    lay(new THREE.LineSegments(lines, flatMaterial()), "floorGrid");
+
+    // The shadow. Nothing on this page moves under the light, so it is worked
+    // out once: every point slides down the light on to the floor and is looked
+    // at from above.
+    (function () {
+      var W = 512, sx = -LIGHT.x / LIGHT.y, sz = -LIGHT.z / LIGHT.y, soft = span * 0.02;
+      var x0 = box.min.x + Math.min(0, sx * size.y) - soft, x1 = box.max.x + Math.max(0, sx * size.y) + soft;
+      var z0 = box.min.z + Math.min(0, sz * size.y) - soft, z1 = box.max.z + Math.max(0, sz * size.y) + soft;
+      var w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      var flat = new THREE.Scene(), holder = new THREE.Group();
+      holder.matrixAutoUpdate = false;
+      holder.matrix.set(1, sx, 0, 0,  0, 1, 0, 0,  0, sz, 1, 0,  0, 0, 0, 1);
+      flat.add(holder); holder.add(root);
+      flat.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+      var up = new THREE.OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0, size.y + span);
+      up.position.set(cx, size.y + span * 0.5, cz); up.rotation.x = -Math.PI / 2;
+      var rt = new THREE.WebGLRenderTarget(W, W), px = new Uint8Array(W * W * 4);
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+      renderer.render(flat, up);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, W, px);
+      renderer.setRenderTarget(null); rt.dispose(); flat.overrideMaterial.dispose();
+      scene.add(root);
+
+      function canvas() { var c = document.createElement("canvas"); c.width = c.height = W; return c; }
+      var sharp = canvas(), g = sharp.getContext("2d"), im = g.createImageData(W, W), i;
+      for (i = 0; i < W * W; i++) im.data[4 * i + 3] = px[4 * ((W - 1 - Math.floor(i / W)) * W + i % W)];
+      g.putImageData(im, 0, 0);
+      // Laid down several times a little apart, which softens the edge.
+      var c = canvas(), m = 16; g = c.getContext("2d"); g.globalAlpha = 0.09;
+      for (i = 0; i < m; i++) {
+        var u = soft * 0.55 * Math.sqrt((i + 0.5) / m);
+        g.drawImage(sharp, Math.cos(i * 2.4) * u * W / w, Math.sin(i * 2.4) * u * W / d);
+      }
+      var tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      var quad = new THREE.PlaneGeometry(w, d); quad.rotateX(-Math.PI / 2); quad.translate(cx, 0, cz);
+      lay(new THREE.Mesh(quad, flatMaterial(tex)), "floorShadow");
+    })();
 
     document.getElementById("mName").textContent =
       (MODEL || "built-in") + " · " + KIND.toUpperCase();
@@ -745,8 +799,8 @@
         p.meshes.forEach(function (m) {
           // The surface is dimmed under the red, so a pale part goes red
           // rather than pink; the pulse still swings between the two.
-          m.material.emissive.copy(FAULT_RED);
-          m.material.emissiveIntensity = a ? 0.4 + level * 0.7 : 0;
+          m.material.emissive.setHex(a ? COL_FAULT : 0x000000);
+          m.material.emissiveIntensity = level;
           tint.setHex(p.name === selected && !a ? COL_SEL : m.userData.base);
           m.material.color.copy(tint).multiplyScalar(a ? 0.3 - 0.2 * level : 1);
         });
@@ -756,7 +810,11 @@
       var look = [sph.r, sph.theta, sph.phi, target.x, target.y, target.z, selected, window.innerWidth, window.innerHeight,
                   meshes[0].material.wireframe].join() + Object.keys(PART).map(function (k) {
         var a = PART[k].alarm; return a ? (a.acked ? "a" : Math.round(pulse * 24)) : "-"; }).join();
-      if (look !== drawn || now - drawnAt > 1000) { renderer.render(scene, camera); drawn = look; drawnAt = now; }
+      if (look !== drawn || now - drawnAt > 1000) {
+        floorOrder(camera.position.y < FLOOR[0].position.y);
+        renderer.render(scene, camera);
+        drawn = look; drawnAt = now;
+      }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

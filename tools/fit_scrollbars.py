@@ -112,7 +112,7 @@ def overview(root):
         }
         rail["children"] = [c for c in rail["children"] if c not in cards] + [zones]
     rate = at(rail, "Rate")
-    rate["position"]["basis"] = "50px"
+    rate["position"]["basis"] = "45px"
     no_scroll(rate)
     for side, grow in (("A", 1), ("B", 2)):
         col = at(rate, side)
