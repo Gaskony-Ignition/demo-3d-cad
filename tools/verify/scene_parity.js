@@ -37,9 +37,12 @@ if (!GW) { console.error('give the gateway URL as the first argument, or set $GW
 // rendered - so the page has to render the HAND-BUILT cell for the comparison
 // to mean anything. Since the page's default became the document, a run
 // without this param compares the document against itself and passes for free.
+//
+// ?look=plain is REQUIRED too: the page then puts the shaped parts and textures
+// over the document's boxes (makeLook), and it is the boxes that are compared.
 const PAGE = process.env.PAGE_URL ||
   (GW + '/system/webdev/' + PROJECT + '/' + (process.env.PAGE_RES || 'cell3d')
-      + '?scene=code');
+      + '?scene=code&look=plain');
 
 // Nodes the document does not claim to build.
 //   - lights and GridHelper are scene furniture, not parts of the machine; a

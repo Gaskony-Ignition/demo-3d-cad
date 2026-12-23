@@ -416,6 +416,8 @@ pages leave Perspective. Inside a page, every asset URL is RELATIVE
 | `admin` | POST | anything | **405** — refused; the write path is gone |
 | `cell3d` | GET | (no query) | the 3D palletising cell, built from `Machine/Scene`'s parts list |
 | `cell3d` | GET | `?scene=code` | the same cell, built from the page's own JavaScript |
+| `cell3d` | GET | `?look=plain` | the parts as the document has them: no shaped parts, textures or hall |
+| `cell3d` | GET | `?q=high`, `?q=low` | pins the picture quality; without it the page steps down by itself on a slow machine |
 | `cadview` | GET | (no query) | the CAD viewer — the built-in model (every STL in the `cad` folder) |
 | `cadview` | GET | `?model=<name>` | the CAD viewer — one uploaded model |
 | `cad` | GET | `?f=list[&model=<name>]` | the model's kind (`stl`/`step`) and part files, as JSON |
@@ -478,7 +480,8 @@ reasons and neither is "in case we change our minds":
   the expected tree itself from `src/cell3d/scene.json` + `scene-render.js` and
   compares it to what the page rendered, so the page must render the *other*
   path or the comparison is the document against itself. The gate therefore
-  loads `?scene=code` explicitly.
+  loads `?scene=code&look=plain` explicitly: the look (docs/CHANGING-THE-3D-CELL.md)
+  covers the parts being compared.
 - **It is the fallback.** A document that fails to build says so on screen and
   the page falls back to code, rather than showing an empty cell in front of a
   customer.

@@ -46,7 +46,7 @@ const sample = `async () => {
   const stg2 = g('Station2');
   if (stg2) stg2.children.forEach(c => { if (c.type === 'Group' && c.visible && c.children.length === 2) visibleStack2++; });
   let rollerSpin = 0;
-  s.traverse(o => { if (o.isMesh && /Cylinder/.test(o.geometry.type) && Math.abs(o.rotation.y) > 1e-9) rollerSpin++; });
+  s.traverse(o => { if (o.isMesh && /^roller/.test(o.name) && Math.abs(o.rotation.y) > 1e-9) rollerSpin++; });
   return {
     casesPerPick: st && st.geometry ? st.geometry.casesPerPick : null,
     saysStation1: st && st.pallets && st.pallets[0] ? st.pallets[0].cases : null,

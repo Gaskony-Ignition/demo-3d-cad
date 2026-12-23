@@ -141,9 +141,30 @@ The robot itself is a chain of nested groups — `baseYaw → carriage → shoul
 real arm has. Rotating `shoulder` carries everything below it, so the
 kinematics are the nesting, not a matrix calculation.
 
-**To change what a part looks like**, find it by name and change its numbers.
-**To add a part**, add a `box()` or `cyl()` beside the ones around it. If its
-size should follow a tag, put it in `buildCell()` and read `M`.
+**To change where a part is or how big it is**, find it by name in the scene
+document and change its numbers. **To add a part**, add it to the document's
+parts list. If its size should follow a tag, give it a `Config/` path.
+
+### The look
+
+What the parts are made of is one block of `page.html`, `makeLook()`. After
+the cell is built, and again after every rebuild, it finds each part by name
+and swaps its plain box or cylinder for a shaped one of the **same size**: the
+arm's links taper between their joints, the fence becomes posts and welded
+mesh, a case gets tape and a label. So a tag or a Designer edit still changes
+the picture, and colours still come from the document's `materials`.
+
+- `SHAPE` is the table: part name to what it becomes. A part with no entry is
+  drawn as the document has it, so a new part shows up straight away.
+- `hall()` is the warehouse round the cell: scenery, with nothing live in it.
+- Every texture is painted in code when the page loads. There are no image files.
+- The ring on the robot's pedestal shows the same state as the pill in the
+  state card: green running, grey stopped, red pulsing on a fault.
+- The guarding between the viewer and the machine fades back as the camera
+  moves round.
+- On a machine that cannot hold 25 frames a second the page drops the floor
+  reflection first, then redraws shadows every fourth frame. `?q=high` and
+  `?q=low` pin it; `?look=plain` switches the look off.
 
 ---
 
@@ -156,8 +177,8 @@ camera presets — is machine agnostic.
 
 A different machine means replacing the parts list with a different one and
 pointing `applyState()` at whichever tags drive it. The existing file is the
-worked example: about 400 lines of the 1400 are the parts, and the rest is
-the plumbing you would keep.
+worked example: about 400 lines are the parts, the look is one block beside
+them, and the rest is the plumbing you would keep.
 
 For where this could go next — a scene that is *data* rather than code, or
 a real Perspective component — see [3D-AS-PERSPECTIVE.md](3D-AS-PERSPECTIVE.md).

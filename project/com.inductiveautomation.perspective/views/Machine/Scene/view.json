@@ -115,9 +115,9 @@
     },
     "materials": {
       "floor": {
-        "color": "0x272e35",
+        "color": "0x9a9fa4",
         "roughness": 0.95,
-        "metalness": 0.05
+        "metalness": 0
       },
       "steel": {
         "color": "0x8d99a3",
@@ -130,7 +130,7 @@
         "roughness": 0.3
       },
       "fence": {
-        "color": "0x6d7982",
+        "color": "0x2f363c",
         "metalness": 0.55,
         "roughness": 0.7
       },
@@ -143,12 +143,12 @@
         "depthWrite": false
       },
       "arm": {
-        "color": "0xe8a33d",
-        "metalness": 0.35,
-        "roughness": 0.5
+        "color": "0xf2a00a",
+        "metalness": 0.1,
+        "roughness": 0.45
       },
       "armDark": {
-        "color": "0x30383f",
+        "color": "0x2a3036",
         "metalness": 0.6,
         "roughness": 0.45
       },
@@ -158,7 +158,7 @@
         "roughness": 0.5
       },
       "convFrame": {
-        "color": "0x59636d",
+        "color": "0x4a5e72",
         "metalness": 0.55,
         "roughness": 0.6
       },
@@ -173,12 +173,12 @@
         "opacity": 0.85
       },
       "pallet": {
-        "color": "0x8a6a3a",
+        "color": "0xb48d58",
         "metalness": 0.02,
         "roughness": 0.95
       },
       "rail": {
-        "color": "0x59636d",
+        "color": "0x4a5e72",
         "metalness": 0.55,
         "roughness": 0.6
       },
@@ -193,12 +193,12 @@
         "roughness": 0.9
       },
       "caseA": {
-        "color": "0xc08a4a",
+        "color": "0xcfa06a",
         "metalness": 0.05,
         "roughness": 0.85
       },
       "caseB": {
-        "color": "0xa9773d",
+        "color": "0xc29058",
         "metalness": 0.05,
         "roughness": 0.85
       },
