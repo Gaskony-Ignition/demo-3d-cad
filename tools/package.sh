@@ -99,6 +99,11 @@ if [[ " $* " != *" --skip-scrollbar-check "* ]]; then
         # shellcheck disable=SC1091
         ( source "$_here/env.local.sh"; NODE_PATH="$_pw" node "$_here/verify/scrollbar_sweep.js" "$GW_URL" ) \
             || { echo "scroll-bar gate failed: fix the bars above, allowlist a genuine list in scrollbar_sweep.js with its reason, or pass --skip-scrollbar-check" >&2; exit 1; }
+        # Status colours, same deployed build: running, fault and warning are drawn
+        # in exactly the recorded values, by pixel (tools/verify/status_colours.json).
+        # shellcheck disable=SC1091
+        ( source "$_here/env.local.sh"; NODE_PATH="$_pw" node "$_here/verify/status_colours.js" "$GW_URL" ) \
+            || { echo "status-colour gate failed: a state is not drawn in its recorded colour" >&2; exit 1; }
     fi
 fi
 # Lint gate (ign-lint + pylint over Jython 2.7). Blocking; bypass deliberately

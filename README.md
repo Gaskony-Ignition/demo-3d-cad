@@ -27,16 +27,17 @@ scene below is a WebGL page served by this project's own WebDev resource.
 Both pallets build a real 4×3 interlocked pattern because the robot is
 genuinely placing cases.*
 
-![Robot close-up](docs/img/final-3d-robot.jpg)
+![Robot close-up, HD view](docs/img/final-3d-robot.jpg)
 
 *The arm follows five joint tags and a lift position, solved by real inverse
-kinematics in the simulator, and is holding a case at -68 kPa of vacuum.
-Photo-eye beams along the infeed glow green while clear.*
+kinematics in the simulator, and grips a case with vacuum, held at about -66 kPa.
+Photo-eye beams along the infeed are green while clear and red while blocked.
+This is the HD view.*
 
-![A conveyor jam, highlighted on the model](docs/img/final-3d-fault.jpg)
+![A robot fault and a conveyor jam, highlighted on the model](docs/img/final-3d-fault.jpg)
 
-*One button injects a conveyor jam. The infeed pulses red in the model, the
-banner names it in plain words, and the cell status flips to FAULT — so a
+*Faults are injected with one button each: here a robot axis fault and a
+conveyor jam. Both pulse red in the model, the banner names the first in plain words, and the cell status flips to FAULT — so a
 fitter knows where to walk before reading anything.*
 
 ![The CAD tab with a robot fault standing](docs/img/final-cad-alarms.jpg)
@@ -50,7 +51,7 @@ screen as STL, a zip of STLs, or STEP.*
 
 | | |
 | --- | --- |
-| **3D model rendering** | Robot, infeed, two pallet stations, guarding — animated from live tags, with camera presets, orbit, pinch-zoom and faults highlighted on the geometry. The shape is a parts list edited in the Designer, not code. |
+| **3D model rendering** | Robot, infeed, two pallet stations, guarding — animated from live tags, with camera presets, orbit, pinch-zoom and faults highlighted on the geometry. The standard view needs no graphics card; the **HD** button adds the building, finer shadows and ambient occlusion. The shape is a parts list edited in the Designer, not code. |
 | **Access control by security zone** | The Manual screen is live for maintenance and read-only for an operator, with the reason stated on screen. |
 | **Alarming** | Status and journal on the demo's own tag provider, connection and journal profile — acknowledge and shelve included. |
 | **Your own CAD on a screen** | The **CAD** tab shows the built-in model or one uploaded from the screen — binary STL, a zip of STLs, or STEP read in the browser — with orbit, zoom, pan and pick. Alarms carrying a `CadPart` part number are listed beside the model and tint their part; any part can take a simulated alarm. No module, no internet. See [docs/CAD-VIEWER.md](docs/CAD-VIEWER.md). |
@@ -159,12 +160,13 @@ DEMO on the Setup page.
 - `tools/package.sh` gates the release zip on archive integrity, file count
   and a resource-manifest pass — a resource the gateway silently never scans
   still "imports successfully" without them.
+- Status colours are drawn exactly as specified: a gate reads them off the screen.
 - Meets WCAG 2.1 AA except Perspective's own limits, gated per release.
 
 ## Licensing
 
 Licensed **Apache-2.0** — see [LICENSE](LICENSE). Vendors three third-party
-works, licences in [NOTICE](NOTICE): `three.min.js` (MIT), occt-import-js
+works, licences in [NOTICE](NOTICE): `three.min.js` and `three-hd.min.js` (MIT), occt-import-js
 and the OpenCASCADE it is built from, for STEP (LGPL-2.1; OCCT adds the Open
 CASCADE exception), and the sample UR5 meshes (BSD-3-Clause, from
 [ros-industrial/universal_robot](https://github.com/ros-industrial/universal_robot)

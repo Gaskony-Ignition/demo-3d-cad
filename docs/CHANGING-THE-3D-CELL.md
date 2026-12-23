@@ -136,6 +136,13 @@ both in metres, both returning a three.js mesh already positioned. A conveyor
 leg is one `box`. A roller is one `cyl`. Moving the fence is changing four
 numbers in `FX0, FX1, FZ0, FZ1`.
 
+`dressCell()` then turns those plain solids into castings, channels and mesh, and
+`buildSurroundings()` adds the light, the floor and the control cabinet. Both are
+appearance only: they read each part's own size, so a part resized in the Designer
+is dressed at its new size, and a new part shows as the plain solid it was given.
+The cabinet, and in HD the building and the spare pallets, are scenery and carry
+no state.
+
 The robot itself is a chain of nested groups — `baseYaw → carriage → shoulder
 → elbow → wrist → gripper` — which is the same parent/child relationship a
 real arm has. Rotating `shoulder` carries everything below it, so the

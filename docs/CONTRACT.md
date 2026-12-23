@@ -415,6 +415,7 @@ pages leave Perspective. Inside a page, every asset URL is RELATIVE
 | `admin` | GET | any write `cmd` | **405** — refused, tag untouched |
 | `admin` | POST | anything | **405** — refused; the write path is gone |
 | `cell3d` | GET | (no query) | the 3D palletising cell, built from `Machine/Scene`'s parts list |
+| `cell3d` | GET | `?quality=hd` | the same cell in high definition: the building, finer shadows, ambient occlusion, 4x MSAA. Needs WebGL 2 and, in practice, a graphics card; without WebGL 2 the standard view is shown |
 | `cell3d` | GET | `?scene=code` | the same cell, built from the page's own JavaScript |
 | `cadview` | GET | (no query) | the CAD viewer — the built-in model (every STL in the `cad` folder) |
 | `cadview` | GET | `?model=<name>` | the CAD viewer — one uploaded model |
@@ -423,6 +424,7 @@ pages leave Perspective. Inside a page, every asset URL is RELATIVE
 | `cad` | GET | `?f=alarms` | standing alarms on the provider that carry `CadPart`, as JSON |
 | `cad` | POST | `?f=parts&model=<name>` | the CAD page reports a STEP model's part names (JSON list) into `parts.json` - the one HTTP write: names only, existing STEP models only, never a tag |
 | `lib` | GET | `?f=three` | vendored three.js (proves it works with no internet) |
+| `lib` | GET | `?f=three-hd` | the three.js addons the HD view uses, built by `tools/vendor_three_hd.sh`; fetched only by `?quality=hd` |
 | `lib` | GET | `?f=occt` / `?f=occt-wasm` | vendored occt-import-js, the STEP reader (LGPL-2.1, see NOTICE) |
 
 ### HTTP is read-only. Writes go through the session or the console.
@@ -601,7 +603,14 @@ next run:
 | `perspective/views/Machine/CadModel`, `Machine/CadModels` | `tools/build_cad_view.py` (reads Cell3D) |
 | the nav bar in every view that has one | `tools/add_nav_tab.py` |
 | `perspective/views/Machine/ManualAccess`, and which containers may scroll in Overview, Manual and Setup | `tools/fit_scrollbars.py` (checked by `tools/verify/scrollbar_sweep.js`, a `package.sh` gate) |
+| the zone cards in the Overview rail | `tools/fit_zone_rail.py`, after `tools/fit_overview.py` and `tools/fit_scrollbars.py` |
+| `com.inductiveautomation.webdev/resources/lib/three-hd.min.js` | `tools/vendor_three_hd.sh` |
 | `project.json` title and description | `tools/package.sh` |
+
+The status colours are locked by `tools/verify/status_colours.js`, also a
+`package.sh` gate: running, fault and warning must be drawn in exactly the values
+in `status_colours.json`, read from the screen on Overview, the 3D cell (standard
+and HD) and the CAD page.
 
 `tools/webdev_page.py extract` brings a Designer edit of the 3D page back into
 `src/` before it is overwritten. It is the one direction that is not automatic.

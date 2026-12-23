@@ -182,6 +182,10 @@ into `HTTP ERROR 404 Project "..." not found` on somebody else's gateway.
 
 ## Where the model sits
 
+The model is drawn with smoothed shading: faces that meet at less than 32 degrees
+are shaded as one curve, sharper edges stay edges, and no vertex moves. Its shadow
+on the floor is worked out once, on load.
+
 On load the whole model is moved once — centred on the grid in plan, its
 lowest point on the grid — and the grid is sized to its footprint. Parts keep
 their places relative to each other. CAD origins are wherever the designer

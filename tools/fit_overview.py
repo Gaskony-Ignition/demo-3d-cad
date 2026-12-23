@@ -130,7 +130,7 @@ mimic = find(root, "Mimic")
 # --- 1. the four robot cards -------------------------------------------------
 for i, cell in enumerate(("CellZ1", "CellZ2", "CellZ3", "CellZ4"), start=1):
     card = find(mimic, cell)
-    place(card, y=0.155, height=0.315)
+    place(card, y=0.15, height=0.305)
 
     name = find(card, "Zn")
     place(name, x=NAME_X, y=HDR_Y, width=NAME_W, height=HDR_H)
@@ -157,7 +157,7 @@ for i, cell in enumerate(("CellZ1", "CellZ2", "CellZ3", "CellZ4"), start=1):
 
     hz = find(card, "Hz")
     if hz is not None:
-        place(hz, x=0.875, y=0.45, width=0.09, height=0.13)
+        place(hz, x=0.875, y=0.45, width=0.09, height=0.1343)
 
 # --- 2. the wrapper card -----------------------------------------------------
 z5 = find(mimic, "Z5")

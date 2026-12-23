@@ -6,6 +6,7 @@ Their licences are reproduced below and apply to those files alone.
 
 ================================================================================
 three.js  --  project/com.inductiveautomation.webdev/resources/lib/three.min.js
+three.js r160 addons  --  project/com.inductiveautomation.webdev/resources/lib/three-hd.min.js
 ================================================================================
 
 Copyright 2010-2023 Three.js Authors
