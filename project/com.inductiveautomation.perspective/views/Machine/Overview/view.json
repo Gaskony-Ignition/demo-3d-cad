@@ -925,7 +925,7 @@
                             },
                             "position": {
                               "x": 0.03125,
-                              "y": 0.015,
+                              "y": 0.005,
                               "width": 0.46875,
                               "height": 0.035
                             }
@@ -1017,9 +1017,9 @@
                             },
                             "position": {
                               "x": 0.03125,
-                              "y": 0.155,
+                              "y": 0.15,
                               "width": 0.21875,
-                              "height": 0.315
+                              "height": 0.305
                             },
                             "children": [
                               {
@@ -1408,9 +1408,9 @@
                             },
                             "position": {
                               "x": 0.26875,
-                              "y": 0.155,
+                              "y": 0.15,
                               "width": 0.21875,
-                              "height": 0.315
+                              "height": 0.305
                             },
                             "children": [
                               {
@@ -1799,9 +1799,9 @@
                             },
                             "position": {
                               "x": 0.50625,
-                              "y": 0.155,
+                              "y": 0.15,
                               "width": 0.21875,
-                              "height": 0.315
+                              "height": 0.305
                             },
                             "children": [
                               {
@@ -1946,12 +1946,15 @@
                                     "minHeight": "9px",
                                     "borderRadius": "50%",
                                     "backgroundColor": "var(--neutral-40, #3a434b)",
-                                    "border": "1px solid var(--mc-lamp-rim)"
+                                    "border": "1px solid var(--mc-lamp-rim)",
+                                    "maxWidth": "9px",
+                                    "maxHeight": "9px",
+                                    "transform": "translate(-100%, -50%)"
                                   }
                                 },
                                 "position": {
-                                  "x": 0.875,
-                                  "y": 0.45,
+                                  "x": 0.943,
+                                  "y": 0.5575,
                                   "width": 0.09,
                                   "height": 0.13
                                 },
@@ -2026,9 +2029,9 @@
                             },
                             "position": {
                               "x": 0.74375,
-                              "y": 0.155,
+                              "y": 0.15,
                               "width": 0.21875,
-                              "height": 0.315
+                              "height": 0.305
                             },
                             "children": [
                               {
@@ -2173,12 +2176,15 @@
                                     "minHeight": "9px",
                                     "borderRadius": "50%",
                                     "backgroundColor": "var(--neutral-40, #3a434b)",
-                                    "border": "1px solid var(--mc-lamp-rim)"
+                                    "border": "1px solid var(--mc-lamp-rim)",
+                                    "maxWidth": "9px",
+                                    "maxHeight": "9px",
+                                    "transform": "translate(-100%, -50%)"
                                   }
                                 },
                                 "position": {
-                                  "x": 0.875,
-                                  "y": 0.45,
+                                  "x": 0.943,
+                                  "y": 0.5575,
                                   "width": 0.09,
                                   "height": 0.13
                                 },
@@ -2248,7 +2254,7 @@
                             },
                             "position": {
                               "x": 0.03125,
-                              "y": 0.49,
+                              "y": 0.481,
                               "width": 0.34375,
                               "height": 0.035
                             }
@@ -2439,12 +2445,15 @@
                                     "minHeight": "9px",
                                     "borderRadius": "50%",
                                     "backgroundColor": "var(--neutral-40, #3a434b)",
-                                    "border": "1px solid var(--mc-lamp-rim)"
+                                    "border": "1px solid var(--mc-lamp-rim)",
+                                    "maxWidth": "9px",
+                                    "maxHeight": "9px",
+                                    "transform": "translate(calc(-100% - 8px), -50%)"
                                   }
                                 },
                                 "position": {
-                                  "x": 0.0595,
-                                  "y": 0.45,
+                                  "x": 0.1548,
+                                  "y": 0.535,
                                   "width": 0.06,
                                   "height": 0.14
                                 },
@@ -2510,12 +2519,15 @@
                                     "minHeight": "9px",
                                     "borderRadius": "50%",
                                     "backgroundColor": "var(--neutral-40, #3a434b)",
-                                    "border": "1px solid var(--mc-lamp-rim)"
+                                    "border": "1px solid var(--mc-lamp-rim)",
+                                    "maxWidth": "9px",
+                                    "maxHeight": "9px",
+                                    "transform": "translate(calc(-100% - 8px), -50%)"
                                   }
                                 },
                                 "position": {
-                                  "x": 0.0595,
-                                  "y": 0.73,
+                                  "x": 0.1548,
+                                  "y": 0.815,
                                   "width": 0.06,
                                   "height": 0.14
                                 },
@@ -2615,7 +2627,7 @@
                             },
                             "position": {
                               "x": 0.03125,
-                              "y": 0.75,
+                              "y": 0.738,
                               "width": 0.375,
                               "height": 0.035
                             }
@@ -2786,12 +2798,15 @@
                                 "minHeight": "9px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "9px",
+                                "maxHeight": "9px",
+                                "transform": "translate(calc(-100% - 8px), -50%)"
                               }
                             },
                             "position": {
-                              "x": 0.134375,
-                              "y": 0.915,
+                              "x": 0.15625,
+                              "y": 0.92375,
                               "width": 0.015625,
                               "height": 0.025
                             },
@@ -2841,12 +2856,15 @@
                                 "minHeight": "9px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "9px",
+                                "maxHeight": "9px",
+                                "transform": "translate(calc(-100% - 8px), -50%)"
                               }
                             },
                             "position": {
-                              "x": 0.271875,
-                              "y": 0.915,
+                              "x": 0.29375,
+                              "y": 0.92375,
                               "width": 0.015625,
                               "height": 0.025
                             },
@@ -2896,12 +2914,15 @@
                                 "minHeight": "9px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "9px",
+                                "maxHeight": "9px",
+                                "transform": "translate(calc(-100% - 8px), -50%)"
                               }
                             },
                             "position": {
-                              "x": 0.409375,
-                              "y": 0.915,
+                              "x": 0.43125,
+                              "y": 0.92375,
                               "width": 0.015625,
                               "height": 0.025
                             },
@@ -2951,12 +2972,15 @@
                                 "minHeight": "9px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "9px",
+                                "maxHeight": "9px",
+                                "transform": "translate(calc(-100% - 8px), -50%)"
                               }
                             },
                             "position": {
-                              "x": 0.546875,
-                              "y": 0.915,
+                              "x": 0.56875,
+                              "y": 0.92375,
                               "width": 0.015625,
                               "height": 0.025
                             },
@@ -3575,12 +3599,15 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "11px",
+                                "maxHeight": "11px",
+                                "transform": "translate(-50%, -100%)"
                               }
                             },
                             "position": {
-                              "x": 0.16,
-                              "y": 0.28,
+                              "x": 0.16667,
+                              "y": 0.34,
                               "width": 0.013333333333333334,
                               "height": 0.06
                             },
@@ -3673,12 +3700,15 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "11px",
+                                "maxHeight": "11px",
+                                "transform": "translate(-50%, -100%)"
                               }
                             },
                             "position": {
-                              "x": 0.23222222222222222,
-                              "y": 0.28,
+                              "x": 0.23889,
+                              "y": 0.34,
                               "width": 0.013333333333333334,
                               "height": 0.06
                             },
@@ -3771,12 +3801,15 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "11px",
+                                "maxHeight": "11px",
+                                "transform": "translate(-50%, -100%)"
                               }
                             },
                             "position": {
-                              "x": 0.29888888888888887,
-                              "y": 0.28,
+                              "x": 0.30556,
+                              "y": 0.34,
                               "width": 0.013333333333333334,
                               "height": 0.06
                             },
@@ -3869,12 +3902,15 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "11px",
+                                "maxHeight": "11px",
+                                "transform": "translate(-50%, -100%)"
                               }
                             },
                             "position": {
-                              "x": 0.3933333333333333,
-                              "y": 0.28,
+                              "x": 0.4,
+                              "y": 0.34,
                               "width": 0.013333333333333334,
                               "height": 0.06
                             },
@@ -3967,12 +4003,15 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "11px",
+                                "maxHeight": "11px",
+                                "transform": "translate(-50%, -100%)"
                               }
                             },
                             "position": {
-                              "x": 0.5155555555555555,
-                              "y": 0.28,
+                              "x": 0.52222,
+                              "y": 0.34,
                               "width": 0.013333333333333334,
                               "height": 0.06
                             },
@@ -4065,12 +4104,15 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "11px",
+                                "maxHeight": "11px",
+                                "transform": "translate(-50%, -100%)"
                               }
                             },
                             "position": {
-                              "x": 0.7488888888888889,
-                              "y": 0.28,
+                              "x": 0.75556,
+                              "y": 0.34,
                               "width": 0.013333333333333334,
                               "height": 0.06
                             },
@@ -4163,12 +4205,15 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "maxWidth": "11px",
+                                "maxHeight": "11px",
+                                "transform": "translate(-50%, -100%)"
                               }
                             },
                             "position": {
-                              "x": 0.8822222222222222,
-                              "y": 0.28,
+                              "x": 0.88889,
+                              "y": 0.34,
                               "width": 0.013333333333333334,
                               "height": 0.06
                             },
@@ -4265,7 +4310,7 @@
                               "x": 0.3244444444444444,
                               "y": 0.36,
                               "width": 0.01,
-                              "height": 0.32
+                              "height": 0.26
                             },
                             "children": [],
                             "propConfig": {
@@ -4336,7 +4381,7 @@
                               "x": 0.6466666666666666,
                               "y": 0.36,
                               "width": 0.01,
-                              "height": 0.32
+                              "height": 0.26
                             },
                             "children": [],
                             "propConfig": {
@@ -4951,21 +4996,23 @@
                       "name": "CardZ1"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -4976,16 +5023,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -5002,7 +5052,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -5037,7 +5089,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -5085,7 +5138,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -5125,12 +5180,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -5152,7 +5208,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -5192,7 +5248,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
@@ -5241,21 +5297,23 @@
                       "name": "CardZ2"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -5266,16 +5324,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -5292,7 +5353,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -5327,7 +5390,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -5375,7 +5439,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -5415,12 +5481,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -5442,7 +5509,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -5482,7 +5549,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
@@ -5531,21 +5598,23 @@
                       "name": "CardZ3"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -5556,16 +5625,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -5582,7 +5654,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -5617,7 +5691,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -5665,7 +5740,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -5705,12 +5782,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -5732,7 +5810,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -5772,7 +5850,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
@@ -5821,21 +5899,23 @@
                       "name": "CardZ4"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -5846,16 +5926,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -5872,7 +5955,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -5907,7 +5992,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -5955,7 +6041,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -5995,12 +6083,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -6022,7 +6111,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -6062,7 +6151,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
@@ -6111,21 +6200,23 @@
                       "name": "CardZ5"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -6136,16 +6227,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -6162,7 +6256,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -6197,7 +6293,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -6245,7 +6342,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -6285,12 +6384,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -6312,7 +6412,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -6352,7 +6452,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
@@ -6401,21 +6501,23 @@
                       "name": "CardZ6"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -6426,16 +6528,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -6452,7 +6557,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -6487,7 +6594,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -6535,7 +6643,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -6575,12 +6685,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -6602,7 +6713,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -6642,7 +6753,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
@@ -6691,21 +6802,23 @@
                       "name": "CardZ7"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -6716,16 +6829,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -6742,7 +6858,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -6777,7 +6895,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -6825,7 +6944,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -6865,12 +6986,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -6892,7 +7014,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -6932,7 +7054,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
@@ -6981,21 +7103,23 @@
                       "name": "CardZ8"
                     },
                     "props": {
-                      "direction": "column",
+                      "direction": "row",
                       "style": {
                         "backgroundColor": "var(--neutral-20, #1d232a)",
                         "border": "1px solid var(--md-line, #2c343d)",
                         "borderRadius": "6px",
-                        "padding": "5px 8px",
-                        "gap": "4px",
+                        "padding": "0 8px 0 10px",
+                        "gap": "10px",
                         "minWidth": "0px",
-                        "minHeight": "0px"
-                      }
+                        "minHeight": "0px",
+                        "maxHeight": "100px"
+                      },
+                      "alignItems": "center"
                     },
                     "position": {
-                      "grow": 0,
-                      "shrink": 0,
-                      "basis": "63px"
+                      "grow": 1,
+                      "shrink": 1,
+                      "basis": "0px"
                     },
                     "children": [
                       {
@@ -7006,16 +7130,19 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "gap": "8px",
+                            "gap": "0 9px",
                             "minWidth": "0px",
-                            "minHeight": "0px"
+                            "minHeight": "0px",
+                            "display": "grid",
+                            "gridTemplateColumns": "11px minmax(0, 1fr)",
+                            "alignContent": "center"
                           },
                           "alignItems": "center"
                         },
                         "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "18px"
+                          "grow": 1,
+                          "shrink": 1,
+                          "basis": "0px"
                         },
                         "children": [
                           {
@@ -7032,7 +7159,9 @@
                                 "minHeight": "11px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "gridRow": "1 / span 2",
+                                "alignSelf": "center"
                               }
                             },
                             "position": {
@@ -7067,7 +7196,8 @@
                                 "overflow": "hidden",
                                 "textOverflow": "ellipsis",
                                 "cursor": "pointer",
-                                "display": "block"
+                                "display": "block",
+                                "lineHeight": "17px"
                               }
                             },
                             "position": {
@@ -7115,7 +7245,9 @@
                                 "fontSize": "11px",
                                 "fontWeight": 700,
                                 "letterSpacing": "0.6px",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "gridColumn": "2",
+                                "lineHeight": "14px"
                               }
                             },
                             "position": {
@@ -7155,12 +7287,13 @@
                             "gap": "6px",
                             "minWidth": "0px",
                             "minHeight": "0px"
-                          }
+                          },
+                          "alignItems": "center"
                         },
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "27px"
+                          "basis": "138px"
                         },
                         "children": [
                           {
@@ -7182,7 +7315,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--md-fault-edge-2, #4a3338)"
                               }
                             },
@@ -7222,7 +7355,7 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "27px",
+                                "height": "30px",
                                 "borderColor": "var(--neutral-40, #3b4650)"
                               }
                             },
