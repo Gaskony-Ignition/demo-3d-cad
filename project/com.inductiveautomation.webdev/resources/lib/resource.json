@@ -10,6 +10,7 @@
     "license.occt.txt",
     "occt-import-js.js",
     "occt-import-js.wasm",
+    "three-hd.min.js",
     "three.min.js"
   ],
   "attributes": {

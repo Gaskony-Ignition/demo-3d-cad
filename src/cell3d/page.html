@@ -161,6 +161,12 @@
     pointer-events: none; font-variant-numeric: tabular-nums;
   }
   .tag3d b { font-family: var(--mono); color: #7ee2d2; font-weight: 400; }
+  /* Stood off to the left of what it names, on a leader, so it does not cover it. */
+  .tag3d.side { transform: translate(calc(-100% - 74px), -50%); }
+  .tag3d.side::after {
+    content: ""; position: absolute; left: 100%; top: 50%; width: 56px;
+    border-top: 1px solid var(--dim);
+  }
   .tag3d.bad { border-color: #7a2a2f; background: rgba(45,18,21,.9); color: #ffc2c5; }
   .tag3d.bad b { color: #ff8d92; }
 
@@ -186,6 +192,20 @@
      about 900px the three would meet, and the label is the one that gives way
      - it is for the person being shown the page, not the person using it. */
   @media (max-width: 900px) { #wm { display: none; } }
+
+  /* The light themes: these were written for a dark card and stayed that way, so
+     the counts were pale teal on white and the safety list all but vanished. */
+  html.light { --acc: #0a6b62; }
+  html.light .row .v.acc, html.light .pal-h .n { color: var(--acc); }
+  html.light .sig { color: var(--ink); }
+  html.light .bar { background: #dfe5ea; }
+  html.light .layers span { background: #cfd7de; }
+  html.light .layers span.done { background: var(--run); }
+  html.light .layers span.part { background: var(--warn); }
+  html.light .cam { background: var(--panel); border-color: var(--line); color: var(--ink); }
+  html.light .cam.active { background: #d3e8f3; border-color: var(--info); color: #0a5478; }
+  html.light .pill.run { background: #dcf2e4; border-color: #8fcfa8; color: #14683a; }
+  html.light .pill.idle { background: #e8ecf0; border-color: var(--line); }
 
   /* ---- link state ---- */
   #link {
@@ -313,6 +333,12 @@
   // as the fallback if the document ever fails to build.
   var SCENE_DOC = urlParams.get("scene") !== "code";
   var SCENE_DOCUMENT = null;
+  // The dressed machine, the lighting and the floor. Off for ?scene=code, which
+  // the parity gate compares part for part against the plain document.
+  var LOOK = SCENE_DOC;
+  // ?quality=hd adds the effects a machine with a GPU can afford. Anything
+  // else, and any browser without WebGL 2, gets the standard view.
+  var HD = LOOK && (urlParams.get("quality") || "").toLowerCase() === "hd";
   var CAMERA_SLUGS = {
     overview: "Overview", robot: "Robot", pallet1: "Pallet 1",
     pallet2: "Pallet 2", infeed: "Infeed", top: "Top"
@@ -396,6 +422,7 @@
     // theme even though every one of the vars above reads correctly; see
     // knowledge/reference-chrome-auto-dark-svg.md.
     root.setProperty("color-scheme", t.scheme);
+    document.documentElement.classList.toggle("light", t.scheme === "light");
   })(THEME);
 
   // ----------------------------------------------------------------------
@@ -450,7 +477,7 @@
   // ----------------------------------------------------------------------
   // Renderer, scene, camera
   // ----------------------------------------------------------------------
-  var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  var renderer = new THREE.WebGLRenderer({ antialias: !HD, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
@@ -468,20 +495,48 @@
 
   var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
 
-  scene.add(new THREE.HemisphereLight(0xbcd2e2, 0x2c343c, 1.15));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.28));
   var key = new THREE.DirectionalLight(0xffffff, 1.35);
-  key.position.set(5.5, 8.5, 4.5);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.near = 1; key.shadow.camera.far = 30;
-  key.shadow.camera.left = -9; key.shadow.camera.right = 9;
-  key.shadow.camera.top = 9;   key.shadow.camera.bottom = -9;
-  key.shadow.bias = -0.0012;
+  if (LOOK) {
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    scene.fog = new THREE.Fog(THEME.bg, HD ? 16 : 11, HD ? 60 : 24);
+    key.color.setHex(0xfff4e6); key.intensity = 2.5;
+    key.position.set(4.2, 9.5, 5.6);
+    // A frustum drawn tight round the cell: the same map covers 44% of the
+    // area it used to, so shadow edges are finer for no extra cost.
+    key.target.position.set(-0.3, 0, 0.3); scene.add(key.target);
+    key.shadow.camera.left = -6; key.shadow.camera.right = 6;
+    key.shadow.camera.top = 5.5; key.shadow.camera.bottom = -5.5;
+    key.shadow.mapSize.set(HD ? 4096 : 1536, HD ? 4096 : 1536);
+    key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+    if (!HD) {
+      // Four compares blended by where the pixel falls between them, in place
+      // of the library's seventeen. At this map size the edge looks the same
+      // and it is the difference between slower and faster than before.
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+        /vec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;\s*float dx0[\s\S]*?\( 1\.0 \/ 17\.0 \);/,
+        "vec2 tx = vec2( 1.0 ) / shadowMapSize; vec2 pp = shadowCoord.xy * shadowMapSize - 0.5; vec2 ff = fract( pp );" +
+        "vec2 b0 = ( floor( pp ) + 0.5 ) * tx;" +
+        "shadow = mix( mix( texture2DCompare( shadowMap, b0, shadowCoord.z ), texture2DCompare( shadowMap, b0 + vec2( tx.x, 0.0 ), shadowCoord.z ), ff.x )," +
+        " mix( texture2DCompare( shadowMap, b0 + vec2( 0.0, tx.y ), shadowCoord.z ), texture2DCompare( shadowMap, b0 + tx, shadowCoord.z ), ff.x ), ff.y );");
+    }
+    else key.shadow.radius = 2.5;
+  } else {
+    scene.add(new THREE.HemisphereLight(0xbcd2e2, 0x2c343c, 1.15));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+    key.position.set(5.5, 8.5, 4.5);
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -9; key.shadow.camera.right = 9;
+    key.shadow.camera.top = 9;   key.shadow.camera.bottom = -9;
+    key.shadow.bias = -0.0012;
+    var fill = new THREE.DirectionalLight(0x8fb4d0, 0.35);
+    fill.position.set(-6, 4, -5);
+    scene.add(fill);
+  }
   scene.add(key);
-  var fill = new THREE.DirectionalLight(0x8fb4d0, 0.35);
-  fill.position.set(-6, 4, -5);
-  scene.add(fill);
 
   // ----------------------------------------------------------------------
   // Helpers
@@ -522,7 +577,7 @@
   var grid = new THREE.GridHelper(30, 30, COL.grid, COL.grid);
   grid.position.y = 0.004;
   grid.material.opacity = 0.5; grid.material.transparent = true;
-  scene.add(grid);
+  if (!LOOK) scene.add(grid);
 
   // Safety fence: posts plus mesh panels. It is what makes the model read as
   // a machine cell at a glance rather than as loose equipment on a floor.
@@ -672,6 +727,533 @@
     return g;
   }
 
+  // ======================================================================
+  // THE LOOK. Everything from here to "end of the look" is appearance only:
+  // it reads no tag and decides nothing. The parts list still says what the
+  // machine is and where every joint sits; this turns the plain boxes it makes
+  // into castings, channels and mesh, lights them, and draws the floor.
+  //
+  // It works off the objects the document built and their own dimensions, so a
+  // part resized in the Designer is dressed at its new size and a part that
+  // was removed is simply not dressed. ?scene=code gets none of it, which is
+  // what keeps tools/verify/scene_parity.js comparing like with like.
+  //
+  // SD (default) is the laptop-without-a-GPU view. HD (?quality=hd) adds the
+  // building, finer shadows, ambient occlusion and 4x MSAA in linear light.
+  // No image files: every texture is drawn here on a canvas.
+  // ======================================================================
+  var EXPOSURE = 1.0;
+
+  // Tone mapping is what gives the metal its range, and it also shifts flat
+  // colours. The photo-eye beams are a STATE colour, so they are fed through
+  // the inverse of the ACES curve first and come out on screen as exactly the
+  // green and red the rest of the project uses.
+  function beforeTone(hex) {
+    var c = new THREE.Color(hex);
+    if (!LOOK) return c;
+    var OUT = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
+    var IN = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777).invert();
+    var v = new THREE.Vector3(c.r, c.g, c.b).applyMatrix3(OUT);
+    ["x", "y", "z"].forEach(function (k) {
+      var y = Math.max(0, Math.min(0.98, v[k]));
+      var A = 1 - 0.983729 * y, B = 0.0245786 - 0.4329510 * y, C = -0.000090537 - 0.238081 * y;
+      v[k] = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
+    });
+    v.applyMatrix3(IN).multiplyScalar(0.6 / EXPOSURE);
+    return c.setRGB(Math.max(0, v.x), Math.max(0, v.y), Math.max(0, v.z), THREE.LinearSRGBColorSpace);
+  }
+  var BEAM_RUN = beforeTone(COL.run), BEAM_FAULT = beforeTone(COL.fault);
+
+  // A fixed-seed generator: the same floor and the same cartons every load.
+  function rng(seed) {
+    return function () {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  }
+  function canvasTex(w, h, draw, opts) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d"), w, h);
+    var t = new THREE.CanvasTexture(c);
+    opts = opts || {};
+    if (!opts.data) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = HD ? 8 : 1;
+    if (opts.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opts.repeat[0], opts.repeat[1]); }
+    return t;
+  }
+
+  // Merge geometries that never move relative to each other into one draw.
+  // [[geometry, x, y, z, rx, ry, rz], ...]
+  function merge(list) {
+    var pos = [], nor = [], uv = [], m = new THREE.Matrix4(), e = new THREE.Euler();
+    list.forEach(function (it) {
+      var g = it[0].index ? it[0].toNonIndexed() : it[0].clone();
+      m.makeRotationFromEuler(e.set(it[4] || 0, it[5] || 0, it[6] || 0));
+      m.setPosition(it[1] || 0, it[2] || 0, it[3] || 0);
+      g.applyMatrix4(m);
+      [["position", pos], ["normal", nor], ["uv", uv]].forEach(function (a) {
+        var arr = g.attributes[a[0]].array;
+        for (var i = 0; i < arr.length; i++) a[1].push(arr[i]);
+      });
+      g.dispose(); it[0].dispose();
+    });
+    var out = new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    out.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    return out;
+  }
+  function gBox(w, h, d) { return new THREE.BoxGeometry(w, h, d); }
+  function gCyl(r1, r2, h, seg) { return new THREE.CylinderGeometry(r1, r2, h, seg || 20); }
+  // A box with its long edges eased, extruded along z and centred.
+  function gRound(w, h, d, r) {
+    var x = w / 2 - r, y = h / 2 - r, s = new THREE.Shape(), q = Math.PI / 2;
+    s.absarc(x, y, r, 0, q); s.absarc(-x, y, r, q, 2 * q);
+    s.absarc(-x, -y, r, 2 * q, 3 * q); s.absarc(x, -y, r, 3 * q, 4 * q);
+    var b = Math.min(r * 0.5, d * 0.2);
+    var g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 4 });
+    g.translate(0, 0, -(d - 2 * b) / 2);
+    return g;
+  }
+  // The side profile of a robot link: two bosses and the web between them.
+  function gLink(len, r1, r2, d) {
+    var a = Math.asin((r1 - r2) / len), s = new THREE.Shape(), q = Math.PI / 2;
+    s.absarc(0, 0, r1, q - a, 3 * q + a, false);
+    s.absarc(len, 0, r2, -q + a, q - a, false);
+    s.closePath();
+    var b = 0.012;
+    var g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: HD ? 20 : 10 });
+    g.translate(0, 0, -(d - 2 * b) / 2);
+    return g;
+  }
+
+  var TEX = {}, LK = {};
+  function buildLookMaterials() {
+    TEX.carton = canvasTex(1024, 1024, function (g, W) {
+      // Four cells: long side, short side, top, spare.
+      var r = rng(7), H = W / 2;
+      g.fillStyle = "#c69a63"; g.fillRect(0, 0, W, W);
+      for (var i = 0; i < 5200; i++) {
+        g.fillStyle = r() < 0.5 ? "rgba(90,58,24,.07)" : "rgba(255,232,196,.07)";
+        g.fillRect(r() * W, r() * W, 10 + r() * 60, 1);
+      }
+      // Board edges, darker where the flaps meet, so cartons separate in a stack.
+      [[0, 0], [H, 0], [0, H]].forEach(function (c) {
+        var e = 26, k;
+        for (k = 0; k < e; k++) {
+          g.strokeStyle = "rgba(58,34,10," + (0.30 * Math.pow(1 - k / e, 2)).toFixed(3) + ")";
+          g.strokeRect(c[0] + k + 0.5, c[1] + k + 0.5, H - 2 * k - 1, H - 2 * k - 1);
+        }
+      });
+      g.fillStyle = "rgba(226,204,168,.62)";
+      g.fillRect(0, H + H * 0.42, H, H * 0.16);            // tape along the top
+      g.fillRect(H + H * 0.42, 0, H * 0.16, H * 0.30);     // and down the short side
+      g.fillStyle = "rgba(70,40,12,.55)";
+      g.fillRect(0, H + H * 0.498, H, 2);
+      // Handling arrows and a label on the long side.
+      g.fillStyle = "rgba(62,38,16,.75)";
+      [70, 130].forEach(function (x) {
+        g.beginPath(); g.moveTo(x, 90); g.lineTo(x + 24, 130); g.lineTo(x - 24, 130); g.fill();
+        g.fillRect(x - 8, 130, 16, 50);
+      });
+      g.fillRect(40, 192, 122, 7);
+      g.fillStyle = "#ece8df"; g.fillRect(270, 250, 190, 150);
+      g.fillStyle = "#26221d";
+      for (var x = 288; x < 440; x += 4 + r() * 6) g.fillRect(x, 268, 1.5 + r() * 3, 74);
+      g.fillRect(288, 358, 110, 7); g.fillRect(288, 374, 76, 7);
+    });
+    TEX.wood = canvasTex(256, 256, function (g, W) {
+      var r = rng(21);
+      g.fillStyle = "#a98657"; g.fillRect(0, 0, W, W);
+      for (var i = 0; i < 420; i++) {
+        g.fillStyle = r() < 0.6 ? "rgba(74,48,20,.10)" : "rgba(240,214,168,.10)";
+        g.fillRect(0, r() * W, W, 0.6 + r() * 2.4);
+      }
+    });
+    TEX.mesh = canvasTex(64, 64, function (g, W) {
+      g.clearRect(0, 0, W, W);
+      g.strokeStyle = "#ffffff"; g.lineWidth = 6;
+      g.strokeRect(0, 0, W, W);
+    }, { repeat: [1, 1] });
+    TEX.floor = canvasTex(1024, 1024, function (g, W) {
+      // One 6 m bay of sealed concrete, joints every 3 m.
+      var r = rng(3), i;
+      g.fillStyle = "#646c73"; g.fillRect(0, 0, W, W);
+      for (i = 0; i < 90; i++) {
+        var x = r() * W, y = r() * W, R = 60 + r() * 190;
+        var c = r() < 0.5 ? "40,46,52" : "168,176,184";
+        [-W, 0, W].forEach(function (ox) { [-W, 0, W].forEach(function (oy) {
+          var gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, R);
+          gr.addColorStop(0, "rgba(" + c + ",.09)"); gr.addColorStop(1, "rgba(" + c + ",0)");
+          g.fillStyle = gr; g.fillRect(x + ox - R, y + oy - R, 2 * R, 2 * R);
+        }); });
+      }
+      for (i = 0; i < 9000; i++) {
+        g.fillStyle = r() < 0.5 ? "rgba(20,24,28,.10)" : "rgba(214,222,230,.08)";
+        g.fillRect(r() * W, r() * W, 1 + r() * 2, 1 + r() * 2);
+      }
+      [0, W / 2].forEach(function (p) {
+        g.fillStyle = "rgba(20,24,28,.85)"; g.fillRect(p, 0, 5, W); g.fillRect(0, p, W, 5);
+        g.fillStyle = "rgba(200,208,216,.18)"; g.fillRect(p + 5, 0, 3, W); g.fillRect(0, p + 5, W, 3);
+      });
+    }, { repeat: [10, 10] });
+    TEX.blob = canvasTex(128, 128, function (g, W) {
+      var im = g.createImageData(W, W);
+      for (var y = 0; y < W; y++) for (var x = 0; x < W; x++) {
+        // Soft-edged rectangle: the contact shadow under anything standing on
+        // the floor, at the cost of one blended quad.
+        var u = Math.abs(x / (W - 1) * 2 - 1), v = Math.abs(y / (W - 1) * 2 - 1);
+        var f = function (t) { t = Math.max(0, Math.min(1, (1 - t) / 0.45)); return t * t * (3 - 2 * t); };
+        im.data[(y * W + x) * 4 + 3] = 255 * f(u) * f(v);
+      }
+      g.putImageData(im, 0, 0);
+    });
+
+    function std(color, metal, rough, extra) {
+      var o = { color: color, metalness: metal, roughness: rough };
+      Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+      return HD && o.clearcoat ? new THREE.MeshPhysicalMaterial(o)
+        : (delete o.clearcoat, delete o.clearcoatRoughness, new THREE.MeshStandardMaterial(o));
+    }
+    LK.paint  = std(0xe08a1e, 0.0, 0.42, { clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    LK.dark   = std(0x2b3137, 0.35, 0.5);
+    LK.black  = std(0x15181b, 0.0, 0.62);
+    LK.column = std(0x59636c, 0.25, 0.48);
+    LK.steel  = std(0xaab3bb, 0.9, 0.34);
+    LK.alu    = std(0xc3cad0, 0.8, 0.42);
+    LK.frame  = std(0x4a5661, 0.25, 0.5);
+    LK.post   = std(0x5b6771, 0.25, 0.5);
+    LK.cab    = std(0x8b949a, 0.05, 0.5);
+    LK.carton = std(0xd9d2c8, 0.0, 0.86, { map: TEX.carton });
+    LK.wood   = std(0xc9bfb0, 0.0, 0.88, { map: TEX.wood });
+    LK.mesh   = new THREE.MeshLambertMaterial({ color: 0x8b98a4, emissive: 0x4a545c, map: TEX.mesh, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+    // The mesh thins out as the camera comes up to it: from outside the fence it
+    // reads as a fence, and up close it does not draw a grid over the cartons.
+    LK.mesh.onBeforeCompile = function (sh) {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>",
+        "#include <map_fragment>\n diffuseColor.a *= mix(0.12, 1.0, smoothstep(1.2, 5.0, length(vViewPosition)));");
+    };
+    LK.blob   = new THREE.MeshBasicMaterial({ color: 0x000000, map: TEX.blob, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    LK.line   = new THREE.MeshLambertMaterial({ color: 0xc4cbd0, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  }
+
+  // The carton: one box, one material, three faces out of one texture.
+  function cartonGeometry(w, h, d) {
+    var g = HD ? new THREE.BoxGeometry(w * 0.985, h * 0.985, d * 0.985) : new THREE.BoxGeometry(w * 0.99, h * 0.99, d * 0.99);
+    var uv = g.attributes.uv, cell = [[0.5, 0.5], [0.5, 0.5], [0, 0], [0, 0], [0, 0.5], [0, 0.5]];
+    for (var i = 0; i < uv.count; i++) {
+      var c = cell[Math.floor(i / 4)];
+      uv.setXY(i, c[0] + uv.getX(i) * 0.5, c[1] + uv.getY(i) * 0.5);
+    }
+    return g;
+  }
+
+  function put(parent, geometry, material, cast) {
+    var m = new THREE.Mesh(geometry, material);
+    m.name = "look"; m.castShadow = cast !== false; m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+  function blob(parent, w, d, x, z, y) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), LK.blob);
+    m.name = "look"; m.rotation.x = -Math.PI / 2; m.position.set(x || 0, y || 0.006, z || 0);
+    m.userData.noAO = true; m.renderOrder = 1;
+    parent.add(m);
+    return m;
+  }
+  function reshape(mesh, geometry, material) {
+    mesh.geometry.dispose(); mesh.geometry = geometry;
+    if (material) mesh.material = material;
+  }
+  function dims(mesh) { return (mesh && mesh.geometry && mesh.geometry.parameters) || {}; }
+
+  // Turn the document's plain solids into the machine. Called on every
+  // (re)build, before the fault highlights copy their materials, so anything
+  // added to a faulted group pulses with it.
+  function dressCell(by) {
+    var V = Math.PI / 2, p, i, s;
+    function all(prefix) {
+      var out = [], n = 0;
+      while (by[prefix + "." + n]) out.push(by[prefix + "." + n++]);
+      return out;
+    }
+
+    // The document's 30 x 24 m slab ends inside the picture; lookFloor carries
+    // the same floor out to where the fog closes.
+    if (by.floor) by.floor.visible = false;
+
+    // --- robot -----------------------------------------------------------
+    if (by.pedestal && dims(by.pedestal).radiusBottom) {
+      p = dims(by.pedestal);
+      var R = p.radiusBottom, H = p.height, y0 = -H / 2, bolts = [];
+      reshape(by.pedestal, new THREE.LatheGeometry([[0, 0], [R, 0], [R, 0.035], [R * 0.86, 0.045], [R * 0.78, H * 0.62], [R * 0.86, H * 0.72], [R * 0.86, H - 0.01], [R * 0.84, H], [0, H]]
+        .map(function (q) { return new THREE.Vector2(q[0], q[1] + y0); }), HD ? 56 : 32), LK.dark);
+      for (i = 0; i < 12; i++) bolts.push([gCyl(0.018, 0.018, 0.025, 6), Math.cos(i * V / 3) * R * 0.93, y0 + 0.05, Math.sin(i * V / 3) * R * 0.93]);
+      put(by.pedestal, merge(bolts), LK.steel, false);
+      blob(by.Robot, R * 3.4, R * 3.4);
+    }
+    if (by.column && dims(by.column).height) {
+      p = dims(by.column);
+      var cw = p.width, ch = p.height, cd = p.depth;
+      reshape(by.column, merge([[gRound(cw, cd, ch, 0.03), 0, 0, 0, V, 0, 0], [gRound(cw + 0.12, cd + 0.12, 0.05, 0.03), 0, -ch / 2 + 0.03, 0, V, 0, 0]]), LK.column);
+      var rails = [];
+      [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) {
+        rails.push([gBox(0.03, ch - 0.12, 0.022), a * cw * 0.32, 0, b * (cd / 2 + 0.011)]);
+      }); });
+      put(by.column, merge(rails), LK.steel);
+      put(by.column, merge([
+        [gRound(cw + 0.05, cd + 0.05, 0.07, 0.02), 0, ch / 2 + 0.035, 0, V, 0, 0],
+        [gCyl(0.075, 0.075, 0.24, 20), 0, ch / 2 + 0.19, 0], [gCyl(0.085, 0.085, 0.025, 20), 0, ch / 2 + 0.32, 0],
+        [gBox(0.06, ch - 0.3, 0.11), -cw / 2 - 0.03, 0, 0]
+      ]), LK.black);
+    }
+    all("guide").forEach(function (g) { g.visible = false; });   // the rails above replace them
+    if (by.carriageBody) {
+      p = dims(by.carriageBody);
+      var w = p.width || 0.46, h = p.height || 0.34;
+      reshape(by.carriageBody, gRound(w, w * 0.92, h, 0.045), LK.paint);
+      by.carriageBody.rotation.x = V;
+      var wipers = [];
+      [-1, 1].forEach(function (a) { wipers.push([gRound(w * 0.86, w * 0.8, 0.035, 0.03), 0, 0, a * (h / 2 + 0.012)]); });
+      put(by.carriageBody, merge(wipers), LK.black);
+    }
+    var plateZ = 0.262;
+    if (by.upperArm) {
+      var U = dims(by.upperArm).width || UPPER;
+      reshape(by.upperArm, merge([
+        [gLink(U, 0.17, 0.125, 0.06), -U / 2, 0, -plateZ], [gLink(U, 0.17, 0.125, 0.06), -U / 2, 0, plateZ],
+        [gCyl(0.045, 0.045, plateZ * 2, 16), U * -0.06, 0, 0, V], [gCyl(0.045, 0.045, plateZ * 2, 16), U * 0.2, 0, 0, V]
+      ]), LK.paint);
+      // The hose run and its clips, along the outside of the near plate.
+      put(by.upperArm, merge([
+        [gCyl(0.018, 0.018, U * 0.86, 10), 0, 0.045, plateZ + 0.055, 0, 0, V], [gCyl(0.013, 0.013, U * 0.86, 10), 0, 0.0, plateZ + 0.05, 0, 0, V],
+        [gBox(0.03, 0.11, 0.05), -U * 0.28, 0.02, plateZ + 0.05], [gBox(0.03, 0.11, 0.05), 0, 0.02, plateZ + 0.05], [gBox(0.03, 0.11, 0.05), U * 0.28, 0.02, plateZ + 0.05]
+      ]), LK.black);
+    }
+    if (by.shoulderHub) reshape(by.shoulderHub, merge([
+      [gCyl(0.115, 0.115, plateZ * 2 + 0.16, 28)], [gCyl(0.135, 0.135, plateZ * 2 + 0.10, 28)],
+      [gCyl(0.085, 0.095, 0.2, 24), 0, -plateZ - 0.17, 0]]), LK.dark);
+    if (by.elbowHub) reshape(by.elbowHub, merge([
+      [gCyl(0.085, 0.085, plateZ * 2 + 0.12, 24)], [gCyl(0.1, 0.1, plateZ * 2 + 0.08, 24)],
+      [gCyl(0.065, 0.075, 0.16, 20), 0, -plateZ - 0.13, 0]]), LK.dark);
+    if (by.foreArm) {
+      var F = dims(by.foreArm).width || FORE;
+      reshape(by.foreArm, merge([[gLink(F, 0.13, 0.085, 0.2), -F / 2, 0, 0], [gCyl(0.14, 0.14, 0.4, 24), -F / 2, 0, 0, V]]), LK.paint);
+      put(by.foreArm, merge([
+        [gLink(F * 0.62, 0.06, 0.042, 0.215), -F * 0.31, 0, 0],
+        [gCyl(0.016, 0.016, F * 0.8, 10), 0.02, 0.135, 0, 0, 0, V + 0.035], [gBox(0.03, 0.05, 0.07), -F * 0.22, 0.125, 0], [gBox(0.03, 0.06, 0.07), F * 0.26, 0.105, 0]
+      ]), LK.black);
+    }
+    if (by.wristHub) reshape(by.wristHub, merge([
+      [gCyl(0.07, 0.07, 0.24, 24), 0, 0, 0, V], [gCyl(0.062, 0.062, 0.16, 24), 0, -0.05, 0], [gCyl(0.095, 0.095, 0.025, 28), 0, -0.095, 0]]), LK.dark);
+
+    // --- gripper ---------------------------------------------------------
+    if (by.headPlate) {
+      p = dims(by.headPlate);
+      var gw = p.width, gd = p.depth;
+      reshape(by.headPlate, merge([
+        [gBox(0.045, 0.045, gd), -gw * 0.36, 0, 0], [gBox(0.045, 0.045, gd), gw * 0.36, 0, 0],
+        [gBox(gw * 0.76, 0.04, 0.045), 0, 0, -gd / 2 + 0.04], [gBox(gw * 0.76, 0.04, 0.045), 0, 0, gd / 2 - 0.04],
+        [gBox(gw * 0.76, 0.03, 0.2), 0, 0.02, 0]]), LK.alu);
+      put(by.headPlate, merge([
+        [gCyl(0.024, 0.024, gd * 0.86, 12), 0, 0.045, 0, V], [gBox(0.09, 0.07, 0.12), gw * 0.2, 0.06, gd * 0.24]]), LK.black);
+    }
+    all("cup").forEach(function (c) {
+      c.material = LK.black;
+      reshape(c, new THREE.LatheGeometry([[0, 0.03], [0.014, 0.03], [0.014, 0.012], [0.034, 0.004], [0.026, -0.006], [0.038, -0.014], [0.03, -0.022], [0.045, -0.03], [0, -0.026]]
+        .map(function (q) { return new THREE.Vector2(q[0], q[1]); }).reverse(), 14));
+    });
+
+    // --- cartons ---------------------------------------------------------
+    all("infeedCase").concat(all("heldCase")).forEach(function (c) {
+      var b = c.children[0], d = dims(b);
+      if (!d.width) return;
+      reshape(b, cartonGeometry(d.width, d.height, d.depth), LK.carton);
+      if (c.children[1]) c.children[1].visible = false;        // the seam is in the texture
+    });
+
+    // --- infeed conveyor ---------------------------------------------------
+    var L = M.convLen, W = M.convW, Y = M.convY, x0 = SCENE_DOCUMENT.consts.convX0, mid = x0 + L / 2;
+    all("convRail").forEach(function (r) {
+      s = r.position.z < 0 ? -1 : 1;
+      reshape(r, merge([[gBox(L, 0.13, 0.008), 0, 0, 0], [gBox(L, 0.008, 0.04), 0, 0.065, s * 0.018], [gBox(L, 0.008, 0.04), 0, -0.065, s * 0.018]]), LK.frame);
+    });
+    all("convLeg").forEach(function (g) {
+      p = dims(g); if (!p.height) return;
+      reshape(g, merge([[gBox(0.055, p.height - 0.05, 0.055), 0, 0.025, 0], [gCyl(0.016, 0.016, 0.06, 8), 0, -p.height / 2 + 0.03, 0], [gCyl(0.05, 0.055, 0.015, 16), 0, -p.height / 2 + 0.008, 0]]), LK.frame);
+    });
+    all("roller").forEach(function (r) { r.material = LK.steel; });
+    if (by.ConveyorFrame) {
+      var fr = [], al = [], bk = [];
+      [0.35, L / 2, L - 0.35].forEach(function (x) { fr.push([gBox(0.04, 0.05, W), x0 + x, Y * 0.36, 0], [gBox(0.04, 0.05, W), x0 + x, Y - 0.2, 0]); });
+      [-1, 1].forEach(function (z) {
+        al.push([gCyl(0.013, 0.013, L - 0.1, 10), mid, Y + 0.13, z * (W / 2 + 0.035), 0, 0, V]);
+        for (i = 0; i < 5; i++) al.push([gBox(0.02, 0.2, 0.008), x0 + 0.2 + i * (L - 0.4) / 4, Y + 0.03, z * (W / 2 + 0.035)]);
+      });
+      bk.push([gCyl(0.07, 0.07, 0.24, 20), x0 + L * 0.62, Y - 0.24, 0.02, V], [gBox(0.16, 0.16, 0.12), x0 + L * 0.62, Y - 0.24, 0.2], [gBox(0.09, 0.09, 0.09), x0 + L * 0.62, Y - 0.14, -0.02],
+              [gBox(L - 0.5, 0.05, 0.03), mid, Y - 0.12, W / 2 + 0.05]);
+      put(by.ConveyorFrame, merge(fr), LK.frame);
+      put(by.ConveyorFrame, merge(al), LK.alu);
+      put(by.ConveyorFrame, merge(bk), LK.black);
+      blob(by.ConveyorFrame, L + 0.5, W + 0.7, mid, 0);
+    }
+    all("pePost").forEach(function (o) { o.material = LK.frame; });
+    var heads = [], beamY = Y + Math.min(0.30, M.caseH + 0.05);
+    all("PhotoEye").forEach(function (e) {
+      var b = e.children.filter(function (c) { return /^peBeam/.test(c.name); })[0];
+      if (!b) return;
+      b.userData.noAO = true;
+      [-1, 1].forEach(function (z) { heads.push([gBox(0.06, 0.075, 0.05), b.position.x, beamY, z * (W / 2 + 0.105)]); });
+    });
+    if (heads.length) put(by.InfeedConveyor, merge(heads), LK.black, false);
+
+    // --- pallet stations ---------------------------------------------------
+    [by.Station1, by.Station2].forEach(function (g) {
+      g.traverse(function (o) {
+        if (/^(bearer|slat|foot)/.test(o.name)) o.material = LK.wood;
+        if (/^stationRail/.test(o.name)) o.material = LK.frame;
+      });
+      blob(g, M.palletW * 1.35, M.palletD * 1.35);
+      frameLine(g, M.palletW + 0.62, M.palletD + 0.62, 0.05);
+    });
+
+    // --- guarding ----------------------------------------------------------
+    // Posts, rails and panel frames of a run become one mesh; the clear sheet
+    // becomes welded mesh, which is what a cell is fenced with and which hides
+    // less of the machine than a tinted pane does.
+    all("fenceRun").forEach(function (run) {
+      var solid = [], len = 0, n = 0;
+      run.children.forEach(function (o) {
+        if (/^fencePost/.test(o.name)) { solid.push([gBox(0.05, 2.0, 0.05), o.position.x, 1.0, 0], [gBox(0.13, 0.012, 0.13), o.position.x, 0.006, 0]); n++; o.visible = false; }
+        if (/^fenceRail/.test(o.name)) { len = dims(o).width || len; o.visible = false; }
+      });
+      if (!len || n < 2) return;
+      var bay = len / (n - 1);
+      [0.16, 1.93].forEach(function (y) { solid.push([gBox(len, 0.025, 0.025), len / 2, y, 0]); });
+      put(run, merge(solid), LK.post);
+      run.children.forEach(function (o) {
+        if (!/^fencePanel/.test(o.name)) return;
+        reshape(o, new THREE.PlaneGeometry(len, 1.77), LK.mesh);
+        o.position.y = 1.045; o.receiveShadow = false; o.userData.noAO = true;
+        var uv = o.geometry.attributes.uv, cell = 0.06;
+        for (var k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * len / cell, uv.getY(k) * 1.77 / cell);
+      });
+    });
+  }
+  // A painted outline on the floor.
+  function frameLine(parent, w, d, t, x, z) {
+    var m = put(parent, merge([[new THREE.PlaneGeometry(w, t), 0, 0, -d / 2, -Math.PI / 2], [new THREE.PlaneGeometry(w, t), 0, 0, d / 2, -Math.PI / 2],
+      [new THREE.PlaneGeometry(t, d - t), -w / 2 + t / 2, 0, 0, -Math.PI / 2], [new THREE.PlaneGeometry(t, d - t), w / 2 - t / 2, 0, 0, -Math.PI / 2]]), LK.line, false);
+    m.position.set(x || 0, 0.004, z || 0); m.userData.noAO = true;
+    return m;
+  }
+
+  // What stands still whatever the tags say: the light, the floor, and in HD
+  // the building.
+  function buildSurroundings() {
+    buildLookMaterials();
+    // Image-based light from a small room built here: a dim box with bright
+    // strips in the ceiling, which is what puts a highlight along a roller.
+    var room = new THREE.Scene(), rm = new THREE.Mesh(gBox(20, 9, 20), new THREE.MeshBasicMaterial({ color: 0x4b545d, side: THREE.BackSide }));
+    rm.position.y = 4; room.add(rm);
+    var ground = new THREE.Mesh(gBox(20, 0.1, 20), new THREE.MeshBasicMaterial({ color: 0x3d444b })); ground.position.y = -0.4; room.add(ground);
+    [-6, -2, 2, 6].forEach(function (x) {
+      var m = new THREE.MeshBasicMaterial(); m.color.setRGB(6.5, 6.9, 7.4);
+      var l = new THREE.Mesh(gBox(1.1, 0.1, 13), m); l.position.set(x, 8.2, 0); room.add(l);
+    });
+    var side = new THREE.MeshBasicMaterial(); side.color.setRGB(2.4, 2.6, 2.9);
+    var win = new THREE.Mesh(gBox(0.1, 3, 12), side); win.position.set(9.8, 4.5, 0); room.add(win);
+    var pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(room, 0.035).texture;
+    pm.dispose();
+
+    // The floor is most of the pixels on the screen, so in SD it gets the cheap
+    // material, and in both it is drawn last: whatever stands on it has already
+    // claimed its pixels and they are not shaded twice.
+    var fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), HD
+      ? new THREE.MeshStandardMaterial({ map: TEX.floor, color: 0x73777b, roughness: 0.5, metalness: 0 })
+      : new THREE.MeshLambertMaterial({ map: TEX.floor, color: 0xb4b9bd, emissive: 0x7d8389, emissiveMap: TEX.floor }));
+    fl.renderOrder = 0.5;
+    if (!HD) scene.add(new THREE.AmbientLight(0xdfe8f2, 0.2));
+    fl.name = "lookFloor"; fl.rotation.x = -Math.PI / 2; fl.position.y = -0.002; fl.receiveShadow = true;
+    scene.add(fl);
+
+    // The control cabinet, outside the guarding. Scenery: it carries no state.
+    var cab = new THREE.Group(); cab.name = "lookCabinet"; cab.position.set(-4.6, 0, 0.7);
+    put(cab, merge([[gRound(1.2, 1.9, 0.42, 0.012), 0, 1.05, 0, 0, Math.PI / 2, 0]]), LK.cab);
+    put(cab, merge([[gBox(0.43, 0.1, 1.2), 0, 0.05, 0], [gBox(0.006, 1.78, 0.006), 0.212, 1.05, 0], [gBox(0.02, 0.14, 0.03), 0.22, 1.05, 0.06], [gBox(0.006, 0.26, 0.36), 0.212, 1.45, -0.3]]), LK.black);
+    blob(cab, 1.0, 1.9);
+    scene.add(cab);
+    if (HD) buildHall();
+  }
+
+  // HD only: the hall the cell stands in. Faces point inwards, so whichever
+  // wall is between the camera and the machine is not drawn.
+  function buildHall() {
+    var X0 = -9, X1 = 12, Z0 = -10, Z1 = 10, H = 7.2, w = X1 - X0, d = Z1 - Z0, cx = (X0 + X1) / 2;
+    var clad = canvasTex(256, 16, function (g, W, Hh) {
+      for (var x = 0; x < W; x++) {
+        var t = (x % 32) / 32, v = t < 0.12 ? 150 : t < 0.5 ? 196 : t < 0.62 ? 214 : 176;
+        g.fillStyle = "rgb(" + (v - 10) + "," + (v - 3) + "," + v + ")"; g.fillRect(x, 0, 1, Hh);
+      }
+    }, { repeat: [1, 1] });
+    var wall = new THREE.MeshStandardMaterial({ map: clad, color: 0x8d979f, roughness: 0.7, metalness: 0.1 });
+    var dado = new THREE.MeshStandardMaterial({ color: 0x5d666e, roughness: 0.85 });
+    var col = new THREE.MeshStandardMaterial({ color: 0x7c8790, roughness: 0.5, metalness: 0.3 });
+    function side(len, x, z, ry) {
+      var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+      var a = new THREE.PlaneGeometry(len, H - 1.2), uv = a.attributes.uv;
+      for (var i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / 1.6);
+      var p = new THREE.Mesh(a, wall); p.position.y = 1.2 + (H - 1.2) / 2; p.receiveShadow = true; g.add(p);
+      var b = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.2), dado); b.position.y = 0.6; b.receiveShadow = true; g.add(b);
+      scene.add(g);
+      var n = Math.round(len / 5), parts = [];
+      for (var k = 0; k <= n; k++) {
+        var px = -len / 2 + 0.3 + k * (len - 0.6) / n;
+        parts.push([new THREE.PlaneGeometry(0.26, H), px, H / 2, 0.3], [new THREE.PlaneGeometry(0.26, H), px - 0.13, H / 2, 0.17, 0, -Math.PI / 2], [new THREE.PlaneGeometry(0.26, H), px + 0.13, H / 2, 0.17, 0, Math.PI / 2]);
+      }
+      var m = new THREE.Mesh(merge(parts), col); m.receiveShadow = true; g.add(m);
+    }
+    side(d, X0, 0, Math.PI / 2); side(d, X1, 0, -Math.PI / 2); side(w, cx, Z0, 0); side(w, cx, Z1, Math.PI);
+    // A walkway along the far side, and spare pallets by the wall.
+    var ln = put(scene, merge([[new THREE.PlaneGeometry(0.08, d - 1), -5.4, 0, 0, -Math.PI / 2], [new THREE.PlaneGeometry(0.08, d - 1), -6.9, 0, 0, -Math.PI / 2]]), LK.line, false);
+    ln.position.y = 0.003; ln.userData.noAO = true;
+    [[-7.9, 3.6, 9], [-7.9, 5.1, 6], [-7.8, -4.6, 7]].forEach(function (s) {
+      var parts = [];
+      for (var n = 0; n < s[2]; n++) {
+        var y = n * 0.144;
+        for (var k = 0; k < 7; k++) parts.push([gBox(0.1, 0.022, 1.2), -0.45 + k * 0.15, y + 0.133, 0]);
+        [-0.55, 0, 0.55].forEach(function (z) { parts.push([gBox(1.0, 0.022, 0.1), 0, y + 0.011, z]); [-0.45, 0, 0.45].forEach(function (x) { parts.push([gBox(0.1, 0.1, 0.1), x, y + 0.072, z]); }); });
+      }
+      var m = put(scene, merge(parts), LK.wood); m.position.set(s[0], 0, s[1]); m.rotation.y = (s[2] % 3 - 1) * 0.05;
+      blob(scene, 1.4, 1.6, s[0], s[1]);
+    });
+  }
+
+  // HD's frame: linear light at 4x MSAA, ambient occlusion, then tone mapping.
+  function buildComposer() {
+    var A = window.THREE_HD, w = window.innerWidth, h = window.innerHeight, pr = renderer.getPixelRatio();
+    var rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: 4 });
+    var c = new A.EffectComposer(renderer, rt);
+    c.setPixelRatio(pr); c.setSize(w, h);
+    c.addPass(new A.RenderPass(scene, camera));
+    var ao = new A.GTAOPass(scene, camera, w, h);
+    ao.blendIntensity = 0.9;
+    ao.updateGtaoMaterial({ radius: 0.38, distanceExponent: 1.4, thickness: 1.0, scale: 1.15, samples: 12, distanceFallOff: 1 });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+    // See-through mesh, beams and painted lines are not solid: leaving them in
+    // the depth pass would draw occlusion on thin air.
+    var hide = ao.overrideVisibility.bind(ao), cache = ao._visibilityCache;
+    ao.overrideVisibility = function () {
+      hide();
+      scene.traverse(function (o) { if (o.userData.noAO) { if (!cache.has(o)) cache.set(o, o.visible); o.visible = false; } });
+    };
+    c.addPass(ao);
+    c.addPass(new A.OutputPass());
+    return c;
+  }
+  // ================= end of the look ====================================
+
   // rows x cols for one layer, derived from CasesPerLayer as the factor pair
   // closest to square. The gateway publishes the same answer in the state's
   // geometry block, which is what the scene document reads rather than working
@@ -731,7 +1313,23 @@
         cm.visible = false;
         g.add(cm);
         cases.push(cm);
+        if (LOOK) cm.children.forEach(function (o) { o.visible = false; });
       }
+    }
+    if (LOOK) {
+      // The whole stack in one draw. The case groups above stay as the record
+      // of what is on the pallet (the gate counts them); `count` follows them.
+      var inst = new THREE.InstancedMesh(cartonGeometry(M.caseW, M.caseH, M.caseD), LK.carton, cases.length);
+      var r = rng(11), shade = new THREE.Color();
+      cases.forEach(function (cm, i) {
+        cm.updateMatrix(); inst.setMatrixAt(i, cm.matrix);
+        var v = 0.86 + 0.14 * r();
+        inst.setColorAt(i, shade.setRGB(v, v * (0.97 + 0.03 * r()), v * 0.96));
+      });
+      inst.name = "lookStack"; inst.count = 0; inst.frustumCulled = false;
+      inst.castShadow = inst.receiveShadow = true;
+      g.add(inst);
+      cases.inst = inst;
     }
     return cases;
   }
@@ -1143,6 +1741,7 @@
     infeedPitch = M.caseD + 0.05;
     infeedQueue = [];
 
+    if (LOOK) dressCell(by);
     wireHighlights(docUpperArm, docForeArm, docColumn, docGripper, docInfeed);
 
     // The animation drives these five by name, through the joints the document
@@ -1396,6 +1995,7 @@
   // One path or the other builds the cell. The DOCUMENT one is what ships; the
   // hand-built one is proved identical to it by tools/verify/scene_parity.js
   // and is the fallback above.
+  if (LOOK) buildSurroundings();
   if (SCENE_DOC && SCENE_DOCUMENT) {
     try {
       buildFromDocument(config, initialState && initialState.geometry);
@@ -1681,6 +2281,13 @@
     shoulder.rotation.z = shown.j2 * D2R;
     elbow.rotation.z = shown.j3 * D2R;
     wrist.rotation.y = shown.j4 * D2R;
+    if (LOOK) {
+      // The head hangs level. The simulator already assumes it - it solves for
+      // the wrist and takes the cases to be straight below - but the arm was
+      // drawn carrying them at the forearm's angle, through the stack.
+      wrist.rotation.order = "ZYX";
+      wrist.rotation.z = -(shown.j2 + shown.j3) * D2R;
+    }
 
     for (var h = 0; h < heldCases.length; h++) heldCases[h].visible = !!r.grip;
     for (var i = 0; i < cups.length; i++) {
@@ -1696,6 +2303,7 @@
       for (var c = 0; c < st.cases.length; c++) {
         st.cases[c].visible = c < n;
       }
+      if (st.cases.inst) { st.cases.inst.count = n; st.cases.inst.visible = n > 0; }
       st.group.visible = d.present !== false;
     }
 
@@ -1703,7 +2311,7 @@
     var pe = (s.conv && s.conv.pe) || {};
     for (var q = 0; q < photoEyes.length; q++) {
       var blocked = !!pe[photoEyes[q].key];
-      photoEyes[q].mat.color.setHex(blocked ? COL.fault : COL.run);
+      photoEyes[q].mat.color.copy(blocked ? BEAM_FAULT : BEAM_RUN);
       photoEyes[q].mat.opacity = blocked ? 0.95 : 0.55;
     }
 
@@ -1793,6 +2401,15 @@
     highlights.forEach(function (h) {
       var on = !!faults[h.key];
       h.meshes.forEach(function (m) {
+        if (LOOK) {
+          // Same red, same pulse. The paint is dimmed under it while the fault
+          // stands, or orange plus red comes out as a slightly pinker orange.
+          var c0 = m.userData.paint || (m.userData.paint = m.material.color.clone());
+          m.material.color.copy(c0).multiplyScalar(on ? 0.45 - 0.25 * pulse : 1);
+          m.material.emissive.copy(BEAM_FAULT);
+          m.material.emissiveIntensity = on ? 0.35 + 0.55 * pulse : 0;
+          return;
+        }
         m.material.emissive.setHex(on ? COL.fault : 0x000000);
         m.material.emissiveIntensity = on ? 0.25 + 0.55 * pulse : 0;
       });
@@ -1973,23 +2590,31 @@
   // Anchored labels: HTML positioned at projected 3D points. Cheaper and far
   // sharper than texture labels, and they stay readable at any zoom.
   // ----------------------------------------------------------------------
+  // The station labels sit on the floor on the camera's side of the pallet, like
+  // a caption, instead of across the stack they are counting.
+  function stationAnchor(st) {
+    if (!LOOK) return new THREE.Vector3(st.x, 1.55, st.z);
+    var dx = camera.position.x - st.x, dz = camera.position.z - st.z, l = Math.hypot(dx, dz) || 1;
+    return new THREE.Vector3(st.x + dx / l * 1.0, 0, st.z + dz / l * 1.0);
+  }
   var labelDefs = [
     { id: "lbl-grip", anchor: function () {
-        var v = new THREE.Vector3(); gripper.getWorldPosition(v); v.y -= 0.35; return v; },
+        var v = new THREE.Vector3(); gripper.getWorldPosition(v); v.y += LOOK ? 0.05 : -0.35; return v; },
+      side: LOOK,
       text: function (s) {
         var r = s.robot || {};
         return r.grip ? "case held &middot; <b>" + (r.vac || 0).toFixed(0) + " kPa</b>"
                       : "gripper open";
       },
       bad: function (s) { return (s.faults || {}).VacuumLow; } },
-    { id: "lbl-st1", anchor: function () { return new THREE.Vector3(M.st1.x, 1.55, M.st1.z); },
+    { id: "lbl-st1", anchor: function () { return stationAnchor(M.st1); },
       text: function (s) { var p = (s.pallets || [])[0] || {};
         return "Station 1 &middot; <b>" + (p.cases | 0) + "</b>/" + M.perPallet + " &middot; layer <b>" + ((p.layer | 0) + (p.cases ? 1 : 0)) + "</b>"; } },
-    { id: "lbl-st2", anchor: function () { return new THREE.Vector3(M.st2.x, 1.55, M.st2.z); },
+    { id: "lbl-st2", anchor: function () { return stationAnchor(M.st2); },
       text: function (s) { var p = (s.pallets || [])[1] || {};
         return "Station 2 &middot; <b>" + (p.cases | 0) + "</b>/" + M.perPallet + " &middot; layer <b>" + ((p.layer | 0) + (p.cases ? 1 : 0)) + "</b>"; } },
     { id: "lbl-conv", anchor: function () {
-        return infeed.localToWorld(new THREE.Vector3(convX0 + 1.0, M.convY + 0.75, 0)); },
+        return infeed.localToWorld(new THREE.Vector3(convX0 + (LOOK ? M.convLen - 0.4 : 1.0), M.convY + 0.75, 0)); },
       text: function (s) { var c = s.conv || {};
         return "Infeed &middot; <b>" + (c.barcode || "—") + "</b>"; },
       bad: function (s) { return (s.faults || {}).ConveyorJam; } }
@@ -2039,7 +2664,7 @@
       d.node.style.left = px + "px";
       d.node.style.top = py + "px";
       d.node.innerHTML = d.text(s);
-      d.node.className = "tag3d" + (d.bad && d.bad(s) ? " bad" : "");
+      d.node.className = "tag3d" + (d.side ? " side" : "") + (d.bad && d.bad(s) ? " bad" : "");
       if (coveredRect(d.node.getBoundingClientRect())) d.node.style.display = "none";
     }
   }
@@ -2047,6 +2672,7 @@
   // ----------------------------------------------------------------------
   // Main loop
   // ----------------------------------------------------------------------
+  var composer = HD ? buildComposer() : null, frameNo = 0;
   var last = performance.now();
   var hudAccum = 0;
   boot.style.display = "none";
@@ -2074,7 +2700,11 @@
     hudAccum += dt;
     if (hudAccum > 0.12) { updateHUD(s); hudAccum = 0; }
 
-    renderer.render(scene, camera);
+    // SD redraws the shadow map on every third frame. It is over half the cost
+    // of a frame on a machine with no GPU, and nothing here moves fast enough
+    // for the difference to show.
+    if (LOOK && !HD) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frameNo++ % 3) === 0; }
+    if (composer) composer.render(); else renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -2092,6 +2722,7 @@
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
   });
   } // end main()
 
@@ -2120,6 +2751,21 @@
       });
   }
 
+  // The HD effects are a separate file, asked for only by the HD view. Without
+  // it, or without WebGL 2, the page says so and shows the standard view.
+  function fetchHD() {
+    if (!HD) return Promise.resolve();
+    return new Promise(function (done) {
+      var ok = !!document.createElement("canvas").getContext("webgl2");
+      if (!ok) { HD = false; console.warn("cell3d: no WebGL 2 - showing the standard view"); return done(); }
+      var s = document.createElement("script");
+      s.src = "lib?f=three-hd";
+      s.onload = function () { if (!window.THREE_HD) HD = false; done(); };
+      s.onerror = function () { HD = false; console.warn("cell3d: lib?f=three-hd did not load - showing the standard view"); done(); };
+      document.head.appendChild(s);
+    });
+  }
+
   Promise.all([
     fetch("admin?cmd=state", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
@@ -2131,7 +2777,8 @@
         console.warn("cell3d: initial ?cmd=state fetch failed, building with default geometry", err);
         return null;
       }),
-    fetchScene()
+    fetchScene(),
+    fetchHD()
   ]).then(function (both) {
     var j = both[0];
     SCENE_DOCUMENT = both[1];

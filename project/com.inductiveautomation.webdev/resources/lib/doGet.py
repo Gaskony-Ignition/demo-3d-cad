@@ -9,6 +9,8 @@ def doGet(request, session):
 
 	FILES = {
 		'three': ('three.min.js', 'application/javascript'),
+		# The addons the 3D cell's HD view uses, built by tools/vendor_three_hd.sh.
+		'three-hd': ('three-hd.min.js', 'application/javascript'),
 		# occt-import-js is LGPL-2.1 (see NOTICE).
 		'occt': ('occt-import-js.js', 'application/javascript'),
 		'occt-wasm': ('occt-import-js.wasm', 'application/wasm'),
