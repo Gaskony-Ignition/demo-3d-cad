@@ -172,9 +172,9 @@ place(s5, x=0.575, y=0.085, width=0.372, height=0.22)
 style(s5, fontSize="10px", textAlign="right", letterSpacing="0.7px")
 ellipsise(s5, "zone-state")
 
-place(find(z5, "F1"),  x=0.1548, y=0.535, width=0.06, height=0.14)
+place(find(z5, "F1"),  x=0.0595, y=0.45, width=0.06, height=0.14)
 place(find(z5, "F1L"), x=0.1548, y=0.43, width=0.79, height=0.21)
-place(find(z5, "F2"),  x=0.1548, y=0.815, width=0.06, height=0.14)
+place(find(z5, "F2"),  x=0.0595, y=0.73, width=0.06, height=0.14)
 place(find(z5, "F2L"), x=0.1548, y=0.71, width=0.79, height=0.21)
 
 # --- 3. the safety strip -----------------------------------------------------
@@ -201,7 +201,7 @@ for n in (1, 2, 3):
 PE = ("Infeed", "Carton", "Length1", "Length2", "InPos1", "InPos2", "Clear")
 for name in PE:
     dot = find(sensors, "EyeLamp%s" % name)
-    centre = dot["position"]["x"]       # the lamp is centred on its x by a transform
+    centre = dot["position"]["x"] + dot["position"]["width"] / 2.0
     caption = find(sensors, "EyeLabel%s" % name)
     place(caption, x=round(centre - 0.064 / 2.0, 5), y=0.635,
           width=0.064, height=0.155)

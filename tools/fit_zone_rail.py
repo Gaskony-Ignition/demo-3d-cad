@@ -37,13 +37,13 @@ for card in zones["children"]:
     card["position"] = {"grow": 1, "shrink": 1, "basis": "0px"}
     card["props"]["direction"] = "column"
     card["props"].pop("alignItems", None)
-    card["props"]["style"].update(padding="2px 8px", gap="1px", minHeight=CARD_MIN, maxHeight=CARD_MAX)
+    card["props"]["style"].update(padding="2px 8px", gap="0px", minHeight=CARD_MIN, maxHeight=CARD_MAX)
     hdr = child(card, "Hdr")
     hdr["position"]["basis"] = "16px"
     for name in ("N", "S"):
         child(hdr, name)["props"]["style"]["lineHeight"] = "16px"
     btns = child(card, "Btns")
-    btns["position"] = {"grow": 1, "shrink": 1, "basis": "26px"}
+    btns["position"] = {"grow": 1, "shrink": 1, "basis": "27px"}
     for button in btns["children"]:
         button["props"]["style"]["height"] = "100%"
 with open(VIEW, "w", encoding="utf-8") as f:

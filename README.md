@@ -30,7 +30,7 @@ genuinely placing cases.*
 ![Robot close-up, HD view](docs/img/final-3d-robot.jpg)
 
 *The arm follows five joint tags and a lift position, solved by real inverse
-kinematics in the simulator, and is holding a case at -28 kPa of vacuum.
+kinematics in the simulator, and grips a case with vacuum, held at about -66 kPa.
 Photo-eye beams along the infeed are green while clear and red while blocked.
 This is the HD view.*
 

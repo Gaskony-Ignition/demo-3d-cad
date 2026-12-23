@@ -8,13 +8,15 @@
 //
 //   Overview   every colour binding in the view is the recorded one; the --md-*
 //              variables they name resolve to the recorded value in all six
-//              themes; and the middle pixel of every lamp on the live page is
-//              one of those colours. Also the sizes that make a state readable
-//              and pressable: the drive lamps and the zone STOP / START buttons
-//              are no smaller than recorded, and all eight zones are in view.
-//   3D cell    each state class of the HUD (lamps, badge, layer bars), computed,
-//              in all six themes; the photo-eye beams by pixel, clear and
-//              blocked, in SD and in HD.
+//              themes; and the middle pixel of every lamp is the colour the
+//              recorded binding gives for the state the gateway reports, with
+//              the line as it is and again with three faults injected from the
+//              Setup page (cleared and acknowledged afterwards). No lamp or zone STOP / START
+//              button is smaller than recorded, and all eight zones are in view.
+//   3D cell    the page's own badge, lamps, layer bars and reach value, by pixel
+//              and computed, running, stopped, faulted and with stale data, in
+//              all six themes; the photo-eye beams by pixel, clear and blocked,
+//              in SD and in HD.
 //   CAD        the alarm panel's reds and amber, computed; the red put on a part
 //              in alarm, by pixel.
 //
@@ -22,7 +24,8 @@
 //   MHD_PROJECT=<project> node tools/verify/status_colours.js <url> --record
 //
 // --record rewrites the reference from the project named. Only do that from a
-// released version whose colours are the ones wanted.
+// released version whose colours are the ones wanted. The faults go to the
+// gateway named, and every standing alarm of the demo is acknowledged: point this at a test gateway, not one somebody is presenting on.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -40,17 +43,40 @@ const SIZES = [[1366, 640], [1920, 1080]];
 const DOC = r => `${BASE}/system/webdev/${PROJECT}/${r}`;
 
 // name path -> the data-component-path suffix, and every colour binding by name
-const byName = {}, bindings = {};
+const byName = {}, bindings = {}, LAMPS = [];
 (function walk(n, names, idx) {
   const key = names.join('/');
   byName[key] = idx.join(':');
   for (const [prop, b] of Object.entries(n.propConfig || {})) {
     if (/color/i.test(prop)) bindings[key + ' ' + prop] = JSON.stringify(b.binding);
   }
+  if (((n.props || {}).style || {}).borderRadius === '50%' && bindings[key + ' props.style.backgroundColor']) LAMPS.push(key);
   (n.children || []).forEach((c, i) => walk(c, names.concat(c.meta.name), idx.concat(i)));
 })(JSON.parse(fs.readFileSync(VIEW, 'utf8')).root, [], [0]);
 const VARS = [...new Set(Object.values(bindings).join(' ').match(/--md-[a-z0-9-]+/g))].sort();
-const DRIVE = ['CellZ3/Hz', 'CellZ4/Hz'];
+const TAG = {   // where ?cmd=state carries the tag a lamp is bound to
+  'Robot/Healthy': s => !s.robot.fault, 'Faults/WrapperFilmFeed': s => s.faults.WrapperFilmFeed,
+  'Safety/EStopOK': s => s.safety.estop, 'Safety/GuardsClosed': s => s.safety.guards,
+  'Safety/AirPressureOK': s => s.safety.air, 'Safety/InterfacesOK': s => s.safety.interfaces,
+  'Conveyor/C1_Run': s => s.conv.c1, 'Conveyor/C2_Run': s => s.conv.c2, 'Conveyor/C3_Run': s => s.conv.c3,
+  'Conveyor/PE_Infeed': s => s.conv.pe.infeed, 'Conveyor/PE_Carton': s => s.conv.pe.carton,
+  'Conveyor/PE_Length1': s => s.conv.pe.len1, 'Conveyor/PE_Length2': s => s.conv.pe.len2,
+  'Conveyor/PE_InPos1': s => s.conv.pe.inpos1, 'Conveyor/PE_InPos2': s => s.conv.pe.inpos2,
+  'Conveyor/PE_Clear': s => s.conv.pe.clear, 'Conveyor/ScanOK': s => s.conv.scanOK,
+};
+for (let z = 0; z < 8; z++) {
+  TAG[`Zones/Z${z + 1}/Fault`] = s => s.zones[z].fault;
+  TAG[`Zones/Z${z + 1}/Running`] = s => s.zones[z].running;
+}
+// The --md-* variable a lamp's binding picks for a state: if() and coalesce()
+// are all these expressions use.
+function pick(binding, state) {
+  const js = JSON.parse(binding).config.expression.replace(/\{\[MachineDemo\]([^}]+)\}/g, (_, t) => {
+    if (!TAG[t]) throw new Error('no state for tag ' + t);
+    return JSON.stringify(!!TAG[t](state));
+  }).replace(/\bif\(/g, 'iff(');
+  return /--md-[a-z0-9-]+/.exec(new Function('iff', 'coalesce', 'return ' + js)((c, a, b) => c ? a : b, (a, b) => a == null ? b : a))[0];
+}
 const BUTTONS = [1, 2, 3, 4, 5, 6, 7, 8].flatMap(z => [`CardZ${z}/Btns/Stop`, `CardZ${z}/Btns/Start`]);
 const pathOf = end => byName[Object.keys(byName).find(k => k.endsWith('/' + end))];
 
@@ -77,70 +103,179 @@ const countHex = `((im, want) => { const w = [1, 3, 5].map(k => parseInt(want.su
   for (let o = 0; o < im.data.length; o += 4) if (im.data[o] === w[0] && im.data[o + 1] === w[1] && im.data[o + 2] === w[2]) n++;
   return n; })`;
 
+// Wait for a condition, not a length of time. False if it never came.
+async function until(fn, ms = 20000, every = 250) {
+  for (const end = Date.now() + ms; ;) {
+    if (await fn()) return true;
+    if (Date.now() > end) return false;
+    await new Promise(r => setTimeout(r, every));
+  }
+}
+const gatewayState = async () => (await fetch(DOC('admin?cmd=state'))).json();
+
 const got = { bindings, vars: {}, size: {}, hud: {}, beam: {}, cad: {} };
 const live = [];       // findings that need no reference
 const say = m => live.push(m);
 
+const boxes = (p, paths) => p.evaluate(l => l.map(d => {
+  const e = document.querySelector(`[data-component-path$=".${d}"]`), b = e && e.getBoundingClientRect();
+  return b && { w: b.width, h: b.height, x: b.left + b.width / 2, y: b.top + b.height / 2, top: b.top, bottom: b.bottom };
+}), paths);
+
+async function openOverview(p) {
+  await p.goto(`${BASE}/data/perspective/client/${PROJECT}`);
+  const paths = LAMPS.concat(BUTTONS.map(b => Object.keys(byName).find(k => k.endsWith('/' + b)))).map(k => byName[k]);
+  if (!await until(async () => (await boxes(p, paths)).every(Boolean), 40000)) say('overview: a lamp or a zone button never appeared');
+}
+// The layout has settled when two looks a quarter of a second apart agree.
+async function settled(p, paths) {
+  let last = '', now;
+  await until(async () => { now = await boxes(p, paths); const s = JSON.stringify(now), same = s === last; last = s; return same; });
+  return now;
+}
+async function setTheme(p, theme) {
+  await p.evaluate(t => new Promise(done => {
+    const l = document.querySelector('link[href*="/data/perspective/themes/"]'), to = l.href.replace(/themes\/[^/]+\.css/, 'themes/' + t + '.css');
+    if (l.href === to) return done();
+    l.onload = done; l.onerror = done; l.href = to;
+  }), theme);
+}
+
+// Each lamp must be seen in the colour its state calls for. The line moves while
+// this looks, so a lamp counts only in a look the gateway reported the same
+// state before and after, and is looked at again until it has had one.
+async function lampColours(p, theme, label) {
+  const paths = LAMPS.map(k => byName[k]), rule = k => (RECORD ? bindings : ref.bindings)[k + ' props.style.backgroundColor'];
+  const colours = (RECORD ? got : ref).vars[theme], wrong = {}, used = new Set();
+  const waiting = new Set(LAMPS.keys());
+  await until(async () => {
+    const at = await boxes(p, paths), a = await gatewayState();
+    const px = await pixels(p, hexAt, at.map(b => [b.x, b.y]));
+    const b = await gatewayState();
+    for (const i of [...waiting]) {
+      const want = pick(rule(LAMPS[i]), a);
+      if (want !== pick(rule(LAMPS[i]), b)) continue;
+      if (px[i] === colours[want]) { waiting.delete(i); used.add(want); } else wrong[i] = `${px[i]}, should be ${colours[want]} (${want})`;
+    }
+    return !waiting.size;
+  }, 15000);
+  for (const i of waiting) say(`overview ${theme}${label}: ${LAMPS[i]} is drawn ${wrong[i] || 'in a state that never held still'}`);
+  return used;
+}
+
 async function overview(browser) {
   const p = await browser.newPage({ viewport: { width: 1366, height: 640 } });
-  await p.goto(`${BASE}/data/perspective/client/${PROJECT}`);
-  await p.waitForSelector('[data-component-path]', { timeout: 40000 });
-  await p.waitForTimeout(4000);
+  await openOverview(p);
+  const buttonPaths = BUTTONS.map(pathOf), lampPaths = LAMPS.map(k => byName[k]);
+  const rail = buttonPaths[0].split(':').slice(0, -3).join(':');
   for (const [w, h] of SIZES) {
     await p.setViewportSize({ width: w, height: h });
-    await p.waitForTimeout(1200);
-    const r = await p.evaluate(([drive, buttons]) => {
-      const box = d => { const e = document.querySelector(`[data-component-path$=".${d}"]`);
-        const b = e && e.getBoundingClientRect(); return b && { w: b.width, h: b.height, top: b.top, bottom: b.bottom }; };
-      const rail = document.querySelector(`[data-component-path$=".${buttons[0].split(':').slice(0, -3).join(':')}"]`).getBoundingClientRect();
-      return { drive: drive.map(box), buttons: buttons.map(box), rail: { top: rail.top, bottom: rail.bottom } };
-    }, [DRIVE.map(pathOf), BUTTONS.map(pathOf)]);
-    const min = (l, k) => Math.min(...l.map(b => b ? b[k] : 0));
-    got.size[`${w}x${h}`] = { driveLampWidth: min(r.drive, 'w'), driveLampHeight: min(r.drive, 'h'), zoneButtonWidth: min(r.buttons, 'w') };
-    const hidden = r.buttons.filter(b => !b || b.bottom > r.rail.bottom + 0.5 || b.top < r.rail.top - 0.5).length;
+    const all = await settled(p, lampPaths.concat(buttonPaths, rail));
+    const size = got.size[`${w}x${h}`] = {}, buttons = all.slice(LAMPS.length, -1), box = all[all.length - 1];
+    LAMPS.forEach((k, i) => { size[k] = { width: all[i].w, height: all[i].h }; });
+    BUTTONS.forEach((k, i) => { size[k] = { width: buttons[i].w, height: buttons[i].h }; });
+    const hidden = buttons.filter(b => b.bottom > box.bottom + 0.5 || b.top < box.top - 0.5).length;
     if (hidden && !RECORD) say(`overview ${w}x${h}: ${hidden} zone button(s) out of view`);
   }
-  await p.setViewportSize({ width: 1366, height: 640 });
+  // Tall enough that a version whose rail scrolls still shows every lamp.
+  await p.setViewportSize({ width: 1366, height: 900 });
+  await settled(p, lampPaths);
+  const seen = new Set();
   for (const theme of THEMES) {
-    await p.evaluate(t => { const l = document.querySelector('link[href*="/data/perspective/themes/"]');
-      l.href = l.href.replace(/themes\/[^/]+\.css/, 'themes/' + t + '.css'); }, theme);
-    await p.waitForTimeout(1200);
-    const r = await p.evaluate(([vars, src]) => {
+    await setTheme(p, theme);
+    got.vars[theme] = await p.evaluate(([vars, src]) => {
       const hex = eval(src), s = document.createElement('span'), out = {}; document.body.appendChild(s);
       for (const v of vars) { s.style.color = `var(${v})`; out[v] = hex(getComputedStyle(s).color); }
       s.remove();
-      const lamps = [...document.querySelectorAll('[data-component-path]')].filter(e => {
-        const c = getComputedStyle(e), b = e.getBoundingClientRect();
-        return c.borderTopLeftRadius === '50%' && b.width > 5 && b.width < 40 && b.bottom < innerHeight && e.checkVisibility();
-      }).map(e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
-      return { out, lamps };
+      return out;
     }, [VARS, HEX]);
-    got.vars[theme] = r.out;
-    if (r.lamps.length < 20) say(`overview ${theme}: only ${r.lamps.length} lamps found`);
-    const px = await pixels(p, hexAt, r.lamps);
-    const known = new Set(Object.values((RECORD ? got : ref).vars[theme]));
-    px.forEach((c, i) => { if (!known.has(c)) say(`overview ${theme}: the lamp at ${r.lamps[i].map(Math.round)} is drawn ${c}, which is no status colour`); });
+    for (const c of await lampColours(p, theme, '')) seen.add(c);
   }
+
+  // Again with something wrong, so that the reds and ambers are looked at too.
+  const setup = async press => {
+    await p.goto(`${BASE}/data/perspective/client/${PROJECT}/setup`);
+    await p.getByText('CLEAR ALL FAULTS', { exact: true }).waitFor({ timeout: 40000 });
+    await press();
+  };
+  const FAULTS = { WrapperFilmFeed: 'Wrapper film feed', GuardOpen: 'Guard open', RobotAxisFault: 'Robot axis fault' };
+  try {
+    await setup(async () => {
+      for (const [name, label] of Object.entries(FAULTS)) {
+        const y = (await p.getByText(label, { exact: true }).boundingBox()).y;
+        const all = await p.getByText('INJECT', { exact: true }).all();
+        const far = await Promise.all(all.map(async b => Math.abs((await b.boundingBox()).y - y)));
+        await all[far.indexOf(Math.min(...far))].click();
+        if (!await until(async () => (await gatewayState()).faults[name])) say(`setup: INJECT did not raise ${name}`);
+      }
+    });
+    await openOverview(p);
+    await settled(p, lampPaths);
+    await setTheme(p, 'dark-cool');
+    for (const c of await lampColours(p, 'dark-cool', ' with faults')) seen.add(c);
+  } finally {
+    await setup(() => p.getByText('CLEAR ALL FAULTS', { exact: true }).click());
+    if (!await until(async () => !Object.values((await gatewayState()).faults).some(Boolean))) say('setup: the injected faults did not clear');
+    // Leave no pile of unacknowledged alarms behind for whoever looks next.
+    await p.goto(`${BASE}/data/perspective/client/${PROJECT}/alarms`);
+    const none = () => p.getByText('UNACKED 0', { exact: true }).isVisible();
+    if (!await until(async () => {
+      if (await none()) return true;
+      const ack = p.getByRole('button', { name: 'Acknowledge', exact: true });
+      if (!await ack.isVisible()) await p.locator('.alarmStatusTable [data-column-id="select"] label').first().click({ timeout: 3000 }).catch(() => {});
+      await ack.click({ timeout: 2000 }).catch(() => {});
+      return until(none, 2000);
+    }, 40000)) say('alarms: the alarms raised here could not all be acknowledged');
+  }
+  for (const v of ['--md-run', '--md-fault', '--md-warn', '--md-beam-off']) if (!seen.has(v)) say(`overview: no lamp was seen in ${v}`);
   await p.close();
 }
 
+// The page's own badge and lamps, put through their states by what it is told.
+const HUD = {
+  running: { pill: 'run', edit: s => { s.line.running = true; } },
+  stopped: { pill: 'idle', edit: s => { s.line.running = false; } },
+  fault: { pill: 'flt', edit: s => { s.faults.RobotAxisFault = true; for (const k in s.safety) s.safety[k] = false; s.geometry.reach.ok = false; } },
+  stale: { pill: 'run', edit: s => { s.line.running = true; s.quality = { ok: false, stale: true, bad: [], worst: '' }; } },
+};
 async function hud(browser, theme) {
-  const p = await browser.newPage({ viewport: { width: 640, height: 400 } });
+  const p = await browser.newPage({ viewport: { width: 1366, height: 640 } });
+  const base = await gatewayState();
+  base.faults = Object.fromEntries(Object.keys(base.faults).map(k => [k, false]));
+  base.robot.fault = false; base.quality = { ok: true, stale: false, bad: [], worst: '' };
+  for (const k in base.safety) base.safety[k] = true;
+  base.geometry.reach.ok = true;
+  base.pallets.forEach(d => { d.present = true; d.cases = 30; d.layer = 2; });
+  let told = base;
+  await p.route(/admin\?cmd=state/, r => r.fulfill({ json: told }).catch(() => {}));
   await p.goto(DOC(`cell3d?theme=${theme}`));
-  await p.waitForFunction(() => window.__cellScene, null, { timeout: 60000 });
-  got.hud[theme] = await p.evaluate(src => {
-    const hex = eval(src), out = {}, host = document.createElement('div');
-    document.body.appendChild(host);
-    const put = (html, key, props) => { host.innerHTML = html; const e = host.querySelector('.probe'), c = getComputedStyle(e);
-      for (const k of props) out[key + ' ' + k] = k === 'boxShadow' ? c[k] : hex(c[k]);
-      if (c.opacity !== '1' || c.filter !== 'none') out[key + ' dulled'] = c.opacity + ' ' + c.filter; };
-    for (const s of ['on', 'bad', 'wrn']) put(`<i class="probe led ${s}"></i>`, 'lamp ' + s, ['backgroundColor', 'boxShadow']);
-    for (const s of ['run', 'idle', 'flt', 'mode']) put(`<b class="probe pill ${s}">x</b>`, 'badge ' + s, ['backgroundColor', 'color', 'borderTopColor']);
-    for (const s of ['done', 'part']) put(`<div class="layers"><span class="probe ${s}"></span></div>`, 'layer ' + s, ['backgroundColor']);
-    for (const s of ['ok', 'warn']) put(`<div class="row"><span class="probe v ${s}">x</span></div>`, 'value ' + s, ['color']);
-    host.remove();
-    return out;
-  }, HEX);
+  got.hud[theme] = {};
+  for (const [name, st] of Object.entries(HUD)) {
+    told = JSON.parse(JSON.stringify(base)); st.edit(told);
+    const there = await until(() => p.evaluate(([pill, stale]) => !!window.__cellScene &&
+      document.getElementById('statepill').classList.contains(pill) &&
+      document.getElementById('l-link').classList.contains(stale ? 'wrn' : 'on'), [st.pill, name === 'stale']), 60000);
+    if (!there) { say(`3D ${theme}: the page never showed ${name}`); continue; }
+    const r = await p.evaluate(src => {
+      const hex = eval(src), out = {}, pts = {};
+      const dull = e => { let o = 1, f = ''; for (; e; e = e.parentElement) { const c = getComputedStyle(e); o *= c.opacity; if (c.filter !== 'none') f += c.filter; } return o + f; };
+      const look = (key, e, props, dx) => { const c = getComputedStyle(e), b = e.getBoundingClientRect();
+        for (const k of props) out[key + ' ' + k] = k === 'boxShadow' ? c[k] : hex(c[k]);
+        out[key + ' opacity and filter'] = dull(e);
+        if (dx !== null) pts[key + ' pixel'] = [b.left + (dx || b.width / 2), b.top + b.height / 2]; };
+      const $ = id => document.getElementById(id);
+      look('badge', $('statepill'), ['backgroundColor', 'color', 'borderTopColor'], 5);
+      for (const id of ['l-estop', 'l-guards', 'l-air', 'l-int', 'l-link']) look('lamp ' + id.slice(2), $(id), ['backgroundColor', 'boxShadow']);
+      look('reach', $('v-reach'), ['color'], null);
+      const done = document.querySelector('.layers span.done'), part = document.querySelector('.layers span.part');
+      look('layer done', done, ['backgroundColor']); look('layer part', part, ['backgroundColor']);
+      return { out, pts };
+    }, HEX);
+    const px = await pixels(p, hexAt, Object.values(r.pts));
+    Object.keys(r.pts).forEach((k, i) => { r.out[k] = px[i]; });
+    got.hud[theme][name] = r.out;
+  }
+  await p.unrouteAll({ behavior: 'ignoreErrors' });
   await p.close();
 }
 
@@ -154,6 +289,9 @@ async function beams(browser, quality) {
   });
   await p.goto(DOC(`cell3d?theme=dark-cool&camera=infeed&hud=0&quality=${quality}`));
   await p.waitForFunction(() => window.__cellScene, null, { timeout: 60000 });
+  await p.waitForFunction(() => { window.__beams = []; window.__cellScene.traverse(o => {
+    if (o.isMesh && o.material && o.material.type === 'MeshBasicMaterial' && o.geometry.type === 'CylinderGeometry') window.__beams.push(o); });
+    return window.__beams.length; }, null, { timeout: 60000 }).catch(() => {});
   // Beams are 16 mm across and part see-through. Fat and solid, the pixels in
   // the middle of one are the colour and nothing else. The fence comes away too:
   // this camera looks through it.
@@ -165,11 +303,13 @@ async function beams(browser, quality) {
   if (!fat) say(`3D ${quality}: no beams found`);
   for (const state of ['clear', 'blocked']) {
     blocked = state === 'blocked';
-    await p.waitForTimeout(quality === 'hd' ? 5000 : 2500);
+    // The page has taken the state in once every eye says so.
+    await until(() => p.evaluate(b => window.__beams.every(o => (o.material.color.r > o.material.color.g) === b), blocked), 60000);
     const want = RECORD ? await p.evaluate(() => { let c; window.__cellScene.traverse(o => {
       if (o.isMesh && o.material.type === 'MeshBasicMaterial' && o.geometry.type === 'CylinderGeometry') c = '#' + o.material.color.getHexString(); }); return c; })
       : ref.beam[state];
-    const n = await pixels(p, countHex, want);
+    let n = 0;
+    await until(async () => (n = await pixels(p, countHex, want)) >= 200, quality === 'hd' ? 40000 : 15000);
     if (n < 200) say(`3D ${quality}: a ${state} beam should be drawn ${want}; ${n} pixels are`);
     got.beam[state] = want;
   }
@@ -196,9 +336,9 @@ async function cad(browser) {
     red = '#' + o.material.emissive.getHexString();
     o.material.color.multiplyScalar = () => o.material.color.set(0);
     Object.defineProperty(o.material, 'emissiveIntensity', { get: () => 1, set() {} }); }); return red; });
-  await p.waitForTimeout(2500);
   if (!RECORD) {
-    const n = await pixels(p, countHex, ref.cad.part);
+    let n = 0;
+    await until(async () => (n = await pixels(p, countHex, ref.cad.part)) >= 500, 15000);
     if (n < 500) say(`CAD: a part in alarm should glow ${ref.cad.part}; ${n} pixels do`);
   }
   await p.unrouteAll({ behavior: 'ignoreErrors' });
@@ -210,7 +350,7 @@ const ref = RECORD ? null : JSON.parse(fs.readFileSync(REF, 'utf8'));
 (async () => {
   const browser = await chromium.launch();
   await overview(browser);
-  for (const t of THEMES) await hud(browser, t);
+  await Promise.all([0, 1].map(async k => { for (const t of THEMES.filter((_, i) => i % 2 === k)) await hud(browser, t); }));
   await beams(browser, 'sd');
   await cad(browser);
   if (!RECORD) await beams(browser, 'hd');
@@ -226,7 +366,7 @@ const ref = RECORD ? null : JSON.parse(fs.readFileSync(REF, 'utf8'));
       const w = want[k], h = (have || {})[k], here = at ? `${at} / ${k}` : k;
       if (w && typeof w === 'object') { same(w, h, here); continue; }
       checked++;
-      if (here.startsWith('size')) { if (!(h >= w - 1)) say(`${here}: ${h} px, recorded ${w}`); }
+      if (here.startsWith('size')) { if (!(h >= w - 0.01)) say(`${here}: ${h} px, recorded ${w}`); }
       else if (w !== h) say(`${here}: ${h}, recorded ${w}`);
     }
   })(ref, got, '');
