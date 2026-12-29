@@ -14,8 +14,7 @@ the part an alarm is on.
 
 Around them are the screens an operator or a fitter stands in front of, reading and
 writing the same tags: a line overview, manual control with permissives and
-hold-to-run jog, and alarms. They stay in the demo as its second half, because a 3D
-picture on its own does not show that it belongs to a working machine.
+hold-to-run jog, and alarms. They stay as the demo's second half: a 3D picture alone does not show a working machine.
 
 Everything runs on **Ignition Edge** as well as the standard platform, CAD upload
 and STEP included ([docs/EDGE.md](docs/EDGE.md)); one button installs what the demo needs.
@@ -133,8 +132,7 @@ cd project && tar cf - . | docker exec -i "$GW_CONTAINER" \
 
 `chown` the files you wrote to the account the gateway runs as, never
 `chown -R` the whole projects directory — that stops every scan silently.
-Pull the gateway's copy back over `project/` before editing; the gateway is
-the source of truth.
+Pull the gateway's copy back over `project/` before editing.
 
 Every button, menu, route and script call has a test that uses it on a real gateway:
 [docs/TESTING.md](docs/TESTING.md). `tools/test/run.sh <suite>` starts a throwaway
@@ -150,7 +148,7 @@ gateway, sets the demo up from its page, runs the suite and removes the gateway.
   the only saturated thing on screen.
 - The 3D and CAD pages resolve their own project name at runtime, so they
   work under any project name, including Edge's.
-- An operator's press holds: the simulator obeys the screens, and does not overwrite them.
+- An operator's press holds: the simulator obeys the screens.
 - Status colours are drawn exactly as specified: a gate reads them off the screen.
 - Meets WCAG 2.1 AA except Perspective's own limits, gated per release.
 
