@@ -83,7 +83,7 @@ async function look(browser, quality, theme, [w, h]) {
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(sc.getObjectByName('Gripper').getWorldQuaternion(new THREE.Quaternion()));
     const yellow = []; sc.traverse(o => { if (o.isMesh && o.material.color && o.material.color.getHex() === 0xf2b705) yellow.push(o); });
     const hoses = []; sc.traverse(o => { if (/^(upperArm|foreArm)$/.test(o.name)) hoses.push(o.children.length); });
-    const seen = (o) => { const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()).project(window.__cellCamera); return Math.abs(c.x) < 1.2 && Math.abs(c.y) < 1.5 && c.z < 1; };
+    const seen = o => { if (!o) return false; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()).project(window.__cellCamera); return Math.abs(c.x) < 1.2 && Math.abs(c.y) < 1.5 && c.z < 1; };
     return { y: v.y, want: 0.34 + q.lift / 1000 + 1.35 * Math.sin(q.j2 * d) + 1.15 * Math.sin((q.j2 + q.j3) * d), level: up.y, held: tall.length,
       racking: !!sc.getObjectByName('lookRacking') && sc.getObjectByName('lookRacking').visible, yellow: yellow.filter(o => o.visible).length, ring: !!sc.getObjectByName('statusRing'), hoses, seen: seen(sc.getObjectByName('statusRing')) };
   }, pose);
@@ -97,7 +97,7 @@ async function look(browser, quality, theme, [w, h]) {
   // Round to the far side: the racking must not stand in the way.
   await p.getByRole('button', { name: 'Overview', exact: true }).click(); await rest();
   await p.mouse.move(w * 0.45, h * 0.6); await p.mouse.down(); await p.mouse.move(w * 0.45 + 500, h * 0.6, { steps: 4 }); await p.mouse.up(); await rest();
-  const back = await p.evaluate(() => ({ x: window.__cellCamera.position.x, shown: window.__cellScene.getObjectByName('lookRacking').visible }));
+  const back = await p.evaluate(() => ({ x: window.__cellCamera.position.x, shown: (window.__cellScene.getObjectByName('lookRacking') || {}).visible }));
   check(back.x < -5.2 && !back.shown, `${at}: from behind (x ${back.x.toFixed(1)}) the racking is ${back.shown ? 'in the way' : 'gone'}`);
   // Painted again, from here, before the console is read.
   await painting(p, true);

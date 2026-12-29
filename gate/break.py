@@ -5,7 +5,8 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"racking" and "scenery" break what stands round the cell.
+"racking" and "scenery" break what stands round the cell, "sweeps" and "box" the layout and
+colours the checks sweep, "setup" the first run.
 """
 import glob, json, os, re, sys
 
@@ -101,5 +102,30 @@ elif batch == "racking":
 elif batch == "scenery":
     page("cell3d", ("    buildRacking();\n", ""), ("put(run, merge(caps), LK.yellow, false);", ""), ("if (by.Guarding) keepClear(by.Guarding);", ""),
          ("if (by.Guarding) frameLine(", "if (false) frameLine("), ('ring.name = "statusRing";', ""), ("put(by.foreArm, merge([", "put(by.Robot, merge(["))
+elif batch == "sweeps":
+    css = root + "/com.inductiveautomation.perspective/stylesheet/stylesheet.css"
+    s = open(css, encoding="utf-8").read()
+    s, k = re.subn(r"(--md-ink-quiet:\s*)[^;]+;", r"\1#2a3038;", s)
+    if not k:
+        sys.exit("break.py: no --md-ink-quiet in the stylesheet")
+    open(css, "w", encoding="utf-8").write(s)
+    edit(V + "Manual/view.json", ('"text": "SETUP"', '"text": "SETTINGS"'))
+    page("cell3d", ("baseYaw.rotation.y = shown.j1 * D2R;", ""), ("shoulder.rotation.z = shown.j2 * D2R;", ""), ("elbow.rotation.z = shown.j3 * D2R;", ""),
+         ('if (wm) wm.style.display = "none";', ""))
+    f = root + "/com.inductiveautomation.perspective/page-config/config.json"
+    d = json.load(open(f, encoding="utf-8"))
+    del d["pages"]["/cell3d"]
+    json.dump(d, open(f, "w", encoding="utf-8"))
+    # A stopped line goes quiet, and so looks like dead data.
+    edit(S + "sim/code.py", ('P.write({"Safety/AirPressure_kPa": round(air, 0), "Safety/AirPressureOK": air >= AIR_MIN_KPA})', "pass"))
+elif batch == "box":
+    f = V + "Alarms/view.json"
+    d = json.load(open(f, encoding="utf-8"))
+    bar = [c for c in d["root"]["children"] if c["meta"]["name"] == "TopBar"][0]
+    [c for c in bar["children"] if c["meta"]["name"] == "Titles"][0]["props"]["style"].update({"overflow": "auto", "maxHeight": "9px"})
+    json.dump(d, open(f, "w", encoding="utf-8"))
+elif batch == "setup":
+    page("cell3d", ("NOT SET UP YET", "MACHINE DATA NOT LIVE"))
+    edit(S + "setup/code.py", ("	_journalTagFix()\n	if _isEdgeGateway", "	if _isEdgeGateway"))
 else:
     sys.exit("break.py: no batch " + batch)
