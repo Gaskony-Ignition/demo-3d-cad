@@ -4,13 +4,16 @@
 #
 #   tools/test/run.sh <suite> [<zip>]
 #
-# Suites: operator, nav, models, routes, scene, colours, look, scroll, a11y, edge.
+# Suites: operator, nav, models, routes, scene, colours, look, scroll, a11y, edge, upgrade,
+# upgrade-edge.
 # Without a zip the working tree is what runs; with one, that release zip is.
 # $KEEP=1 leaves the gateway up.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 suite=${1:?suite}; zip=${2:-}
-edition=standard; [ "$suite" != edge ] || edition=edge
+edition=standard; case $suite in edge|upgrade-edge) edition=edge ;; esac
+# The upgrade starts from the published 1.19.3; the zip, or the working tree, goes over it.
+case $suite in upgrade*) export NEW_ZIP=${zip:+$(realpath "$zip")}; zip=$(tools/test/gateway.sh published 1.19.3 $edition) ;; esac
 [ -n "${KEEP:-}" ] || trap 'tools/test/gateway.sh down' EXIT
 GW_URL=$(tools/test/gateway.sh up "$edition" "$zip" | tail -1); export GW_URL EDITION=$edition
 MHD_PROJECT=$(cat tools/test/.gateway/project); export MHD_PROJECT
@@ -23,6 +26,7 @@ together() {
   return $rc
 }
 v=tools/verify
+case $suite in upgrade*) node tools/test/suite-upgrade.js; exit ;; esac
 node tools/test/suite-setup.js
 case $suite in
   operator|nav|models|routes) node "tools/test/suite-$suite.js" ;;
@@ -34,8 +38,7 @@ case $suite in
            node $v/status_colours.js --part=hd ;;
   look)    node $v/cell3d_look.js --quality=sd; node $v/cell3d_look.js --quality=hd ;;
   scroll)  node $v/scrollbar_sweep.js ;;
-  a11y)    GATEWAY=$GW_URL node "${A11Y_CHECK:?set A11Y_CHECK to the path of a11y-check.js}" "$MHD_PROJECT" --theme dark-cool \
-             --page-config project/com.inductiveautomation.perspective/page-config/config.json ;;
+  a11y)    tools/test/a11y.sh ;;
   edge)    node tools/test/suite-edge.js; ONLY=cad node tools/test/suite-models.js; node tools/test/suite-operator.js ;;
   *) echo "run: no suite called $suite" >&2; exit 2 ;;
 esac

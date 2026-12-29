@@ -18,6 +18,9 @@ There is no project import on Edge; the project replaces the contents of Edge's 
 5. Open `http://<gateway>:8088/data/perspective/client/Edge`, go to **SETUP** and press **RUN SETUP**
    once. All eight rows go green.
 
+**Upgrade:** repeat steps 3 and 4, then press **RUN SETUP** once. It adds what the new version needs and
+leaves your values and re-pointed tags as they are.
+
 ## What is different
 
 | | Standard | Edge |

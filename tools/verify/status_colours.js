@@ -30,6 +30,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { watch } = require('./ready.js');
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const RECORD = process.argv.includes('--record');
@@ -383,10 +384,12 @@ const ref = RECORD ? null : JSON.parse(fs.readFileSync(REF, 'utf8'));
 
 (async () => {
   const browser = await chromium.launch();
+  const errors = watch(browser);
   if (!PART || PART === 'overview') await overview(browser);
   if (!PART || PART === 'hud') await Promise.all([0, 1].map(async k => { for (const t of THEMES.filter((_, i) => i % 2 === k)) await hud(browser, t); }));
   if (!PART || PART === 'scene') { await beams(browser, 'sd'); await rings(browser, 'sd'); await cad(browser); }
   if (!RECORD && (!PART || PART === 'hd')) { await beams(browser, 'hd'); await rings(browser, 'hd'); }
+  errors.check();
   await browser.close();
   if (RECORD) {
     fs.writeFileSync(REF, JSON.stringify(got, null, 1) + '\n');

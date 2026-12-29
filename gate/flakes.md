@@ -9,8 +9,7 @@ One failure in the final runs that could not be made to happen again.
 FAIL  one press of RUN SETUP and every row is green: every row green: not within 40 s (last: "Line/JournalName reads '', not 'MachineDemo' - the Alarms screen binds its journal table to it")
 ```
 
-It is the fault the comparison of the two reworks saw on `claude/visuals-opus` ("Run setup had to be pressed
-twice"); main has the same code.
+The published 1.19.3 has the same code.
 
 What was tried, none of which brought it back: 7 more first runs with the write and its read-back logged (each
 time written `Good` and read back right); the tag provider reloaded 0, 0.1, 1 and 3 s after the write; 50 rounds of

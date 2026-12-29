@@ -72,13 +72,14 @@ screen as STL, a zip of STLs, or STEP.*
 1. Download `3D_CAD_Demo-v<version>.zip` from
    [Releases](https://github.com/Gaskony-Ignition/demo-3d-cad/releases).
 2. Import it in the Designer or on the gateway's Projects page, as `Machine_HMI_Demo`.
-   Importing over an earlier version upgrades it; press the button below again after an upgrade.
+   Importing over an earlier version upgrades it; press RUN SETUP once afterwards.
 3. Open `http://<gateway>:8088/data/perspective/client/Machine_HMI_Demo`, go to
    **SETUP** and press **RUN SETUP**.
 
 Setup writes 143 tags and 15 alarms into its own `MachineDemo` tag provider, makes
 a `MachineDemoDB` SQLite connection with an alarm journal in it, and starts the
-simulator. No config scan and no restart, and pressing it again is safe.
+simulator. No config scan, no restart. Pressing it again adds only what is missing: your values,
+re-pointed tags and alarm settings stay. **REBUILD TAGS** puts every default back; it warns first.
 
 Edge has its own zip, `3D_CAD_Demo_Edge-v<version>.zip`, and its own steps: [docs/EDGE.md](docs/EDGE.md).
 
@@ -88,8 +89,7 @@ Edge has its own zip, `3D_CAD_Demo_Edge-v<version>.zip`, and its own steps: [doc
 
 The Setup page doubles as a presenter console, calling the `MachineDemo`
 library in-process with nothing to configure. HTTP is **read-only** — every
-write verb is refused with 405, credentialed or not. The other way to drive
-it is the Designer's Script Console:
+write verb is refused with 405. The other way to drive it is the Script Console:
 
 ```python
 MachineDemo.api.setFault("ConveyorJam", True)   # also WrapperFilmFeed VacuumLow GuardOpen RobotAxisFault
@@ -102,7 +102,7 @@ MachineDemo.api.setMode("Auto")                 # back to auto
 
 Perspective has no native 3D component, so the scene is a WebGL page served
 by this project's own WebDev resource, shown in an inline-frame and vendoring
-three.js so it works air-gapped. The table below says where each part of it is written down.
+three.js so it works air-gapped.
 
 ## Layout
 

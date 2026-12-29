@@ -1,0 +1,184 @@
+{
+  "custom": {},
+  "params": {},
+  "props": {
+    "defaultSize": {
+      "width": 280,
+      "height": 190
+    }
+  },
+  "root": {
+    "type": "ia.container.flex",
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "gap": "10px",
+        "padding": "14px 16px",
+        "overflow": "hidden",
+        "backgroundColor": "var(--md-panel, #1d232a)"
+      }
+    },
+    "children": [
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "Name"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "20px"
+        },
+        "props": {
+          "text": "",
+          "style": {
+            "fontSize": "15px",
+            "color": "var(--md-ink-max, #f2f6f8)",
+            "whiteSpace": "nowrap",
+            "lineHeight": "18px",
+            "fontWeight": "bold",
+            "overflow": "hidden",
+            "textOverflow": "ellipsis"
+          }
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "type": "expr",
+              "config": {
+                "expression": "if(len(trim(concat(coalesce({session.props.auth.user.firstName}, \"\"), \" \", coalesce({session.props.auth.user.lastName}, \"\")))) > 0, trim(concat(coalesce({session.props.auth.user.firstName}, \"\"), \" \", coalesce({session.props.auth.user.lastName}, \"\"))), coalesce({session.props.auth.user.userName}, \"\"))"
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "UserName"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "18px"
+        },
+        "props": {
+          "text": "",
+          "style": {
+            "fontSize": "13px",
+            "color": "var(--md-ink-quiet, #98a5b0)",
+            "whiteSpace": "normal",
+            "lineHeight": "18px"
+          }
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "type": "expr",
+              "config": {
+                "expression": "concat(\"User name: \", coalesce({session.props.auth.user.userName}, \"\"))"
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "Roles"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "18px"
+        },
+        "props": {
+          "text": "",
+          "style": {
+            "fontSize": "13px",
+            "color": "var(--md-ink-quiet, #98a5b0)",
+            "whiteSpace": "nowrap",
+            "lineHeight": "18px",
+            "overflow": "hidden",
+            "textOverflow": "ellipsis"
+          }
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "type": "property",
+              "config": {
+                "path": "session.props.auth.user.roles"
+              },
+              "transforms": [
+                {
+                  "type": "script",
+                  "code": "\treturn u\"Role: \" + MachineDemo.ui.accountRoles(value)"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "ia.container.flex",
+        "meta": {
+          "name": "Buttons"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "direction": "row",
+          "justify": "flex-end",
+          "style": {
+            "gap": "10px"
+          }
+        },
+        "children": [
+          {
+            "type": "ia.input.button",
+            "meta": {
+              "name": "SignOut"
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "props": {
+              "text": "Sign out",
+              "style": {
+                "backgroundColor": "var(--md-well, #262e36)",
+                "color": "var(--md-ink-mid, #cdd6dd)",
+                "border": "1px solid var(--md-line-soft, #38424c)",
+                "borderRadius": "7px",
+                "fontWeight": "bold",
+                "fontSize": "12.5px",
+                "minHeight": "38px",
+                "padding": "0 16px",
+                "alignItems": "center"
+              }
+            },
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tsystem.perspective.closePopup('account')\n\tsystem.perspective.logout()\n"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

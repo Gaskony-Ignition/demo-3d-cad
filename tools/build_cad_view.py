@@ -172,7 +172,7 @@ sim_btn = {
             % (SIM_ID, SIM_VIEW, "Simulate a part alarm"))}}}},
 }
 kids = header["children"]
-kids += [model_pick, models_btn, sim_btn]
+kids[-1:-1] = [model_pick, models_btn, sim_btn]     # before the account control
 
 view = {
     "custom": {"model": BUILTIN, "rev": 0},

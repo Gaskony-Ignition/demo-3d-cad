@@ -182,42 +182,62 @@ def clearAllFaults():
 		pass
 
 
+def _request(mapping):
+	"""Write what the operator asked for; if a tag refuses it, open a popup that says why."""
+	paths = mapping.keys()
+	missing = [p for p in paths if not system.tag.exists(MachineDemo.plant.tag(p))]
+	if missing:
+		_refused(u"This version of the demo needs tags that this gateway does not have yet. "
+		         u"Open SETUP and press RUN SETUP once: it adds them and leaves everything else as it is.")
+		return
+	quals = system.tag.writeBlocking([MachineDemo.plant.tag(p) for p in paths], [mapping[p] for p in paths])
+	bad = [u"%s: %s" % (p, q) for p, q in zip(paths, quals) if not q.isGood()]
+	if bad:
+		_refused(u"The gateway did not accept it. %s" % u"; ".join(bad[:3]))
+
+
+def _refused(why):
+	system.perspective.openPopup("notDone", "Machine/NotDone", title="Not done", modal=True, params={"why": why},
+	                             showCloseIcon=True, draggable=False, resizable=False, viewportBound=True,
+	                             position={"width": 420, "height": 210})
+
+
 def startLine():
 	"""Release every stop the operator has set and put the line in Auto."""
 	mapping = MachineDemo.plant.operatorRelease()
 	mapping["Line/Mode"] = "Auto"
-	MachineDemo.plant.write(mapping)
+	_request(mapping)
 
 
 def stopLine():
 	"""Stop the line until startLine()."""
-	MachineDemo.plant.write({"Operator/LineStopped": True})
+	_request({"Operator/LineStopped": True})
 
 
 def stopZone(zone, stopped):
 	"""Stop one zone ("Z1".."Z8"), or let it run again."""
-	MachineDemo.plant.write({"Operator/%sStopped" % zone: bool(stopped)})
+	_request({"Operator/%sStopped" % zone: bool(stopped)})
 
 
 def setMotors(on):
 	"""Switch the robot's motors on or off."""
-	MachineDemo.plant.write({"Operator/MotorsOff": not on})
+	_request({"Operator/MotorsOff": not on})
 
 
 def ejectPallet(station):
 	"""Take the pallet on one station away and leave an empty one."""
-	MachineDemo.plant.write({"Operator/Eject%d" % station: True})
+	_request({"Operator/Eject%d" % station: True})
 
 
 def seekLift(target):
 	"""Move the lift to a position in mm; a jog, a stop or an open interlock cancels it."""
-	MachineDemo.plant.write({"Robot/JogUp": False, "Robot/JogDown": False,
-	                         "Operator/SeekTo_mm": float(target), "Operator/SeekLift": True})
+	_request({"Robot/JogUp": False, "Robot/JogDown": False,
+	          "Operator/SeekTo_mm": float(target), "Operator/SeekLift": True})
 
 
 def stopMotion():
 	"""Stop the lift where it is."""
-	MachineDemo.plant.write({"Robot/JogUp": False, "Robot/JogDown": False, "Operator/SeekLift": False})
+	_request({"Robot/JogUp": False, "Robot/JogDown": False, "Operator/SeekLift": False})
 
 
 def jogStart(direction):
@@ -432,3 +452,28 @@ def applyModelChange(custom, payload):
 def webdevUrl(resource, query):
 	"""Path to this project's WebDev resource with query appended; works under any project name."""
 	return "/system/webdev/" + system.project.getProjectName() + "/" + resource + query
+
+
+def account(session):
+	"""The header's account control: sign in, or the account popup for whoever is signed in."""
+	if not session.props.auth.authenticated:
+		system.perspective.login()
+		return
+	system.perspective.togglePopup("account", "Machine/Account", title="Account", modal=False,
+	                               showCloseIcon=False, draggable=False, resizable=False,
+	                               overlayDismiss=True, viewportBound=True,
+	                               position={"right": 12, "top": 64, "width": 280, "height": 190})
+
+
+def accountRoles(roles):
+	"""The signed-in user's roles as one line."""
+	names = [unicode(getattr(r, "value", r)) for r in (roles or [])]
+	return u", ".join(names) or u"no role"
+
+
+def rebuildTags(custom):
+	"""Rebuild every tag from the RebuildTags popup and show what was done there."""
+	try:
+		custom.reply = MachineDemo.setup.rebuildTags()
+	except (Throwable, Exception) as e:
+		custom.reply = u"Not rebuilt: %s" % e

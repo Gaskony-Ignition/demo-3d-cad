@@ -38,6 +38,9 @@ type already carries the nineteen members, their engineering ranges and the
 fault alarm. Pointing it at a real controller is done once on the type;
 a four-robot cell is four instances.
 
+RUN SETUP leaves a re-pointed tag alone, so it stays safe after an upgrade. REBUILD TAGS does not: it
+turns every tag back into a memory tag.
+
 ## The question that decides the job
 
 **Where the arm's actual position comes from.** Establish this first, because

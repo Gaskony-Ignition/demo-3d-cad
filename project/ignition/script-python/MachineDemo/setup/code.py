@@ -233,6 +233,9 @@ def _providerFix():
 		return (u"not created - Edge permits one realtime provider. Set "
 		        u"Config -> Ignition Edge -> Tag Provider to '%s' and save; "
 		        u"the rename is live, no restart." % PROVIDER)
+	if _resource("tag-provider", PROVIDER) is not None:
+		return (u"tag provider '%s' is there and was left as it is; it is not "
+		        u"running, so look at it under Config -> Tags" % PROVIDER)
 	what = _upsert("tag-provider", PROVIDER, TAG_PROVIDER_CONFIG,
 	               "Palletising cell demo tag provider - the cell's folders "
 	               "live at the provider root")
@@ -240,30 +243,36 @@ def _providerFix():
 
 
 def _tagsCheck():
-	"""(ok, detail): every path in MachineDemo.tagdata reads Good from the provider."""
+	"""(ok, detail): every path in MachineDemo.tagdata exists and reads Good from the provider."""
 	from java.lang import Throwable as JThrowable
 	paths = MachineDemo.tagdata.paths()
 	try:
 		qvs = system.tag.readBlocking([P.tag(p) for p in paths])
 	except (JThrowable, Exception):
 		return False, u"the tag provider did not answer"
-	bad = []
+	missing, bad = [], []
 	for path, q in zip(paths, qvs):
 		try:
 			good = q.quality.isGood()
 		except:
 			good = False
 		if not good:
-			bad.append(path)
+			(bad if system.tag.exists(P.tag(path)) else missing).append(path)
+	if missing:
+		return False, u"%d of %d tags missing: %s" % (len(missing), len(paths), _some(missing))
 	if bad:
-		shown = u", ".join(bad[:6])
-		if len(bad) > 6:
-			shown = u"%s and %d more" % (shown, len(bad) - 6)
-		return False, u"%d of %d tags missing or bad quality: %s" % (
-			len(bad), len(paths), shown)
+		# Re-pointed at a PLC that is not answering, as a rule: nothing setup could write would help.
+		return False, (u"%d of %d tags are there with bad quality - check where they "
+		               u"read from: %s" % (len(bad), len(paths), _some(bad)))
 	c = MachineDemo.tagdata.counts()
 	return True, u"all %d tags in %d top-level nodes readable in [%s]" % (
 		len(paths), c["folders"], PROVIDER)
+
+
+def _some(names):
+	"""The first six names, and how many more."""
+	shown = u", ".join(names[:6])
+	return shown if len(names) <= 6 else u"%s and %d more" % (shown, len(names) - 6)
 
 
 def _bad(qualities):
@@ -285,46 +294,126 @@ def _bad(qualities):
 	return out
 
 
-def _writeTypes():
-	"""Write the UDT definitions into [<provider>]_types_; return how many, raise if refused."""
-	# Must run before the provider root: the Robot instance is refused without its definition.
-	defs = MachineDemo.tagdata.types()
-	q = system.tag.configure(u"[%s]_types_" % PROVIDER, defs, u"o")
-	bad = _bad(q)
+def _configure(parent, nodes, policy):
+	"""system.tag.configure under a provider path ("" is the root); raise if any node is refused."""
+	bad = _bad(system.tag.configure(u"[%s]%s" % (PROVIDER, parent), nodes, policy))
 	if bad:
-		raise Exception(u"UDT definitions refused: %s" % u", ".join(bad))
-	return len(defs)
+		raise Exception(u"[%s]%s refused: %s" % (PROVIDER, parent, u", ".join(bad)))
 
 
-def _tagsFix():
-	"""Overwrite the UDT definitions and tag tree in the provider; return a one-line account."""
+def _retrying(work):
+	"""work(), up to three times: a just-created provider may not accept writes yet."""
 	from java.lang import Thread as JThread
 	last = None
-	# A just-created provider may not accept writes yet and fails with a bare throwable.
 	for _attempt in range(3):
 		try:
-			nTypes = _writeTypes()
-			replaced = _clearStaleRobot()
-			# With the journal's name in the configuration itself: when _journalFix alone wrote
-			# it, a new gateway now and then ended up with the configured "" instead.
-			folders = MachineDemo.tagdata.tags(journalName())
-			q = system.tag.configure(u"[%s]" % PROVIDER, folders, u"o")
-			bad = _bad(q)
-			if bad:
-				raise Exception(u"provider refused: %s" % u", ".join(bad))
-			_settle()
-			c = MachineDemo.tagdata.counts()
-			said = (u"wrote %d UDT definition(s) and %d tags with %d alarm "
-			        u"definitions into [%s]"
-			        % (nTypes, c["tags"], c["alarms"], PROVIDER))
-			if replaced:
-				said = u"%s, %s" % (said, replaced)
-			return said
+			return work()
 		except:
 			import traceback
 			last = traceback.format_exc().strip().split("\n")[-1]
 			JThread.sleep(2000)
 	raise Exception(u"could not write tags into [%s]: %s" % (PROVIDER, last))
+
+
+def _tree():
+	"""The demo's tags, with the journal's name in the configuration itself.
+
+	When _journalFix alone wrote the name, a new gateway now and then ended up with the
+	configured "" instead.
+	"""
+	return MachineDemo.tagdata.tags(journalName())
+
+
+def _tagsFix():
+	"""Add the tags, UDT members and alarms that are missing. What is there is left alone:
+	its value, its source and its settings. rebuildTags() is the one that overwrites."""
+	return _retrying(_addMissing)
+
+
+def _addMissing():
+	added = []
+	for udt in MachineDemo.tagdata.types():
+		path = u"_types_/%s" % udt["name"]
+		if not system.tag.exists(P.tag(path)):
+			_configure(u"_types_", [udt], u"a")
+			added.append(path)
+		else:
+			_addUnder(path, udt["tags"], added)
+	_addUnder(u"", _tree(), added)
+	alarmed = _addAlarms()
+	_settle()
+	if not added and not alarmed:
+		return u"nothing was missing from [%s]" % PROVIDER
+	return u"added to [%s]: %s; everything already there was left alone" % (
+		PROVIDER, _some(added + [u"alarms on %s" % a for a in alarmed]))
+
+
+def _addUnder(parent, nodes, added):
+	"""Create the nodes that do not exist under parent, whole; look inside the folders that do."""
+	missing = []
+	for node in nodes:
+		path = u"%s/%s" % (parent, node["name"]) if parent else unicode(node["name"])
+		if not system.tag.exists(P.tag(path)):
+			missing.append(node)
+			added.append(path)
+		elif node.get("tagType") == "Folder":
+			_addUnder(path, node["tags"], added)
+		elif node.get("tagType") == "UdtInstance" and _nodeType(path) == u"Folder":
+			# The robot as a plain folder, from before the UDT: it works, so it is only completed.
+			_addUnder(path, MachineDemo.tagdata.TYPE_MEMBERS[node["typeId"]](), added)
+	if missing:
+		_configure(parent, missing, u"a")
+
+
+def _addAlarms():
+	"""Add an alarm the demo needs where its tag has none of that name, and a CAD part link where
+	the alarm has none; return the tags changed."""
+	key = MachineDemo.tagdata.CAD_PART
+	changed = []
+	for path, wanted in MachineDemo.tagdata.alarmed():
+		if path.startswith(u"Robot/") and _nodeType(u"Robot") == u"UdtInstance":
+			path = u"_types_/%s/%s" % (MachineDemo.tagdata.ROBOT_TYPE, path[6:])
+		have = []
+		for node in system.tag.getConfiguration(P.tag(path), False):
+			have = [dict(a) for a in (node.get("alarms") or [])]
+		names = dict((unicode(a.get("name")), a) for a in have)
+		touched = False
+		for a in wanted:
+			mine = names.get(unicode(a["name"]))
+			if mine is None:
+				have.append(a)
+				touched = True
+			elif key in a and not mine.get(key):
+				mine[key] = a[key]
+				touched = True
+		if touched:
+			parent, name = path.rsplit(u"/", 1)
+			_configure(parent, [{"name": name, "alarms": have}], u"m")
+			changed.append(path)
+	return changed
+
+
+def rebuildTags():
+	"""Write every tag of the demo again from the project's own copy, over whatever is there.
+
+	Geometry, counts and every other value go back to the defaults, and a tag that was
+	pointed at a PLC becomes a memory tag again. Never part of run().
+	"""
+	return _retrying(_overwriteAll)
+
+
+def _overwriteAll():
+	defs = MachineDemo.tagdata.types()
+	_configure(u"_types_", defs, u"o")
+	replaced = _clearStaleRobot()
+	_configure(u"", _tree(), u"o")
+	_settle()
+	c = MachineDemo.tagdata.counts()
+	said = (u"rebuilt %d UDT definition(s) and %d tags with %d alarm "
+	        u"definitions in [%s]; every value is back to its default"
+	        % (len(defs), c["tags"], c["alarms"], PROVIDER))
+	LOG.info(said)
+	return u"%s, %s" % (said, replaced) if replaced else said
 
 
 def _robotCarriesValues():
@@ -399,14 +488,16 @@ def _udtCheck():
 		return False, (u"'%s' is missing member(s): %s"
 		               % (typeName, u", ".join(missing)))
 	kind = _nodeType("Robot")
+	if kind == u"Folder" and _robotCarriesValues():
+		return True, (u"[%s]Robot is a plain folder from an early version; it works, and "
+		              u"REBUILD TAGS would make it an instance of '%s'" % (PROVIDER, typeName))
 	if kind != u"UdtInstance":
 		return False, (u"[%s]Robot is a %s, not an instance of '%s'"
 		               % (PROVIDER, kind or u"nothing", typeName))
 	if not _robotCarriesValues():
 		return False, (u"[%s]Robot is an instance of '%s' but its members "
-		               u"carry no value - it was written over the old folder "
-		               u"instead of replacing it. Fix this row."
-		               % (PROVIDER, typeName))
+		               u"carry no value - check where they read from, or press "
+		               u"REBUILD TAGS to start again" % (PROVIDER, typeName))
 	return True, (u"'%s' defines %d members and [%s]Robot is a live instance "
 	              u"of it" % (typeName, len(members), PROVIDER))
 
@@ -510,7 +601,7 @@ def _databaseCheck():
 
 
 def _databaseFix():
-	"""Upsert the SQLite connection and wait for it to answer; a reported no-op without SQL Bridge."""
+	"""Create the SQLite connection if there is none and wait for it to answer; a reported no-op without SQL Bridge."""
 	if not _hasDatabaseModule():
 		return (u"skipped - this edition has no SQL Bridge module, so no "
 		        u"database connection is possible; nothing to create")
@@ -521,6 +612,11 @@ def _databaseFix():
 				u"this gateway has no 'SQLite' JDBC driver (it has: %s). "
 				u"SQLite ships with Ignition, so a gateway without it has had "
 				u"it removed." % (u", ".join(have) if have else u"none"))
+	if _resource("database-connection", DB) is not None:
+		ok, detail = _databaseCheck()
+		if ok:
+			return u"connection '%s' is there and was left as it is" % DB
+		raise Exception(u"%s; it was left as it is" % detail)
 	what = _upsert("database-connection", DB, DB_CONFIG,
 	               "Machine HMI Demo's own database - a SQLite file beside "
 	               "the gateway, holding this demo's alarm journal and "
@@ -582,6 +678,10 @@ def _journalCheck():
 		ds = cfg["settings"]["datasource"]
 	except (JThrowable, Exception):
 		ds = None
+	if ds != DB and ds in _names("database-connection"):
+		ok, why = _journalTagCheck()
+		return ok, why or (u"profile '%s' writes to '%s', a connection of this "
+		                   u"gateway's own; left as it is" % (JOURNAL, ds))
 	if ds != DB:
 		return False, (u"profile '%s' writes to '%s', not this demo's '%s'"
 		               % (JOURNAL, ds, DB))
@@ -597,6 +697,8 @@ def _journalTagCheck():
 	want = journalName()
 	qv = system.tag.readBlocking(["[%s]%s" % (PROVIDER, JOURNAL_NAME_TAG)])[0]
 	have = unicode(qv.value) if qv.quality.isGood() else None
+	if have != want and have and have in _names("alarm-journal"):
+		return True, u""           # pointed at another journal of this gateway, on purpose
 	if have != want:
 		return False, (u"%s reads '%s', not '%s' - the Alarms screen binds "
 		               u"its journal table to it" % (JOURNAL_NAME_TAG,
@@ -606,7 +708,8 @@ def _journalTagCheck():
 
 def _journalFix():
 	"""Write the journal-name tag and upsert the journal profile (DATASOURCE or LOCAL); none on Edge."""
-	_journalTagFix()
+	if not _journalTagCheck()[0]:
+		_journalTagFix()
 	if _isEdgeGateway():
 		# Edge refuses to create an alarm journal (UnsupportedOperationException).
 		return u"alarm journal '%s' is Edge's own and already exists - " \
@@ -642,7 +745,8 @@ def _simCheck():
 	if v.get("enabled") is None:
 		return False, u"the simulation tags are not readable - write the tags first"
 	if not v.get("enabled"):
-		return False, u"the simulation is switched off (Line/SimEnabled)"
+		# Switched off on purpose, by hand or because a PLC drives the tags.
+		return True, u"switched off (Line/SimEnabled) and left off; SIMULATION ON starts it"
 
 	probe = ["Robot/J1_deg", "Robot/J2_deg", "Robot/Lift_mm",
 	         "Robot/Vacuum_kPa", "Safety/AirPressure_kPa"]
@@ -658,7 +762,7 @@ def _simCheck():
 
 
 def _simFix():
-	mapping = {"Line/SimEnabled": True, "Line/SimSpeed": 1.0,
+	mapping = {"Line/SimEnabled": True,
 	           "Line/Mode": "Auto", "Safety/GuardsClosed": True,
 	           "Robot/JogUp": False, "Robot/JogDown": False}
 	mapping.update(P.operatorRelease())
@@ -666,7 +770,7 @@ def _simFix():
 		mapping["Faults/%s" % n] = False
 	P.write(mapping)
 	MachineDemo.sim.clearInternals()
-	return u"simulation enabled at 1x with every fault cleared"
+	return u"simulation enabled with every fault cleared"
 
 
 def _items():

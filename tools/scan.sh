@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the module-testing gateway's project scan, ONE AT A TIME.
+# Run the development gateway's project scan, ONE AT A TIME.
 #
 # Several agents work on this project in parallel. Each deploys only the files
 # it owns, but the scan is global and the scan tool drives the gateway web UI

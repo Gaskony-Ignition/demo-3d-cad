@@ -1,0 +1,3 @@
+{
+  "onPageStartup": "\t# /signin: another project on this gateway is signed in and sent the visitor here. The identity\n\t# provider's own session completes login() without a prompt; then the page moves to the home page.\n\tif page.props.path == '/signin':\n\t\tif page.session.props.auth.authenticated:\n\t\t\tsystem.perspective.navigate(page='/', sessionId=page.session.props.id, pageId=page.props.pageId)\n\t\telse:\n\t\t\tsystem.perspective.login(sessionId=page.session.props.id, pageId=page.props.pageId, forceAuth=False)\n"
+}

@@ -77,4 +77,38 @@ test('THIS USER MAY opens the permission list, and closes', async b => {
 test('OPEN ALARMS in the Manual footer', async b => {
   const p = await open(b, '/manual'); await press(p, 'Manual', 'Footer/Messages'); await at(p, '/alarms'); });
 
+// ---- Sign in
+const USER = Object.fromEntries(Object.entries(PAGES).map(([route, [view, nav]]) => [route, [view, nav.replace(/Nav$/, 'User')]]));
+const userText = (p, route) => comp(p, ...USER[route]).innerText();
+const onIdp = p => p.locator('input[name=username]').waitFor();
+for (const route of Object.keys(USER)) test(`Sign in in the header of ${route}`, async b => {
+  const p = await open(b, route), c = comp(p, ...USER[route]);
+  if (!/Sign in/.test(await c.innerText())) throw new Error(`the header says "${await c.innerText()}" to a stranger`);
+  if (route === '/cad' || route === '/manual') { await c.focus(); await p.keyboard.press('Enter'); } else await c.click();
+  await onIdp(p);
+});
+test('sign in, see who is signed in on every page, and sign out', async b => {
+  const p = await open(b, '/overview'); await comp(p, ...USER['/overview']).click(); await onIdp(p); await L.idpLogin(p);
+  await at(p, '/overview'); await until('the user in the header', async () => /admin/.test(await userText(p, '/overview')));
+  for (const route of Object.keys(USER)) { await p.goto(L.url(route)); await until(`admin in the header of ${route}`, async () => /admin/.test(await userText(p, route))); }
+  await L.settled(p); await comp(p, ...USER['/setup']).click(); const pop = p.locator('#popup-account'); await pop.waitFor();
+  await until('name and role', async () => /User name: admin/.test(await pop.innerText()) && /Role: .*Administrator/.test(await pop.innerText()));
+  await L.settled(p); await L.fits(pop);
+  await comp(p, 'Account', 'Buttons/SignOut', 'account').click();
+  await until('signed out', async () => /Sign in/.test(await userText(p, '/setup')), 30000);
+});
+test('/signin asks a stranger to sign in, then opens the home page', async b => {
+  const p = await b.newPage({ viewport: { width: 1366, height: 640 } });
+  await p.goto(L.url('/signin')); await onIdp(p); await L.idpLogin(p);
+  await at(p, '/'); await until('the user in the header', async () => /admin/.test(await userText(p, '/')));
+});
+test('/signin asks nothing of somebody who is signed in to the gateway already', async b => {
+  // Signed in through the identity provider, but not in this project: a second session.
+  const c = await b.newContext(), one = await c.newPage();
+  await one.goto(L.url('/signin')); await onIdp(one); await L.idpLogin(one); await at(one, '/');
+  await one.goto(L.url('/signin')); await at(one, '/'); await until('still signed in', async () => /admin/.test(await userText(one, '/')));
+  const two = await c.newPage(); await two.goto(L.url('/signin')); await at(two, '/');
+  await until('signed in without a prompt', async () => /admin/.test(await userText(two, '/')));
+});
+
 L.run('nav', tests);

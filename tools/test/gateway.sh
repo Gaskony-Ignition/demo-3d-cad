@@ -3,6 +3,8 @@
 #
 #   tools/test/gateway.sh up [standard|edge] [<zip>]   start it; prints its URL
 #   tools/test/gateway.sh deploy                       copy project/ in again and restart it
+#   tools/test/gateway.sh zip [<zip>]                  the project as a zip to import by hand; prints its path
+#   tools/test/gateway.sh published <version> <standard|edge>   fetch a released zip; prints its path
 #   tools/test/gateway.sh down                         remove it and its data
 #
 # Without a zip the working tree's project/ is used (standard), or the Edge build
@@ -18,15 +20,20 @@ DATA=/usr/local/bin/ignition/data
 
 project_name() { [ "$1" = edge ] && echo Edge || echo Machine_HMI_Demo; }
 
-# Unzip or copy the project into a clean folder, then swap it into the data volume.
-load() {
-  local edition=$1 zip=${2:-} src; src=$(mktemp -d)
+# Unzip or copy the project into a clean folder, $src.
+gather() {
+  local edition=$1 zip=${2:-}; src=$(mktemp -d)
   if [ -n "$zip" ]; then unzip -q "$zip" -d "$src"; else git ls-files -z project | xargs -0 cp --parents -t "$src" && mv "$src/project" "$src/p" && mv "$src/p/"* "$src/" && rm -r "$src/p"; fi
   if [ "$edition" = edge ] && [ -z "$zip" ]; then tools/edge-build.sh "$src"; fi
   # A route the suites use to call the script library and set tags. It exists on
   # this gateway only: it is not under project/, so no package can hold it.
   cp -r tools/test/rig/testrig "$src/com.inductiveautomation.webdev/resources/testrig"
   chmod -R a+rX "$src"
+}
+
+# Swap it into the data volume.
+load() {
+  local edition=$1 src; gather "$edition" "${2:-}"
   local p; p=$(project_name "$edition")
   docker run --rm -u 0 --entrypoint bash -v "$NAME-data:$DATA" -v "$src:/src:ro" "$IMAGE" -c "
     rm -rf '$DATA/projects/$p' && mkdir -p '$DATA/projects/$p' && cp -r /src/. '$DATA/projects/$p/' &&
@@ -66,6 +73,14 @@ case "${1:-}" in
     echo "http://localhost:$PORT" ;;
   deploy)
     docker stop $NAME >/dev/null; load "$(cat $STATE/edition)" "${2:-}"; docker start $NAME >/dev/null; wait_running ;;
+  zip)
+    gather "$(cat $STATE/edition)" "${2:-}"; rm -f $STATE/import.zip
+    (cd "$src" && zip -qr - .) > $STATE/import.zip; rm -rf "$src"; echo "$PWD/$STATE/import.zip" ;;
+  published)
+    f=Machine_HMI_Demo$([ "$3" != edge ] || echo _Edge)-$2.zip; to=tools/test/.published; mkdir -p $to
+    [ -s "$to/$f" ] || { curl -fsSL -o "$to/$f.part" "https://github.com/Gaskony-Ignition/demo-3d-cad/releases/download/v$2/$f" && mv "$to/$f.part" "$to/$f"; }
+    grep -E "  $f\$" tools/test/published.sha256 | (cd $to && sha256sum -c --quiet - >&2)
+    echo "$PWD/$to/$f" ;;
   down)
     docker rm -f $NAME >/dev/null 2>&1 || true; docker volume rm "$NAME-data" >/dev/null 2>&1 || true; rm -rf $STATE ;;
   *) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 2 ;;

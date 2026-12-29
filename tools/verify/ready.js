@@ -59,4 +59,29 @@ const painting = (frame, on) => frame.evaluate(o => {
   }
 }, on);
 
-module.exports = { painting, until, settled, open, setTheme };
+// Collects every page error and console error of every page this browser opens.
+//   const errors = watch(browser);  ...  errors.check()  throws if there were any
+// errors.expect(/pattern/) lets one kind through, for a test that causes it on purpose;
+// check() starts the list, and what is expected, afresh.
+function watch(browser) {
+  let seen = [], ok = [];
+  const listen = c => {
+    if (c.__watched) return;
+    c.__watched = true;
+    c.on('weberror', e => seen.push('page error: ' + e.error().message));
+    c.on('console', m => { if (m.type() === 'error') seen.push(`console: ${m.text()} (${m.location().url.replace(/\?.*/, '')})`); });
+  };
+  const page = browser.newPage.bind(browser), context = browser.newContext.bind(browser);
+  browser.newContext = async o => { const c = await context(o); listen(c); return c; };
+  browser.newPage = async o => { const p = await page(o); listen(p.context()); return p; };
+  return {
+    expect: re => ok.push(re),
+    check() {
+      const bad = seen.filter(t => !ok.some(re => re.test(t)));
+      seen = []; ok = [];
+      if (bad.length) throw new Error(`${bad.length} error(s) in the browser: ${[...new Set(bad)].slice(0, 3).join(' | ')}`);
+    },
+  };
+}
+
+module.exports = { painting, watch, until, settled, open, setTheme };

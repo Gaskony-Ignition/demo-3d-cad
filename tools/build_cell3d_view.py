@@ -91,8 +91,8 @@ def bind(node, prop_path, expression):
     return node
 
 
-def nav_bar():
-    """The nav bar, copied from Machine/Overview; tools/add_nav_tab.py, run at the
+def from_overview(name):
+    """The nav bar or the account control, copied from Machine/Overview; tools/add_nav_tab.py, run at the
     end of this file, sets its tabs and lights this view's own."""
     def find(node, name):
         if node["meta"]["name"] == name:
@@ -102,7 +102,7 @@ def nav_bar():
             if hit:
                 return hit
     with open(os.path.join(VIEWS, "Overview", "view.json"), encoding="utf-8") as f:
-        return find(json.load(f)["root"], "Nav")
+        return find(json.load(f)["root"], name)
 
 
 # --- header; tools/build_cad_view.py copies it and finds its nodes by name ---
@@ -157,7 +157,7 @@ header = {
                 },
             ],
         },
-        nav_bar(),
+        from_overview("Nav"),
         {
             "type": "ia.display.label",
             "meta": {"name": "RobotState"},
@@ -272,6 +272,7 @@ header = {
                 }
             },
         },
+        from_overview("User"),
     ],
 }
 

@@ -27,6 +27,10 @@
     "/setup": {
       "title": "Setup",
       "viewPath": "Machine/Setup"
+    },
+    "/signin": {
+      "title": "3D Cell",
+      "viewPath": "Machine/Cell3D"
     }
   },
   "sharedDocks": {}

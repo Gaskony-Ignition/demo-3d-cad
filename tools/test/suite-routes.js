@@ -81,9 +81,41 @@ test('api.setGeometry, geometryPresets, faults, status, state', async () => {
   await fails('an unknown preset', () => call('api.setGeometry', 'x'), 'no such geometry preset');
   same('faults', (await call('api.faults')).length, 5); same('status', (await call('api.status')).provider.length > 0, true); same('state', (await call('api.state')).ok, true);
 });
-test('setup.fix repairs each row by itself', async () => {
-  for (const key of ['tagProvider', 'tags', 'udt', 'config', 'alarms', 'database', 'journal', 'simulation']) await call('setup.fix', key);
-  await until('every row green', async () => (await json('admin?cmd=check')).check.ok, 40000, 1000);
+// Each row is broken first, seen red, and mended by its own fix.
+const rowIs = (key, ok) => until(`the ${key} row ${ok ? 'green' : 'red'}`, async () => (await json('admin?cmd=check')).check.items.find(i => i.key === key).ok === ok, 40000, 500);
+const BREAKS = {
+  tagProvider: () => L.rig({ deleteResource: ['tag-provider', 'MachineDemo'] }),
+  tags: () => L.rig({ deleteTags: ['Conveyor/ScanOK', 'Operator'] }),
+  udt: () => L.rig({ deleteTags: ['_types_/RobotArm/Homed'] }),
+  config: () => L.rig({ deleteTags: ['Config/Layers'] }),
+  alarms: () => L.rig({ configure: { parent: 'Faults', tags: [{ name: 'ConveyorJam', tagType: 'AtomicTag', valueSource: 'memory', dataType: 'Boolean', value: false }], policy: 'o' } }),
+  // The gateway will not delete a connection a journal still writes to.
+  database: async () => { await L.rig({ deleteResource: ['alarm-journal', 'MachineDemo'] }); await L.rig({ deleteResource: ['database-connection', 'MachineDemoDB'] }); },
+  journal: () => L.rig({ deleteResource: ['alarm-journal', 'MachineDemo'] }),
+};
+for (const [key, broken] of Object.entries(BREAKS)) test(`setup.fix repairs the ${key} row`, async () => {
+  await rowIs(key, true); await broken(); await rowIs(key, false);
+  await call('setup.fix', key);
+  if (key === 'tagProvider') await call('setup.run');          // a new provider is empty
+  if (key === 'database') { await rowIs(key, true); await call('setup.fix', 'journal'); }
+  await rowIs(key, true); await until('every row green', async () => (await json('admin?cmd=check')).check.ok, 40000, 1000);
+});
+test('setup.fix starts a simulation that was switched off, and setup.run leaves it off', async () => {
+  await L.setTags({ 'Line/SimEnabled': false }); await tagIs('Line/Running', false);
+  await call('setup.run'); await tagHolds('Line/SimEnabled', false);
+  await call('setup.fix', 'simulation'); await tagIs('Line/Running', true);
+});
+test('signed out, no route names an alarm of another tag provider', async () => {
+  await L.rig({ addProvider: 'SomebodyElse' });
+  await until('the other provider', async () => { await L.rig({ configure: { provider: 'SomebodyElse', tags: [{ name: 'SecretPump', tagType: 'AtomicTag', valueSource: 'memory', dataType: 'Boolean', value: true,
+    alarms: [{ name: 'SecretAlarm', mode: 'Equality', setpointA: true, priority: 'High' }] }], policy: 'o' } }); return true; });
+  // Seen from inside, so the test knows there is something to leak.
+  await until('its alarm standing', async () => (await L.rig({ everyAlarm: true })).result.some(s => /SecretPump/.test(s)));
+  for (const q of ['admin?cmd=state', 'admin?cmd=status', 'admin?cmd=check', 'admin?cmd=faults', 'admin?cmd=alarms', 'admin?cmd=alarmcheck', 'admin?cmd=alarmcheck&tag=Faults/ConveyorJam',
+    'admin?cmd=alarmcheck&tag=%5D%5BSomebodyElse%5DSecretPump', 'cad?f=alarms']) {
+    const t = await (await fetch(web(q))).text(); if (/Secret|SomebodyElse(?!.*SecretPump)|gatewayWide/.test(t.replace(/%5BSomebodyElse%5DSecretPump|\]\[SomebodyElse\]SecretPump/g, ''))) throw new Error(`${q} tells a stranger: ${t.slice(0, 200)}`);
+  }
+  await L.rig({ deleteResource: ['tag-provider', 'SomebodyElse'] });
 });
 
 L.run('routes', tests);

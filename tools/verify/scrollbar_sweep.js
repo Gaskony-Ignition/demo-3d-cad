@@ -14,7 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { settled } = require('./ready.js');
+const { settled, watch } = require('./ready.js');
 
 const BASE = process.argv[2] || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -27,6 +27,9 @@ const SIZES = [[1366, 640], [1366, 768], [1600, 900], [1920, 1080]];
 const POPUPS = [
   { route: '/cad', button: 'Upload / delete', id: 'cadModels', view: 'Machine/CadModels' },
   { route: '/cad', button: 'Simulate alarm', id: 'cadSim', view: 'Machine/CadSim' },
+  { route: '/setup', button: 'REBUILD TAGS', id: 'rebuildTags', view: 'Machine/RebuildTags' },
+  // NotDone and Account open only when a tag is missing or somebody is signed in: suite-operator.js
+  // and suite-nav.js open those and check that they fit.
   // Shown only on a short window, where the panel itself is not on the page.
   { route: '/manual', button: 'THIS USER MAY', id: 'manualAccess', view: 'Machine/ManualAccess', short: true },
 ];
@@ -45,6 +48,7 @@ const ALLOWED = [
 ];
 
 const pageConfig = JSON.parse(fs.readFileSync(path.join(PERSP, 'page-config', 'config.json'), 'utf8')).pages;
+delete pageConfig['/signin'];                  // sends the visitor to the identity provider: suite-nav.js
 const viewCache = {};
 function viewJson(v) {
   if (!(v in viewCache)) {
@@ -116,6 +120,7 @@ function report(tag, view, found) {
 
 (async () => {
   const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const errors = watch(browser);
   for (const [w, hgt] of SIZES) {
     const page = await browser.newPage({ viewport: { width: w, height: hgt } });
     for (const [route, cfg] of Object.entries(pageConfig)) {
@@ -151,6 +156,7 @@ function report(tag, view, found) {
     }
     await page.close();
   }
+  errors.check();
   await browser.close();
   for (const [why, n] of allowedSeen) console.log(`allowed x${n}: ${why}`);
   console.log(bad ? `scrollbar-sweep: ${bad} stray scroll bar(s)` : 'scrollbar-sweep: none');

@@ -9,3 +9,4 @@ tools/env.local.sh
 # The throwaway test gateway and what the suites leave behind
 /tools/test/.gateway/
 /tools/test/out/
+/tools/test/.published/

@@ -113,8 +113,7 @@ to express. Two to three days to reach parity with today's cell.
 
 Build `gaskony.display.scene3d`: a Perspective component whose **props are
 the scene document** above and whose implementation is React + three.js,
-packaged as a signed module — the same shape as the other modules in this
-workspace (React 18.3.1 UMD, gateway SystemJS).
+packaged as a signed module (React 18.3.1 UMD, gateway SystemJS).
 
 Then it *is* Perspective:
 
@@ -132,9 +131,7 @@ The simulator, the tags, the Geometry drawer and the reach report carry
 over unchanged: they are already tags and scripts, which is the point of
 having built them that way.
 
-**Effort:** this workspace has built six Perspective/Gateway modules and the
-Playwright and Web Designer modules include React components, so the
-scaffolding, signing and release path exist. A first component that renders
+**Effort:** with a module build and signing path already in place, a first component that renders
 the scene document with box/cylinder/group parts and tag-bound transforms is
 roughly a week; camera presets, HUD labels, fault highlighting and shadows
 add another. The existing page is the specification.

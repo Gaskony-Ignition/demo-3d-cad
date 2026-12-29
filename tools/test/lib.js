@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { settled } = require('../verify/ready.js');
+const { settled, watch } = require('../verify/ready.js');
 
 const BASE = process.argv.slice(2).find(a => /^https?:/.test(a)) || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -56,6 +56,19 @@ async function fresh() {
   await call('api.reset'); await call('api.setSpeed', 1); await call('api.setGeometry', 'default');
   await rig({ unshelve: true, ackAll: true });
 }
+// The identity provider's own two pages: the user name, then the password. The account is the
+// throwaway gateway's, made by gateway.sh and never printed.
+async function idpLogin(page) {
+  const env = Object.fromEntries(fs.readFileSync(path.join(__dirname, '.gateway', 'env'), 'utf8').trim().split('\n').map(l => l.split('=')));
+  await page.locator('input[name=username]').fill(env.GATEWAY_ADMIN_USERNAME); await page.keyboard.press('Enter');
+  await page.locator('input[name=password]').fill(env.GATEWAY_ADMIN_PASSWORD); await page.keyboard.press('Enter');
+}
+// Nothing in a popup scrolls or is cut off.
+async function fits(locator) {
+  const over = await locator.evaluate(root => [root, ...root.querySelectorAll('*')].filter(e => e.clientHeight && getComputedStyle(e).overflow !== 'visible'
+    && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)).map(e => `${e.className || e.tagName} ${e.scrollWidth}x${e.scrollHeight} in ${e.clientWidth}x${e.clientHeight}`));
+  if (over.length) throw new Error('the popup does not fit: ' + over.join('; '));
+}
 const stateIs = (what, fn, ms) => until(what, async () => fn(await state()), ms);
 
 // A component by the names it has in the Designer: comp(page, 'Setup', 'Body/Left/Install/Body/R/Setup').
@@ -82,11 +95,8 @@ async function open(browser, route, size = [1366, 640]) {
   let page = EDGE && held && !held.isClosed() ? held : null;
   if (!page) {
     page = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
-    page.on('pageerror', e => page.problems.push('page error: ' + e.message));
-    page.on('console', m => { if (m.type() === 'error') page.problems.push('console: ' + m.text()); });
     if (EDGE) { held = page; page.close = async () => {}; }
   }
-  page.problems = [];
   await page.setViewportSize({ width: size[0], height: size[1] });
   await page.goto(url(route));
   if (EDGE) await until('the one Edge session', async () => {
@@ -99,19 +109,22 @@ async function open(browser, route, size = [1366, 640]) {
 }
 
 // Runs the tests in order, or only those whose name holds $ONLY. One failure
-// does not stop the rest; any failure is exit 1.
+// does not stop the rest; any failure is exit 1, and so is any error in the browser that
+// the test did not say it would cause (expectError).
 async function run(suite, tests, setup) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
   const only = process.env.ONLY; let bad = 0, n = 0;
+  const errors = watch(browser); module.exports.expectError = errors.expect;
   const ctx = setup ? await setup(browser) : {};
   if (CAP < Infinity) { const make = browser.newPage.bind(browser); browser.newPage = async o => { const p = await make(o); p.setDefaultTimeout(CAP); return p; }; }
   for (const [name, fn] of tests) {
     if (only && !name.includes(only)) continue;
     n++; const t0 = Date.now();
-    try { await fn(browser, ctx); console.log(`ok    ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
+    try { await fn(browser, ctx); errors.check(); console.log(`ok    ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
     catch (e) {
       bad++; console.log(`FAIL  ${name}: ${e.message}`);
+      try { errors.check(); } catch (x) { if (x.message !== e.message) console.log('      ' + x.message); }
       for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: path.join(out, `${suite}-${n}.png`) }).catch(() => {});
     }
     // Page by page: a page that closes ends its Perspective session, a context that is
@@ -127,4 +140,4 @@ async function run(suite, tests, setup) {
   if (!n) { console.log(`${suite}: no test ran`); bad = 1; }
   process.exitCode = bad ? 1 : 0;
 }
-module.exports = { BASE, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run };
+module.exports = { BASE, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits };

@@ -5,7 +5,9 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"racking" and "scenery" break what stands round the cell, "sweeps" and "box" the layout and
+"stopped", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
+"edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
+their colours, "a11y" a header control; "racking" and "scenery" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
 """
 import glob, json, os, re, sys
@@ -72,7 +74,6 @@ elif batch == "library":
          ('P.write(dict((path, int(values[k])) for path, k, d in P.GEOMETRY))', "pass"))
     edit(S + "cad/code.py", ("if not _isBinarySTL(data):", "if False:"), ("if not _isStep(data):", "if False:"),
          ('return 84 + count * 50 == n', 'return True'), ("shutil.rmtree(d)\n", "pass\n"), ('if kind != "step":', "if False:"))
-    edit(S + "setup/code.py", ("system.tag.writeBlocking([\"[%s]%s\" % (PROVIDER, JOURNAL_NAME_TAG)],\n\t                         [journalName()])", "pass"))
     edit(W + "admin/doGet.py", ("return refuse(405, {", "return refuse(200, {"))
     edit(W + "admin/doPut.py", ("setStatus(405)", "setStatus(200)"))
     edit(W + "lib/doGet.py", ("system.file.readFileAsString(path, 'UTF-8')", "system.file.readFileAsString(path, 'UTF-8') + ' '"))
@@ -124,8 +125,67 @@ elif batch == "box":
     bar = [c for c in d["root"]["children"] if c["meta"]["name"] == "TopBar"][0]
     [c for c in bar["children"] if c["meta"]["name"] == "Titles"][0]["props"]["style"].update({"overflow": "auto", "maxHeight": "9px"})
     json.dump(d, open(f, "w", encoding="utf-8"))
+    for name in ("RebuildTags", "NotDone", "Account"):
+        f = V + name + "/view.json"
+        d = json.load(open(f, encoding="utf-8"))
+        d["root"]["props"]["style"].update({"overflow": "auto", "maxHeight": "60px"})
+        json.dump(d, open(f, "w", encoding="utf-8"))
+elif batch == "stopped":
+    # As 1.20.0 did: a stopped line ignores faults, an eject leaves the arm aiming at the old layer,
+    # setup overwrites, a refused press says nothing.
+    edit(S + "sim/code.py", ('	paths.append("Safety/InterfacesOK")\n	vals.append(not f["WrapperFilmFeed"])\n	for key, blockedEye in _eyes(s, f).items():', "	for key, blockedEye in ():"),
+         ('"Zones/%s/Running" % zid, "Zones/%s/Fault" % zid]\n		vals += [_zoneRow("", False, zid in faulted, zid in s["stopped"]), False, zid in faulted]',
+          '"Zones/%s/Running" % zid]\n		vals += [_zoneRow("", False, False, zid in s["stopped"]), False]'),
+         ("			_reaim(s, n)\n", ""))
+    edit(S + "ui/code.py", ("	if missing:\n", "	if missing:\n		return\n	if missing:\n"), ("	if bad:\n", "	if False:\n"),
+         ("custom.reply = MachineDemo.setup.rebuildTags()", 'custom.reply = u""'))
+    page("cell3d", ("if (rev === builtSceneRev || sceneReloading) return;", "return;"))
+    edit(W + "admin/doGet.py", ("				'star': len(", "				'gatewayWideSources': [unicode(e.getSource()) for e in system.alarm.queryStatus()],\n				'star': len("))
+elif batch == "fixes":
+    edit(S + "setup/code.py", ("		return fixFn()\n", '		return u""\n'))
+elif batch in ("signin", "account"):
+    if batch == "signin":
+        edit(S + "ui/code.py", ("	if not session.props.auth.authenticated:\n		system.perspective.login()\n", "	if not session.props.auth.authenticated:\n"))
+        os.remove(root + "/com.inductiveautomation.perspective/session-scripts/data.bin")
+        os.remove(root + "/com.inductiveautomation.perspective/session-scripts/resource.json")
+    else:
+        edit(S + "ui/code.py", ("	names = [unicode(", "	names = [] and [unicode("))
+elif batch == "upgrade":
+    edit(S + "plant/code.py", ('VERSION = "', 'VERSION = "0.'))
+    edit(S + "ui/code.py", ("	if missing:\n", "	if missing:\n		return\n	if missing:\n"))
+    edit(S + "setup/code.py", ("	return _retrying(_addMissing)", "	return _retrying(_overwriteAll)"))
+elif batch == "errors":
+    # Nothing looks wrong: the pages only log an error.
+    for x in ("cell3d", "cadview"):
+        page(x, ("</body>", '<script>console.error("broken on purpose");</script></body>'))
+elif batch == "edge":
+    edit(S + "setup/code.py", ("not applicable on this edition - no SQL Bridge", "not set up"))
+    edit(S + "cad/code.py", ('kind, items = "step", [(STEP_FILE[:-5], data)]', 'kind, items = "step", [(STEP_FILE[:-5], data[:-1])]'))
+elif batch == "edge-restart":
+    # Uploads go into a folder named for the time the gateway started.
+    edit(S + "cad/code.py", ("	d = os.path.join(unicode(data), FOLDER)\n",
+         "	from java.lang.management import ManagementFactory\n	d = os.path.join(unicode(data), FOLDER, unicode(ManagementFactory.getRuntimeMXBean().getStartTime()))\n"))
+elif batch == "edge-project":
+    edit(S + "cad/code.py", ("	d = os.path.join(unicode(data), FOLDER)\n", '	d = os.path.join(unicode(data), "projects", "Edge", FOLDER)\n'))
+elif batch == "parity":
+    f = V + "Scene/view.json"
+    d = json.load(open(f, encoding="utf-8"))
+    [p for p in d["custom"]["parts"] if p["name"] == "column"][0]["at"][1] += 0.05
+    json.dump(d, open(f, "w", encoding="utf-8"))
+elif batch == "overview":
+    # The recorded binding is untouched; the variable behind it is not.
+    edit(root + "/com.inductiveautomation.perspective/stylesheet/stylesheet.css", ("--md-run:               #46d07c;", "--md-run:               #46d08c;"))
+elif batch == "hud":
+    page("cell3d", (".pill.flt   { background: #3d1518; color: #ff8d92;", ".pill.flt   { background: #3d1518; color: #ff9d92;"))
+elif batch == "a11y":
+    # The account control in one header cannot be reached with Tab.
+    f = V + "Alarms/view.json"
+    d = json.load(open(f, encoding="utf-8"))
+    bar = [c for c in d["root"]["children"] if c["meta"]["name"] == "TopBar"][0]
+    del [c for c in bar["children"] if c["meta"]["name"] == "User"][0]["meta"]["tabIndex"]
+    json.dump(d, open(f, "w", encoding="utf-8"))
 elif batch == "setup":
     page("cell3d", ("NOT SET UP YET", "MACHINE DATA NOT LIVE"))
-    edit(S + "setup/code.py", ("	_journalTagFix()\n	if _isEdgeGateway", "	if _isEdgeGateway"), ("tagdata.tags(journalName())", "tagdata.tags()"))
+    edit(S + "setup/code.py", ("		_journalTagFix()\n", "		pass\n"), ("tagdata.tags(journalName())", "tagdata.tags()"))
 else:
     sys.exit("break.py: no batch " + batch)

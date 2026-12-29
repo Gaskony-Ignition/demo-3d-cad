@@ -10,7 +10,7 @@
 // Usage:  node tools/verify/nav_fit.js <gateway-url>
 //         MHD_PROJECT=Edge node tools/verify/nav_fit.js http://host:8388
 const { chromium } = require('playwright');
-const { open } = require('./ready.js');
+const { open, watch } = require('./ready.js');
 
 const PROJECT = process.env.MHD_PROJECT || 'Machine_HMI_Demo';
 const BASE = process.argv[2] || process.env.GW_URL;
@@ -46,6 +46,7 @@ const PROBE = `(() => {
 
 (async () => {
   const b = await chromium.launch();
+  const errors = watch(b);
   // ONE page for the whole run: Edge Panel permits a single concurrent
   // Perspective session, and a page-per-route browser gets "Sessions Exceeded"
   // on every route after the first - which renders, measures clean, and is not
@@ -75,6 +76,7 @@ const PROBE = `(() => {
                   (r.overflowX ? '  page scrolls sideways' : ''));
     }
   }
+  errors.check();
   await b.close();
   console.log(bad ? `\n${bad} failing width/page combination(s)` : '\nthe nav bar fits everywhere');
   process.exit(bad ? 1 : 0);

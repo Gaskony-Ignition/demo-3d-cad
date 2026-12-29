@@ -632,8 +632,33 @@ def _eject(s, ctl):
 	for n in P.STATIONS:
 		if ctl.get("eject%d" % n):
 			s["st"][n].update({"present": True, "cases": 0, "complete": False, "disch": 0.0})
+			_reaim(s, n)
 			paths, vals = _stationTags(s, n)
 			P.writePaths(paths + ["Operator/Eject%d" % n], vals + [False])
+
+
+def _reaim(s, n):
+	"""Point a cycle under way for station n at the empty pallet that has just been put there."""
+	if s["idle"] or n != s["active"]:
+		return
+	names = [p[0] for p in PHASES]
+	name = names[s["phase"]]
+	if name == "Retract":
+		return
+	if name == "Release" and s.get("frac", 0.0) >= RELEASE_OPEN:
+		# The cups are open: these cases left with the old pallet, and none goes on the new one.
+		s["phase"] = names.index("Retract")
+	else:
+		s["layer"] = 0
+		s["slot"] = 0
+		if name in ("Lower", "Release"):
+			# Back over the pallet first; the new place is lower and may be across from the old one.
+			s["phase"] = names.index("Traverse")
+		elif name != "Traverse":
+			return
+	s["from"] = list(s["pose"])
+	s["pf"] = 0.0
+	s["frac"] = 0.0
 
 
 def _stationTags(s, n):
@@ -839,6 +864,10 @@ def _discharging(s, n):
 	return st["complete"] and st["disch"] > 0.0
 
 
+# How far through Release the cups let go.
+RELEASE_OPEN = 0.4
+
+
 def _grip(s, state, f):
 	"""(gripper closed, vacuum kPa), following the phase."""
 	if f["VacuumLow"]:
@@ -852,7 +881,7 @@ def _grip(s, state, f):
 	if name == "Grip":
 		return frac > 0.35, HOLD_VACUUM_KPA * min(1.0, frac / 0.8)
 	if name == "Release":
-		return frac < 0.4, HOLD_VACUUM_KPA * (1.0 - min(1.0, frac / 0.6))
+		return frac < RELEASE_OPEN, HOLD_VACUUM_KPA * (1.0 - min(1.0, frac / 0.6))
 	if name == "Retract":
 		return False, 0.0
 	return True, HOLD_VACUUM_KPA + random.uniform(-1.8, 1.8)
@@ -945,10 +974,22 @@ def _writeStopped(s, f, blocked, robotFault, held):
 	        _faultText(f), (not robotFault), (not blocked),
 	        False, False, False, 0.0, 0.0, 0.0]
 	paths, vals = _guardWrite(s, f, held, paths, vals)
+	faulted = _zoneFaults(f, robotFault)
 	for zid in P.ZONE_IDS:
-		paths += ["Zones/%s/State" % zid, "Zones/%s/Running" % zid]
-		vals += ["Stopped" if zid in s["stopped"] else "Idle", False]
+		paths += ["Zones/%s/State" % zid, "Zones/%s/Running" % zid, "Zones/%s/Fault" % zid]
+		vals += [_zoneRow("", False, zid in faulted, zid in s["stopped"]), False, zid in faulted]
+	# A fault raised or cleared while the line is stopped shows, and goes, as it does in Auto.
+	paths.append("Safety/InterfacesOK")
+	vals.append(not f["WrapperFilmFeed"])
+	for key, blockedEye in _eyes(s, f).items():
+		paths.append("Conveyor/%s" % key)
+		vals.append(bool(blockedEye))
 	P.writePaths(paths, vals)
+
+
+def _zoneFaults(f, robotFault):
+	"""The zones a standing fault belongs to."""
+	return [zid for zid, bad in (("Z1", robotFault), ("Z5", f["WrapperFilmFeed"]), ("Z8", f["ConveyorJam"])) if bad]
 
 
 AIR_MIN_KPA = 550.0
@@ -1059,15 +1100,16 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 
 	# Only Robot 1 is modelled; the other zones are animated so their rows move.
 	zst = "held" if held else ""
+	faulted = _zoneFaults(f, robotFault)
 	zone = {}
-	zone["Z1"] = (state in ("Picking", "Placing"), robotFault)
+	zone["Z1"] = state in ("Picking", "Placing")
 	for i, zid in enumerate(("Z2", "Z3", "Z4")):
 		o = (s["zclock"] + (i + 1) * 4.1) % P.CYCLE_S
-		zone[zid] = ((not held) and o < 9.6, False)
-	zone["Z5"] = ((not held) and not f["WrapperFilmFeed"], f["WrapperFilmFeed"])
-	zone["Z6"] = (not held, False)
-	zone["Z7"] = (bool(c3), False)
-	zone["Z8"] = (bool(s.get("c1")), f["ConveyorJam"])
+		zone[zid] = (not held) and o < 9.6
+	zone["Z5"] = (not held) and not f["WrapperFilmFeed"]
+	zone["Z6"] = not held
+	zone["Z7"] = bool(c3)
+	zone["Z8"] = bool(s.get("c1"))
 
 	if not s["named"]:
 		# After a reload or a geometry change: zone names, and each station's pattern from Config.
@@ -1080,9 +1122,9 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 		s["named"] = True
 
 	for zid in P.ZONE_IDS:
-		running, fault = zone[zid]
+		fault = zid in faulted
 		stopped = zid in s["stopped"]
-		running = running and not stopped
+		running = zone[zid] and not stopped
 		paths += ["Zones/%s/State" % zid, "Zones/%s/Running" % zid,
 		          "Zones/%s/Fault" % zid]
 		vals += [_zoneRow(zst, running, fault, stopped), bool(running), bool(fault)]

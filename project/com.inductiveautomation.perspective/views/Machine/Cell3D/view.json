@@ -618,6 +618,109 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "ia.container.flex",
+                "meta": {
+                  "name": "User",
+                  "tabIndex": 0
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "gap": "1px",
+                    "minWidth": "0px",
+                    "minHeight": "0px",
+                    "overflow": "hidden",
+                    "cursor": "pointer"
+                  }
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "Name"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontWeight": 700,
+                        "color": "var(--neutral-90, #dde4e9)",
+                        "textAlign": "right",
+                        "whiteSpace": "nowrap",
+                        "classes": "hdr-user"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "18px"
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"Signed in\"), \"Sign in\")"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "Role"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "color": "var(--neutral-60, #8b98a3)",
+                        "textAlign": "right",
+                        "whiteSpace": "nowrap",
+                        "classes": "hdr-user hdr-user-sub"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "14px"
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if(isAuthorized(false, \"Authenticated/Roles/Maintenance\") || isAuthorized(false, \"Authenticated/Roles/Administrator\"), \"Maintenance\", if({session.props.auth.authenticated}, \"Operator\", \"anonymous session\"))"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "events": {
+                  "dom": {
+                    "onClick": {
+                      "type": "script",
+                      "scope": "G",
+                      "config": {
+                        "script": "\tMachineDemo.ui.account(self.session)"
+                      }
+                    },
+                    "onKeyDown": {
+                      "type": "script",
+                      "scope": "G",
+                      "config": {
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tMachineDemo.ui.account(self.session)"
+                      }
+                    }
+                  }
+                }
               }
             ]
           }

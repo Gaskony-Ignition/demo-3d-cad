@@ -441,3 +441,20 @@ def paths():
 
 	walk(tags(), "")
 	return out
+
+
+def alarmed():
+	"""[(provider-relative path, alarm definitions)] for every tag that carries alarms."""
+	out = []
+
+	def walk(nodes, prefix):
+		for n in nodes:
+			full = ("%s/%s" % (prefix, n["name"])) if prefix else n["name"]
+			kids = _members(n)
+			if kids is not None:
+				walk(kids, full)
+			elif n.get("alarms"):
+				out.append((full, n["alarms"]))
+
+	walk(tags(), "")
+	return out

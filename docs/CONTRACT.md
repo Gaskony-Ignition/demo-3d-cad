@@ -270,12 +270,27 @@ again. No restart, and nothing outside this provider is touched.
 The `udt` row of `?cmd=check` asks the only question that separates the two
 states: not “is it an instance” but “do its members carry a value”.
 
+This happens only in `setup.rebuildTags()`, below. `setup.run()` never replaces a node: a robot that
+is still a plain folder and carries values passes the `udt` row and is left as it is.
+
+### Setup adds, REBUILD TAGS overwrites
+
+`setup.run()` and `setup.fix()` create what does not exist and change nothing that does: not a value,
+a source, a UDT, an alarm's settings, a database connection, a journal, or a simulation switched off.
+An alarm is added only where its tag has none of that name. That makes RUN SETUP the step after an
+upgrade. Until it is pressed, a button that needs a tag the gateway does not have yet opens a popup
+that says so (`Machine/NotDone`); the rest of the demo runs on.
+
+`setup.rebuildTags()`, the REBUILD TAGS button behind a warning, writes all 143 tags again from the
+project's copy. Values go to their defaults and a tag pointed at a PLC becomes a memory tag. Nothing
+else calls it.
+
 ### Setup items
 
 `?cmd=check` reports eight items, each independently, none stopping at the
 first failure: `tagProvider`, `tags`, `udt`, `config`, `alarms`, `database`,
 `journal`, `simulation`. `udt` and `config` are fixed by the same `_tagsFix`
-that writes the tree — they are separate rows because a tree that wrote its
+that adds missing tags — they are separate rows because a tree that wrote its
 values while dropping its UDT, its geometry or its alarms looks perfect from
 every screen and reports nothing.
 
@@ -323,7 +338,7 @@ confirms SQL Bridge is `ACTIVE`.
   `fix("database")` is a reported no-op rather than an attempt that would
   fail. The `MachineDemo` alarm-journal profile is instead created with
   `profile.type: "LOCAL"` — Edge's own internal journal, confirmed live by
-  creating one on the module-testing gateway: `system.config.create` accepts
+  creating one on a test gateway: `system.config.create` accepts
   it with the same `dataFilters`/`eventData`/`events`/`pruning` shape as the
   `DATASOURCE` profile, minus `advanced` (table names) and `datasource`
   (there is nothing to point at), and the persisted config round-trips
@@ -427,6 +442,17 @@ pages leave Perspective. Inside a page, every asset URL is RELATIVE
 | `lib` | GET | `?f=three` | vendored three.js (proves it works with no internet) |
 | `lib` | GET | `?f=three-hd` | the three.js addons the HD view uses, built by `tools/vendor_three_hd.sh`; fetched only by `?quality=hd` |
 | `lib` | GET | `?f=occt` / `?f=occt-wasm` | vendored occt-import-js, the STEP reader (LGPL-2.1, see NOTICE) |
+
+`alarmcheck` reads one tag of this demo and counts alarms on this demo's provider only.
+
+### Sign in
+
+`/signin` shows the home page. Its page startup script (`session-scripts`) calls
+`system.perspective.login(forceAuth=False)`, so a visitor the identity provider already knows is signed
+in without a prompt, and then opens `/`. The control at the right of every header signs in, or shows who
+is signed in and signs out. No page needs a sign-in; Manual reads the role.
+`tools/build_popups.py` builds the control and the three small popups; run it before
+`build_cell3d_view.py` and `build_cad_view.py`, which copy the header.
 
 ### HTTP is read-only. Writes go through the session or the console.
 

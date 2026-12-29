@@ -10,9 +10,8 @@
 // the robot's kinematic chain. The config-driven parts (conveyor, stations,
 // cartons, gripper head) are not in the document yet and are skipped by name,
 // not silently: anything unexpected is a failure.
-// playwright lives in the toolkit's verify-view tool dir; NODE_PATH points there
-// (see the run line at the bottom of this file).
 const { chromium } = require('playwright');
+const { watch } = require('./ready.js');
 
 // The project name differs between the two builds: the standard zip imports as
 // Machine_HMI_Demo, the Edge one lands in Edge's own single project. Override
@@ -24,8 +23,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 // The gateway comes from argv[2] or $GW_URL and there is NO default. There used
-// to be one - http://localhost:8088 - and it is the module-testing gateway on
-// this workstation, so a run that forgot the argument swept a DIFFERENT gateway
+// to be one - http://localhost:8088 - and it is a different gateway
+// from the one under test, so a run that forgot the argument swept a DIFFERENT gateway
 // and reported a clean result about a project that was not this one.
 const GW = process.argv[2] || process.env.GW_URL;
 if (!GW) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -129,6 +128,7 @@ const describe = `(root, skip, skipChildren) => {
   const renderer = fs.readFileSync(path.join(ROOT, 'src/cell3d/scene-render.js'), 'utf8');
 
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const errors = watch(b);
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
@@ -405,6 +405,7 @@ const describe = `(root, skip, skipChildren) => {
     };
   }, { doc, renderer, describe, NOT_YET, SKIP_CHILDREN, SUBTREES, ANIMATED });
 
+  errors.check();
   await b.close();
 
   if (result.err) { console.log('RENDERER ERROR: ' + result.err); process.exit(1); }

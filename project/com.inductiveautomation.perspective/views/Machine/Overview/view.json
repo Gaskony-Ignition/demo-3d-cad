@@ -650,7 +650,8 @@
           {
             "type": "ia.container.flex",
             "meta": {
-              "name": "User"
+              "name": "User",
+              "tabIndex": 0
             },
             "props": {
               "direction": "column",
@@ -658,7 +659,8 @@
                 "gap": "1px",
                 "minWidth": "0px",
                 "minHeight": "0px",
-                "overflow": "hidden"
+                "overflow": "hidden",
+                "cursor": "pointer"
               }
             },
             "position": {
@@ -692,7 +694,7 @@
                     "binding": {
                       "type": "expr",
                       "config": {
-                        "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"signed in\"), \"Not signed in\")"
+                        "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"Signed in\"), \"Sign in\")"
                       }
                     }
                   }
@@ -728,7 +730,25 @@
                   }
                 }
               }
-            ]
+            ],
+            "events": {
+              "dom": {
+                "onClick": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tMachineDemo.ui.account(self.session)"
+                  }
+                },
+                "onKeyDown": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tif event.key in ('Enter', ' '):\n\t\tMachineDemo.ui.account(self.session)"
+                  }
+                }
+              }
+            }
           }
         ]
       },

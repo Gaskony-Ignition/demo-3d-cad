@@ -5,8 +5,8 @@
 #   3D_CAD_Demo_Edge-v<version>.zip   Ignition Edge: the same project on Edge's one tag provider
 #
 # Every release stamp is already in git: MachineDemo.plant.VERSION, and the title and
-# description in project.json. The shared gates, checks and zip rules are package-project.sh
-# in the workspace this repo sits in; $PACKAGE_PROJECT names it from anywhere else.
+# description in project.json. The shared gates, checks and zip rules are package-project.sh,
+# found in a folder above this repo or named by $PACKAGE_PROJECT.
 # The project's own name on a gateway stays Machine_HMI_Demo.
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

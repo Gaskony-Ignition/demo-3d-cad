@@ -105,7 +105,18 @@ test('3d Geometry presets', async b => {
     await until('the page on the new pattern', () => f.evaluate(n => document.querySelector('.pal-h .n').textContent.endsWith('/ ' + n), per * layers));
   }
 });
+test('3d a parts list changed on the gateway rebuilds an open page', async b => {
+  // The file is changed where the Designer would save it; the Designer itself is not run here.
+  const p = await cell(b), file = `/usr/local/bin/ignition/data/projects/${L.PROJECT}/com.inductiveautomation.perspective/views/Machine/Scene/view.json`;
+  const at = () => p.evaluate(() => window.__cellScene.getObjectByName('column').position.y);
+  const was = await at(), docker = (...a) => require('child_process').execFileSync('docker', ['exec', '-u', 'ignition', 'machinehmi-test', ...a], { encoding: 'utf8', maxBuffer: 1e7 });
+  const text = docker('cat', file), doc = JSON.parse(text), column = doc.custom.parts.find(x => x.name === 'column'); column.at[1] = column.at[1] + 0.25;
+  const put = t => require('child_process').execFileSync('docker', ['exec', '-i', '-u', 'ignition', 'machinehmi-test', 'sh', '-c', `cat > '${file}'`], { input: t });
+  try { put(JSON.stringify(doc, null, 2)); await until('the column moved in the open page', async () => Math.abs(await at() - was - 0.25) < 1e-6); } finally { put(text); }
+  await until('and back', async () => Math.abs(await at() - was) < 1e-6);
+});
 test('3d the page says what is wrong: fault, stale data, no gateway', async b => {
+  L.expectError(/ERR_FAILED/);                 // the page is cut off from the gateway, on purpose
   const p = await cell(b);
   await L.call('api.setFault', 'ConveyorJam', true); await p.locator('#faultbanner.show').waitFor();
   if (!/carton jam/i.test(await p.locator('#faulttext').innerText())) throw new Error('the banner does not name the jam');
@@ -221,7 +232,7 @@ test('cad simulate: raise on four parts, a fifth is refused, acknowledge and cle
   const p = await sim(b), parts = ['base', 'forearm', 'shoulder', 'upperarm'], pri = ['Critical', 'High', 'Medium', 'Low'];
   await press(p, 'CadSim', 'RaiseRow/Raise', 'cadSim'); await until('no part chosen refused', async () => /choose a part/.test(await comp(p, 'CadSim', 'AllRow/Status', 'cadSim').innerText()));
   const raise = async (part, priority) => { await choose(p, 'Part', part); await choose(p, 'Priority', priority); await press(p, 'CadSim', 'RaiseRow/Raise', 'cadSim'); };
-  for (let i = 0; i < 4; i++) { await raise(parts[i], pri[i]); await slotIs(p, i + 1, `${parts[i]}  -  ${pri[i]}  -  unacknowledged`.replace(/  /g, ' ')).catch(() => slotIs(p, i + 1, parts[i])); }
+  for (let i = 0; i < 4; i++) { await raise(parts[i], pri[i]); await slotIs(p, i + 1, `${parts[i]}  -  ${pri[i]}  -  unacknowledged`.replace(/  /g, ' ')); }
   const f = await frameOf(p, 'cadview'); await until('four rows beside the model', async () => await f.evaluate(() => window.__cad.alarms().length) === 4);
   await raise('wrist1', 'High'); await until('a fifth refused', async () => /all 4 simulation slots/.test(await comp(p, 'CadSim', 'AllRow/Status', 'cadSim').innerText()));
   for (let n = 1; n <= 4; n++) { await press(p, 'CadSim', `Slot${n}/Ack`, 'cadSim'); await until(`slot ${n} acknowledged`, async () => (await L.call('cad.simSlots'))[n - 1].acked); }

@@ -43,13 +43,8 @@ async function placing(p) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   await L.fresh();
   if (SET === 'looks') {
-    for (const [name, theme, hd, size] of [['robot-hd-dark', 'dark-cool', 1], ['robot-hd-light', 'light-cool', 1], ['robot-std-dark', 'dark-cool', 0], ['robot-std-light', 'light-cool', 0], ['robot-hd-1920-dark', 'dark-cool', 1, [1920, 1080]]]) {
-      const p = await open(b, '/setup', size); await cell(p, theme, 'Robot', hd); await placing(p); await snap(p, name + '-looks'); await p.close();
-    }
-    for (const [tab, name] of [['NavOverview', 'overview'], ['NavCad', 'cad']]) for (const t of ['dark', 'light']) {
-      const p = await open(b, '/setup'); await go(p, t + '-cool', tab);
-      if (tab === 'NavCad') { const f = await frame(p, 'cadview'); await f.waitForFunction(() => window.__cad); await f.locator('#info').waitFor(); }
-      await snap(p, `${name}-${t}-looks`); await p.close();
+    for (const [name, theme, hd] of [['robot-hd-dark', 'dark-cool', 1], ['robot-hd-light', 'light-cool', 1], ['robot-sd-dark', 'dark-cool', 0], ['robot-sd-light', 'light-cool', 0]]) {
+      const p = await open(b, '/setup'); await cell(p, theme, 'Robot', hd); await placing(p); await snap(p, name, 'jpeg'); await p.close();
     }
   } else {
     const c = await b.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 });

@@ -8,7 +8,8 @@ simulator's ticks.
 `tools/test/run.sh <suite>` starts a throwaway gateway in Docker, sets the demo up from its own
 Setup page, runs the suite and removes the gateway. Give it a zip as a second argument to test
 that release instead of the working tree. It needs Docker, Node.js with Playwright and, for
-`a11y`, `$A11Y_CHECK` naming the accessibility checker. Without a graphics card the 3D pages draw a
+`a11y`, `$A11Y_CHECK` naming the accessibility checker. The upgrade suites fetch the published 1.19.3
+from the Releases page. A page error or console error in any suite fails it. Without a graphics card the 3D pages draw a
 few frames a second, so the 3D suites take minutes.
 
 The test gateway has one route the release does not, `testrig` (`tools/test/rig/`): it calls a
@@ -20,6 +21,12 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | ------ | ------- | ---- | ----- |
 | Open the project on a gateway where Setup has not been run | 3D cell | `tools/test/suite-setup.js` "opening page" | operator |
 | RUN SETUP on a new gateway, one press | Setup | `tools/test/suite-setup.js` "one press" | operator |
+| Upgrade from the published 1.19.3 by Import Project, with values, sources and an alarm the user changed: before RUN SETUP, RUN SETUP, after it | standard gateway | `tools/test/suite-upgrade.js` | upgrade |
+| The same upgrade by replacing the project folder | Edge | `tools/test/suite-upgrade.js` | upgrade-edge |
+| REBUILD TAGS: the warning, Close, Rebuild all tags | Setup | `tools/test/suite-operator.js` "REBUILD TAGS" | operator |
+| A press the gateway cannot carry out: the popup, Open Setup, Close | Overview, Manual | `tools/test/suite-operator.js` "cannot be carried out" | operator |
+| Sign in, account popup, Sign out | every page | `tools/test/suite-nav.js` "Sign in in", "sign in, see" | nav |
+| Open `/signin`: signed out, and signed in already | page route | `tools/test/suite-nav.js` "/signin asks" | nav |
 | Nav tabs, by click, Enter and Space, on all six pages | every page | `tools/test/suite-nav.js` "nav bar on" | nav |
 | Open by address: `/`, `/cell3d`, `/cad`, `/overview`, `/manual`, `/alarms`, `/setup` | page routes | `tools/test/suite-nav.js` "nav bar on", "old address" | nav |
 | Theme menu | Overview, Manual, Alarms, Setup | `tools/test/suite-nav.js` "theme menu" | nav |
@@ -36,8 +43,10 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | Guard opened during a move | Manual | `tools/test/suite-operator.js` "open guard" | operator |
 | CUPS UP, CUPS DOWN, VACUUM ON, VACUUM OFF | Manual | `tools/test/suite-operator.js` "gripper" | operator |
 | MOTORS ON, MOTORS OFF | Manual | `tools/test/suite-operator.js` "MOTORS OFF" | operator |
+| Each of the five faults raised and cleared with the line stopped, in Manual, with motors off and with the simulation off | Setup, Manual | `tools/test/suite-operator.js` "every fault shows", "wrapper fault cleared" | operator |
 | RESET AXIS | Manual | `tools/test/suite-operator.js` "RESET AXIS" | operator |
-| EJECT PALLET 1 and 2, stopped and running | Manual | `tools/test/suite-operator.js` "EJECT PALLET" | operator |
+| EJECT PALLET 1 and 2, stopped and running | Manual | `tools/test/suite-operator.js` "EJECT PALLET 1" | operator |
+| EJECT PALLET while the arm is placing on it | Manual | `tools/test/suite-operator.js` "EJECT PALLET in" | operator |
 | ACTIVE and HISTORICAL tabs, acknowledge, shelve, journal | Alarms | `tools/test/suite-operator.js` "acknowledge and shelve" | operator |
 | CHECK, STATUS, RUN SETUP again | Setup | `tools/test/suite-operator.js` "CHECK, STATUS", "puts back" | operator |
 | RESET DEMO | Setup | `tools/test/suite-operator.js` "RESET DEMO" | operator |
@@ -58,11 +67,13 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | Simulate alarm: raise, Ack, Clear, Ack all, Clear all | CAD | `tools/test/suite-models.js` "cad simulate" | models |
 | Upload, STEP, restart, upgrade and backup on Edge | CAD on Edge | `tools/test/suite-edge.js` | edge |
 | GET `admin`, every read | WebDev | `tools/test/suite-routes.js` "admin reads" | routes |
+| GET `admin`, signed out: nothing about another provider's alarms | WebDev | `tools/test/suite-routes.js` "signed out" | routes |
 | Any write to `admin`, by GET, POST, PUT, DELETE, PATCH | WebDev | `tools/test/suite-routes.js` "admin refuses" | routes |
 | GET `lib`, `cad`; POST `cad` | WebDev | `tools/test/suite-routes.js` "lib serves", "cad serves", "cad takes" | routes |
 | `MachineDemo.api` calls | Script Console | `tools/test/suite-routes.js` "api." | routes |
-| `MachineDemo.setup.fix`, each row | Script Console | `tools/test/suite-routes.js` "setup.fix" | routes |
-| Edit the parts list; the cell is built from it and runs | Designer | `tools/verify/scene_parity.js`, `tools/verify/scene_document_mode.js` | scene |
+| `MachineDemo.setup.fix`, each row after it was broken | Script Console | `tools/test/suite-routes.js` "setup.fix" | routes |
+| The parts list as shipped builds the cell the page was drawn from, and runs | 3D cell | `tools/verify/scene_parity.js`, `tools/verify/scene_document_mode.js` | scene |
+| `Machine/Scene` changed on the gateway: an open page rebuilds the cell | 3D cell | `tools/test/suite-models.js` "3d a parts list" | models |
 | Status colours in six themes, SD and HD | every page | `tools/verify/status_colours.js` | colours |
 | Labels, fit, scenery and arm height of the 3D cell, SD and HD | 3D cell | `tools/verify/cell3d_look.js` | look |
 | Every page and popup without a stray scroll bar, 1366x640 to 1920x1080 | every page | `tools/verify/scrollbar_sweep.js` | scroll |
@@ -82,11 +93,13 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | look | `tools/test/run.sh look` |
 | scroll | `tools/test/run.sh scroll` |
 | a11y | `tools/test/run.sh a11y` |
+| upgrade | `tools/test/run.sh upgrade` |
+| upgrade-edge | `tools/test/run.sh upgrade-edge` |
 
 ## Not automated here
 
-- **Saving a change to `Machine/Scene` in the Designer.** The scene suite proves the page builds
-  what the gateway serves; the Designer itself needs a Windows or Linux desktop.
+- **Editing the parts list in the Designer and pressing Save.** The Designer is a desktop program
+  that needs a screen and a person. What is tested is the step after Save: the file is changed on the
+  gateway, and an open page rebuilds the cell from it.
 - **A real graphics card and a real touch panel.** Frame rate and touch feel are judged on the
   hardware.
-- **Signing in.** The demo has no sign-in button of its own; Manual reads the session's role.

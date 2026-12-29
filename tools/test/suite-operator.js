@@ -144,6 +144,62 @@ test('EJECT PALLET 1 and 2, stopped and running', async b => {
   for (const n of [1, 2]) await press(p, 'Manual', `${ST}S${n}/E${n}`);
   await until('both emptied', async () => await tag('Pallet/Station1/CasesPlaced') + await tag('Pallet/Station2/CasesPlaced') === 0, 5000);
 });
+// Each fault, what it does to the cell, in every way the line can be stopped. Raised both
+// before the line stops and after, and cleared while it is still stopped each time.
+const EFFECT = {
+  WrapperFilmFeed: { 'Safety/InterfacesOK': false, 'Zones/Z5/Fault': true, 'Zones/Z5/State': 'Fault' },
+  ConveyorJam: { 'Zones/Z8/Fault': true, 'Zones/Z8/State': 'Fault', 'Conveyor/PE_Clear': false, 'Conveyor/PE_Length1': true },
+  VacuumLow: { 'Zones/Z1/Fault': true, 'Robot/Fault': true, 'Robot/Healthy': false },
+  RobotAxisFault: { 'Zones/Z1/Fault': true, 'Robot/Fault': true, 'Robot/Healthy': false },
+  GuardOpen: { 'Safety/GuardsClosed': false, 'Robot/MotorsOn': false },
+};
+const HEALTHY = { 'Safety/InterfacesOK': true, 'Safety/GuardsClosed': true, 'Robot/Fault': false, 'Robot/FaultText': '', 'Robot/Healthy': true, 'Robot/Homed': true,
+  'Zones/Z1/Fault': false, 'Zones/Z5/Fault': false, 'Zones/Z8/Fault': false, 'Zones/Z8/State': 'Idle' };
+const all = (what, want) => until(what, async () => { const k = Object.keys(want), v = await L.tags(k), off = k.filter((t, i) => v[i] !== want[t]);
+  if (off.length) throw new Error(off.map(t => `${t} is ${v[k.indexOf(t)]}`).join(', ')); return true; }, 8000);
+for (const [how, on, motors] of [['the line stopped', { 'Operator/LineStopped': true }, true], ['the line in Manual', { 'Line/Mode': 'Manual' }, true],
+  ['the motors off', { 'Operator/MotorsOff': true }, false], ['the simulation off', { 'Line/SimEnabled': false }, true]]) {
+  test(`every fault shows and clears with ${how}`, async b => {
+    for (const [f, effect] of Object.entries(EFFECT)) for (const first of [true, false]) {
+      await fresh(); const when = `${f}, raised ${first ? 'before' : 'after'}`;
+      if (first) { await L.setTags({ ['Faults/' + f]: true }); await all(when + ': in Auto', effect); }
+      await L.setTags(on); await tagIs('Line/Running', false);
+      if (!first) await L.setTags({ ['Faults/' + f]: true });
+      await all(when + ': shown', effect);
+      await L.setTags({ ['Faults/' + f]: false });
+      await all(when + ': cleared', { ...HEALTHY, 'Robot/MotorsOn': motors });
+      await until(when + ': its alarms gone', async () => !(await alarms()).some(a => a.active), 8000);
+    }
+  });
+}
+test('a wrapper fault cleared in Manual gives jog, HOME, SERVICE and gripper back', async b => {
+  await L.setTags({ 'Faults/WrapperFilmFeed': true }); await tagIs('Safety/InterfacesOK', false);
+  const p = await open(b, '/manual');
+  await press(p, 'Manual', 'Banner/Sim/SimMt'); await enabled(p, 'Manual', SERVICE + 'R2/TakeManual'); await press(p, 'Manual', SERVICE + 'R2/TakeManual');
+  await textIs(p, 'Manual', 'Footer/S', 'MOTION INHIBITED');
+  await L.setTags({ 'Faults/WrapperFilmFeed': false });
+  await textIs(p, 'Manual', 'Footer/S', 'MOTION PERMITTED');
+  for (const c of [LIFT + 'Jogs/JogUp', LIFT + 'Jogs/JogDown', SERVICE + 'R1/Home', SERVICE + 'R1/Service', GRIP + 'R1/CupsDn', GRIP + 'R2/VacOn']) await enabled(p, 'Manual', c);
+  const from = await tag('Robot/Lift_mm'); await press(p, 'Manual', SERVICE + 'R1/Home'); await until('the lift to move', async () => await tag('Robot/Lift_mm') < from - 40);
+});
+test('EJECT PALLET in the middle of a place: the cases go down to the empty pallet', async b => {
+  // Three layers up, on the way down with a set of cases.
+  const info = async () => (await L.json('admin?cmd=status')).status.sim;
+  await L.call('api.setSpeed', 10);
+  const up = await until('a set on its way to layer 3', async () => { const i = await info(); return i.layer >= 2 && i.phase === 'Lift' && i; }, 90000, 50);
+  await L.call('api.setSpeed', 1);
+  await until('Lower', async () => (await info()).phase === 'Lower', 30000, 50);
+  const n = (await info()).activeStation, p = await open(b, '/manual');
+  await press(p, 'Manual', 'Banner/Sim/SimMt'); await enabled(p, 'Manual', `${ST}S${n}/E${n}`); 
+  await until('Lower, next time round if this one is past', async () => (await info()).phase === 'Lower' && (await info()).layer >= 2, 40000, 50);
+  await press(p, 'Manual', `${ST}S${n}/E${n}`); await tagIs(`Pallet/Station${n}/CasesPlaced`, 0);
+  if ((await info()).layer !== 0) throw new Error(`the arm is still aiming at layer ${(await info()).layer + 1}`);
+  let low = 9; await until('the cases down', async () => { const i = await info(); if (['Lower', 'Release'].includes(i.phase)) low = Math.min(low, i.wristY_m); return await tag(`Pallet/Station${n}/CasesPlaced`) === 3; }, 30000, 50);
+  // Deck, one case and the gripper: 0.14 + 0.02 + 0.22 + 0.23 m.
+  if (Math.abs(low - 0.61) > 0.03) throw new Error(`the wrist only came down to ${low} m; the first layer is placed at 0.61`);
+  if (!up) throw new Error('no cycle seen');
+});
+
 // ---- Alarms ----------------------------------------------------------------
 const alarms = () => L.json('admin?cmd=alarms').then(j => j.alarms);
 const jam = a => a.find(x => /Carton Jam/.test(x.name));
@@ -212,6 +268,30 @@ test('each fault: INJECT raises its alarm, CLEAR clears it', async b => {
     await press(p, 'Setup', `Body/Right/Faults/Body/Fault${f}/B/Clr`); await tagHolds('Faults/' + f, false);
     await until(`the ${alarm} alarm gone`, async () => !(await alarms()).some(a => a.name.includes(alarm) && a.active));
   }
+});
+test('REBUILD TAGS warns first, then puts every tag back to the default', async b => {
+  await L.rig({ configure: { parent: 'Config', tags: [{ name: 'Layers', value: 4 }] } }); await tagIs('Config/Layers', 4);
+  const p = await open(b, '/setup');
+  await press(p, 'Setup', INSTALL + 'Rebuild'); await p.locator('#popup-rebuildTags').waitFor();
+  if (!/no undo/.test(await text(p, 'RebuildTags', 'Lost', 'rebuildTags'))) throw new Error('the popup does not say what is lost');
+  await press(p, 'RebuildTags', 'Buttons/Close', 'rebuildTags'); await p.locator('#popup-rebuildTags').waitFor({ state: 'detached' });
+  await tagHolds('Config/Layers', 4);
+  await press(p, 'Setup', INSTALL + 'Rebuild'); await press(p, 'RebuildTags', 'Buttons/Rebuild', 'rebuildTags');
+  await textIs(p, 'RebuildTags', 'Reply', 'every value is back to its default', 'rebuildTags'); await tagHolds('Config/Layers', 5);
+  await until('every row green', async () => (await L.json('admin?cmd=check')).check.ok, 40000, 1000);
+});
+test('a press that cannot be carried out says so, and why', async b => {
+  const p = await open(b, '/overview'), pop = p.locator('#popup-notDone');
+  await L.rig({ configure: { parent: 'Operator', tags: [{ name: 'LineStopped', readOnly: true }] } });
+  try {
+    await press(p, 'Overview', 'Body/Rail/LineBtns/StopLine'); await pop.waitFor();
+    await until('the reason', async () => /did not accept it.*LineStopped/s.test(await pop.innerText()));
+    await L.settled(p); await L.fits(pop); await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' });
+  } finally { await L.rig({ configure: { parent: 'Operator', tags: [{ name: 'LineStopped', readOnly: false }] } }); }
+  await L.rig({ deleteTags: ['Operator/LineStopped'] });
+  await press(p, 'Overview', 'Body/Rail/LineBtns/StopLine'); await pop.getByText('press RUN SETUP once').waitFor(); await L.settled(p); await L.fits(pop);
+  await comp(p, 'NotDone', 'Buttons/Setup', 'notDone').click(); await comp(p, 'Setup', INSTALL + 'Setup').waitFor();
+  await L.call('setup.fix', 'tags'); await tagIs('Operator/LineStopped', false);
 });
 test('CLEAR ALL FAULTS', async b => {
   const p = await open(b, '/setup');

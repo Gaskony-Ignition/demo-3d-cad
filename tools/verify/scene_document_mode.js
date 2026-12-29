@@ -9,7 +9,7 @@
 // the same things move in each: the joints, the photo-eye colours, the carton
 // queue and the pallet stacks.
 const { chromium } = require('playwright');
-const { until } = require('./ready.js');
+const { until, watch } = require('./ready.js');
 
 // The project name differs between the two builds: the standard zip imports as
 // Machine_HMI_Demo, the Edge one lands in Edge's own single project. Override
@@ -17,8 +17,8 @@ const { until } = require('./ready.js');
 const PROJECT = process.env.MHD_PROJECT || 'Machine_HMI_Demo';
 
 // The gateway comes from argv[2] or $GW_URL and there is NO default. There used
-// to be one - http://localhost:8088 - and it is the module-testing gateway on
-// this workstation, so a run that forgot the argument swept a DIFFERENT gateway
+// to be one - http://localhost:8088 - and it is a different gateway
+// from the one under test, so a run that forgot the argument swept a DIFFERENT gateway
 // and reported a clean result about a project that was not this one.
 const GW = process.argv[2] || process.env.GW_URL;
 if (!GW) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -63,6 +63,7 @@ const sample = `async () => {
 
 async function run(mode) {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const errors = watch(b);
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(String(e).slice(0, 160)));
@@ -78,6 +79,7 @@ async function run(mode) {
   let c;
   await until('two joints to move', async () => { c = await look();
     return ['j1', 'lift', 'j2', 'j3'].filter(k => Math.abs(a[k] - c[k]) > 0.02).length >= 2; }).catch(() => {});
+  errors.check();
   await b.close();
   return { a, c, errs };
 }
