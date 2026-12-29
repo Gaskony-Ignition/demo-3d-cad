@@ -38,3 +38,7 @@ came. (An earlier start 7 is not counted: its gateway was removed while it was s
 looks at the answer, tries again for five seconds, and reports the row as failed if it stays refused.
 `tools/test/suite-setup.js` checks the first on every fresh gateway and `suite-routes.js` "setup keeps at a write" the second;
 both are shown to fail without the change in `breaks.md`, "setup" and "refused".
+
+The upgrade suite met the same fault once, in its starting point: the published 1.19.3 did not go green after its own RUN SETUP. On
+fresh 1.19.3 gateways the twelfth ended so: `journal: Line/JournalName reads '', not 'MachineDemo'`. The suite now starts from
+that state every time, and RUN SETUP of the new version has to mend it.
