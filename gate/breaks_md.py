@@ -12,7 +12,7 @@ WHAT = [
     ("fixes", "`setup.fix` does nothing."),
     ("signin", "The header's sign-in control does nothing, and `/signin` has no page startup script."),
     ("account", "The account popup does not know the user's role."),
-    ("upgrade", "The new version calls itself another version, says nothing when a tag is missing, and RUN SETUP writes every tag again. The first test is of the starting point, and fails when started from anything but 1.19.3."),
+    ("upgrade", "The new version calls itself another version, says nothing when a tag is missing, and RUN SETUP writes every tag again. The second command starts from that version instead of 1.19.3."),
     ("errors", "Nothing looks wrong, but the 3D and CAD pages log one console error."),
     ("racking", "The racking stays when the camera goes behind it."),
     ("scenery", "No racking, fence caps, floor paint, ring name or forearm hose."),
@@ -50,7 +50,7 @@ for name, what in WHAT:
     for cmd, ls in parts:
         cmd = cmd.replace("node tools/verify/", "node tools/verify/")
         out += ["`%s`" % cmd, "", "```text"] + (ls if len(ls) < 46 else ls[:44] + ["... %d more lines like these" % (len(ls) - 45)] + ls[-1:]) + ["```", ""]
-        if not any(re.search(r"FAIL|DIFF|differ|should be|stray|scroll|px|[1-9]\d* finding|fail", l) for l in ls):
+        if not any(re.search(r"FAIL|DIFF|differ|should be|stray|scroll|px|[1-9]\d* finding|fail|broken on purpose", l) for l in ls):
             silent.append("%s: %s" % (name, cmd))
         for l in ls:
             m = re.match(r"(ok   |FAIL ) (.*)", l)

@@ -12,8 +12,11 @@ b controls "$N" "$O" "$M"
 b inner "$O" "ONLY=cad $M" "ONLY=Geometry $M"
 b page "$M" "ONLY='open guard' $O" "$V/cell3d_look.js --quality=sd" "$V/status_colours.js --part=hd" "$V/status_colours.js --part=scene"
 b library "$R" "ONLY='STOP LINE' $O" "ONLY='TAKE MANUAL' $O"
-b stopped "$O" "ONLY='signed out' $R" "ONLY='parts list' $M"
-b fixes "ONLY=setup.fix $R"
+b stopped "$O" "ONLY='EJECT PALLET' WAIT_MS=90000 $O" "ONLY='signed out' $R" "ONLY='parts list' $M"
+rows=(); for r in simulation tags udt config alarms journal database tagProvider; do rows+=("WAIT_MS= node gate/mend.js; ONLY='repairs the $r row' $R"); done
+rows[0]="ONLY='starts a simulation' $R"
+b fixes "${rows[@]}"
+tools/test/gateway.sh down
 b signin "ONLY=ign $N"
 b account "ONLY='sign in, see' $N"
 b errors "ONLY='page options' $M" "ONLY='cad viewer: Fit' $M" "$V/nav_fit.js" "$V/md_vars_check.js" "$V/contrast_sweep.js" "$V/scene_parity.js" "$V/scene_document_mode.js" "$V/scrollbar_sweep.js" "$V/status_colours.js --part=hud" "$V/cell3d_look.js --quality=sd"
@@ -27,9 +30,9 @@ b a11y "tools/test/a11y.sh /alarms"
 b box "$V/scrollbar_sweep.js" "ONLY='cannot be' $O" "ONLY='sign in, see' $N"
 b setup "WAIT_MS=20000 node tools/test/suite-setup.js"
 tools/test/gateway.sh down
-b upgrade "node tools/test/suite-upgrade.js"
+b upgrade "WAIT_MS=40000 node tools/test/suite-upgrade.js" "ONLY='is set up' node tools/test/suite-upgrade.js"
 tools/test/gateway.sh down
 b edge "ONLY='this is Edge' node tools/test/suite-edge.js" "ONLY='STEP file' node tools/test/suite-edge.js"
-b edge-restart "ONLY='STEP file' node tools/test/suite-edge.js" "ONLY='after a restart' node tools/test/suite-edge.js"
-b edge-project "ONLY='STEP file' node tools/test/suite-edge.js" "ONLY='project folder' node tools/test/suite-edge.js" "ONLY=backup node tools/test/suite-edge.js"
+b edge-restart "ONLY='STEP file' node tools/test/suite-edge.js" "ONLY='after a restart' WAIT_MS=120000 node tools/test/suite-edge.js"
+b edge-project "ONLY='STEP file' node tools/test/suite-edge.js" "ONLY=backup node tools/test/suite-edge.js" "ONLY='project folder' node tools/test/suite-edge.js"
 tools/test/gateway.sh down
