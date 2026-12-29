@@ -1,6 +1,6 @@
 # Breaks
 
-Commit `2dff14f`, and the batches whose tests changed later (page, scenery, Edge) on `e70d733`. Each test was run against that commit broken on purpose, and has to fail.
+Commit `2dff14f`, and the batches whose tests changed later (page, scenery, upgrade, Edge) on `9de4a23`. Each test was run against that commit broken on purpose, and has to fail.
 `gate/break.py` holds the breaks, `gate/break.sh` runs one and `gate/break-all.sh` runs them all; `$WAIT_MS` cuts
 the waits short, so a failure takes seconds. Output is as printed, cut to 210 characters.
 
@@ -485,7 +485,7 @@ The new version calls itself another version, says nothing when a tag is missing
 `WAIT_MS=40000 node tools/test/suite-upgrade.js`
 
 ```text
-ok    1.19.3 is set up, and the user makes it their own (6.7 s)
+ok    1.19.3 is set up, and the user makes it their own (7.2 s)
 FAIL  the new version goes over it: version 1.20.1: not within 40 s (last: "0.1.20.1")
 FAIL  before RUN SETUP every button that needs a new tag says that Setup must be run: locator.waitFor: Timeout 40000ms exceeded.
   - waiting for locator('#popup-notDone').getByText('press RUN SETUP once') to be visible
