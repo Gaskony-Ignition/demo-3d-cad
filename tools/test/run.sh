@@ -34,7 +34,7 @@ case $suite in
            node $v/status_colours.js --part=hd ;;
   look)    node $v/cell3d_look.js --quality=sd; node $v/cell3d_look.js --quality=hd ;;
   scroll)  node $v/scrollbar_sweep.js ;;
-  a11y)    GATEWAY=$GW_URL node "${A11Y_CHECK:?set A11Y_CHECK to the verify-view skill's a11y-check.js}" "$MHD_PROJECT" --theme dark-cool \
+  a11y)    GATEWAY=$GW_URL node "${A11Y_CHECK:?set A11Y_CHECK to the path of a11y-check.js}" "$MHD_PROJECT" --theme dark-cool \
              --page-config project/com.inductiveautomation.perspective/page-config/config.json ;;
   edge)    node tools/test/suite-edge.js; ONLY=cad node tools/test/suite-models.js; node tools/test/suite-operator.js ;;
   *) echo "run: no suite called $suite" >&2; exit 2 ;;
