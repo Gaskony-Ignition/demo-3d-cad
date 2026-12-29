@@ -1,6 +1,6 @@
 # Breaks
 
-Commit `6d8b04a`. Each test was run against that commit broken on purpose, and has to fail.
+Commit `2dff14f`. Each test was run against that commit broken on purpose, and has to fail.
 `gate/break.py` holds the breaks, `gate/break.sh` runs one and `gate/break-all.sh` runs them all; `$WAIT_MS` cuts
 the waits short, so a failure takes seconds. Output is as printed, cut to 210 characters.
 
@@ -20,7 +20,7 @@ FAIL  nav bar on /overview: every tab, by click and by key: the page /: not with
 FAIL  nav bar on /manual: every tab, by click and by key: the page /: not within 8 s (last: false)
 FAIL  nav bar on /alarms: every tab, by click and by key: the page /: not within 8 s (last: false)
 FAIL  nav bar on /setup: every tab, by click and by key: the page /: not within 8 s (last: false)
-ok    the old address /cell3d still opens the 3D cell (4.2 s)
+ok    the old address /cell3d still opens the 3D cell (4.5 s)
 FAIL  theme menu on Overview: theme Dark: not within 8 s (last: false)
 FAIL  theme menu on Manual: theme Light cool: not within 8 s (last: false)
 FAIL  theme menu on Alarms: theme Light cool: not within 8 s (last: false)
@@ -44,8 +44,8 @@ FAIL  Sign in in the header of /setup: locator.waitFor: Timeout 8000ms exceeded.
   - waiting for locator('input[name=username]') to be visible
 FAIL  sign in, see who is signed in on every page, and sign out: locator.waitFor: Timeout 8000ms exceeded.
   - waiting for locator('input[name=username]') to be visible
-ok    /signin asks a stranger to sign in, then opens the home page (1.8 s)
-ok    /signin asks nothing of somebody who is signed in to the gateway already (3.2 s)
+ok    /signin asks a stranger to sign in, then opens the home page (4.2 s)
+ok    /signin asks nothing of somebody who is signed in to the gateway already (3.5 s)
 nav: 3 of 24 passed
 ```
 
@@ -65,7 +65,7 @@ FAIL  MOTORS OFF inhibits motion, MOTORS ON gives it back: Body/Mid/Service/Body
 FAIL  RESET AXIS clears an axis fault, and motion comes back in Manual: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
 FAIL  EJECT PALLET 1 and 2, stopped and running: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
 ok    every fault shows and clears with the line stopped (12.1 s)
-ok    every fault shows and clears with the line in Manual (12.1 s)
+ok    every fault shows and clears with the line in Manual (12.2 s)
 ok    every fault shows and clears with the motors off (12.2 s)
 ok    every fault shows and clears with the simulation off (12.1 s)
 FAIL  a wrapper fault cleared in Manual gives jog, HOME, SERVICE and gripper back: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
@@ -87,19 +87,19 @@ operator: 4 of 27 passed
 `node tools/test/suite-models.js`
 
 ```text
-ok    3d cameras: all six buttons, and ?camera= opens on each (36.0 s)
-ok    3d mouse: drag turns, shift-drag pans, wheel zooms; each lets go of the preset (6.7 s)
-ok    3d touch: a pinch zooms (2.7 s)
-ok    3d page options: hud, watermark, theme, scene (1.1 s)
+ok    3d cameras: all six buttons, and ?camera= opens on each (39.8 s)
+ok    3d mouse: drag turns, shift-drag pans, wheel zooms; each lets go of the preset (7.5 s)
+ok    3d touch: a pinch zooms (3.1 s)
+ok    3d page options: hud, watermark, theme, scene (1.3 s)
 FAIL  3d HD button switches the page to HD and back: HD: not within 8 s (last: false)
 FAIL  3d Geometry drawer: opens, all fifteen fields write their tag, closes: the drawer open: not within 8 s (last: false)
 FAIL  3d Geometry presets: locator.click: Timeout 8000ms exceeded.
   - waiting for locator('[data-component-path="C.0:1:1:0:2:1"]')
   - attempting click action
-ok    3d a parts list changed on the gateway rebuilds an open page (2.8 s)
-ok    3d the page says what is wrong: fault, stale data, no gateway (4.4 s)
-ok    cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel (1.1 s)
-ok    cad viewer: a part picks and filters its alarms, a row frames its part (1.4 s)
+ok    3d a parts list changed on the gateway rebuilds an open page (3.1 s)
+ok    3d the page says what is wrong: fault, stale data, no gateway (4.9 s)
+ok    cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel (1.4 s)
+ok    cad viewer: a part picks and filters its alarms, a row frames its part (1.6 s)
 FAIL  cad upload: STL, zip of STLs and STEP, each shown with its parts and kept byte for byte: locator.waitFor: Timeout 8000ms exceeded.
   - waiting for locator('#popup-cadModels') to be visible
 FAIL  cad upload: what is refused, and why: locator.waitFor: Timeout 8000ms exceeded.
@@ -118,9 +118,9 @@ Only the controls reached through another one do nothing (Manual after TAKE MANU
 `node tools/test/suite-operator.js`
 
 ```text
-ok    STOP LINE and START LINE (4.7 s)
+ok    STOP LINE and START LINE (4.9 s)
 ok    START LINE takes the line back from Manual (3.6 s)
-ok    zone STOP and START, all eight (14.2 s)
+ok    zone STOP and START, all eight (14.9 s)
 FAIL  access: operator is read-only, maintenance is live, own role: Banner/V to say OPERATOR (simulated): not within 8 s (last: "it says \"MAINTENANCE (simulated) - jog, gripper and service routines are live\""
 FAIL  TAKE MANUAL stops the pattern and BACK TO AUTO resumes it: tag Line/Mode = Auto: not within 8 s (last: "Line/Mode is Manual")
 FAIL  jog: held it moves, let go it stops, both ways: tag Robot/JogDown = true: not within 8 s (last: "Robot/JogDown is false")
@@ -129,30 +129,30 @@ FAIL  an open guard cancels a move, and closing it does not restart one: tag Ope
 FAIL  gripper: cups and vacuum: tag Robot/GripperClosed = true: not within 8 s (last: "Robot/GripperClosed is false")
 FAIL  MOTORS OFF inhibits motion, MOTORS ON gives it back: tag Robot/MotorsOn = false: not within 8 s (last: "Robot/MotorsOn is true")
 FAIL  RESET AXIS clears an axis fault, and motion comes back in Manual: tag Faults/RobotAxisFault = false: not within 8 s (last: "Faults/RobotAxisFault is true")
-FAIL  EJECT PALLET 1 and 2, stopped and running: tag Pallet/Station1/CasesPlaced = 0: not within 8 s (last: "Pallet/Station1/CasesPlaced is 54")
+FAIL  EJECT PALLET 1 and 2, stopped and running: tag Pallet/Station1/CasesPlaced = 0: not within 8 s (last: "Pallet/Station1/CasesPlaced is 48")
 ok    every fault shows and clears with the line stopped (12.1 s)
 ok    every fault shows and clears with the line in Manual (12.2 s)
-ok    every fault shows and clears with the motors off (12.1 s)
+ok    every fault shows and clears with the motors off (12.2 s)
 ok    every fault shows and clears with the simulation off (12.1 s)
 FAIL  a wrapper fault cleared in Manual gives jog, HOME, SERVICE and gripper back: the lift to move: not within 8 s (last: false)
 FAIL  EJECT PALLET in the middle of a place: the cases go down to the empty pallet: Lower, next time round if this one is past: not within 8 s (last: false)
 FAIL  acknowledge and shelve on the status table, history in the journal: the event in the journal: not within 8 s (last: false)
-ok    CHECK, STATUS and RUN SETUP reply on the page (5.7 s)
+ok    CHECK, STATUS and RUN SETUP reply on the page (5.9 s)
 ok    RUN SETUP puts back what is missing (7.0 s)
-ok    RESET DEMO clears faults, stops and simulated alarms (6.3 s)
-ok    simulation speed, on and off (12.1 s)
+ok    RESET DEMO clears faults, stops and simulated alarms (6.5 s)
+ok    simulation speed, on and off (12.2 s)
 ok    each fault: INJECT raises its alarm, CLEAR clears it (11.6 s)
 ok    REBUILD TAGS warns first, then puts every tag back to the default (5.0 s)
-ok    a press that cannot be carried out says so, and why (3.5 s)
-ok    CLEAR ALL FAULTS (6.6 s)
+ok    a press that cannot be carried out says so, and why (3.8 s)
+ok    CLEAR ALL FAULTS (6.9 s)
 operator: 15 of 27 passed
 ```
 
 `ONLY=cad node tools/test/suite-models.js`
 
 ```text
-ok    cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel (1.7 s)
-ok    cad viewer: a part picks and filters its alarms, a row frames its part (1.5 s)
+ok    cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel (2.0 s)
+ok    cad viewer: a part picks and filters its alarms, a row frames its part (1.6 s)
 FAIL  cad upload: STL, zip of STLs and STEP, each shown with its parts and kept byte for byte: the popup to say my_part stored - STL, 1 part file(s): not within 8 s (last: "it says \"\"")
 FAIL  cad upload: what is refused, and why: the popup to say not a binary STL: not within 8 s (last: "it says \"\"")
 FAIL  cad delete: two presses, and the page falls back to the built-in model: the popup to say gone stored: not within 8 s (last: "it says \"\"")
@@ -188,9 +188,9 @@ FAIL  3d the page says what is wrong: fault, stale data, no gateway: locator.wai
 FAIL  cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel: the turntable to turn: not within 8 s (last: false)
 FAIL  cad viewer: a part picks and filters its alarms, a row frames its part: the forearm selected and its alarm alone: not within 8 s (last: false)
 FAIL  cad upload: STL, zip of STLs and STEP, each shown with its parts and kept byte for byte: the part names stored: not within 8 s (last: false)
-ok    cad upload: what is refused, and why (2.3 s)
-ok    cad delete: two presses, and the page falls back to the built-in model (3.0 s)
-ok    cad simulate: raise on four parts, a fifth is refused, acknowledge and clear each, then all (11.9 s)
+ok    cad upload: what is refused, and why (2.5 s)
+ok    cad delete: two presses, and the page falls back to the built-in model (3.2 s)
+ok    cad simulate: raise on four parts, a fifth is refused, acknowledge and clear each, then all (14.4 s)
 models: 4 of 15 passed
 ```
 
@@ -204,46 +204,46 @@ operator: 0 of 1 passed
 `node tools/verify/cell3d_look.js --quality=sd`
 
 ```text
-sd light-cool 1366x640 Overview: label lbl-grip is 9 px
-sd light-cool 1366x640 Overview: label lbl-st1 is 9 px
-sd light-cool 1366x640 Overview: label lbl-st2 is 9 px
-sd light-cool 1366x640 Overview: label lbl-conv is 9 px
 sd dark-cool 1366x640 Overview: label lbl-grip is 9 px
 sd dark-cool 1366x640 Overview: label lbl-st1 is 9 px
 sd dark-cool 1366x640 Overview: label lbl-st2 is 9 px
 sd dark-cool 1366x640 Overview: label lbl-conv is 9 px
-sd light-cool 1366x640 Robot: label lbl-grip is 9 px
-sd light-cool 1366x640 Robot: label lbl-st1 is 9 px
-sd light-cool 1366x640 Robot: label lbl-st2 is 9 px
-sd light-cool 1366x640 Robot: label lbl-conv is 9 px
-sd light-cool 1366x640: the wrist is drawn at 1.455 m, the simulator has it at 1.155
+sd light-cool 1366x640 Overview: label lbl-grip is 9 px
+sd light-cool 1366x640 Overview: label lbl-st1 is 9 px
+sd light-cool 1366x640 Overview: label lbl-st2 is 9 px
+sd light-cool 1366x640 Overview: label lbl-conv is 9 px
 sd dark-cool 1366x640 Robot: label lbl-grip is 9 px
 sd dark-cool 1366x640 Robot: label lbl-st1 is 9 px
 sd dark-cool 1366x640 Robot: label lbl-st2 is 9 px
 sd dark-cool 1366x640 Robot: label lbl-conv is 9 px
 sd dark-cool 1366x640: the wrist is drawn at 1.455 m, the simulator has it at 1.155
-sd light-cool 1366x640: from behind (x 6.4) the racking is in the way
+sd light-cool 1366x640 Robot: label lbl-grip is 9 px
+sd light-cool 1366x640 Robot: label lbl-st1 is 9 px
+sd light-cool 1366x640 Robot: label lbl-st2 is 9 px
+sd light-cool 1366x640 Robot: label lbl-conv is 9 px
+sd light-cool 1366x640: the wrist is drawn at 1.455 m, the simulator has it at 1.155
 sd dark-cool 1366x640: from behind (x 6.4) the racking is in the way
-sd dark-cool 1920x1080 Overview: label lbl-grip is 9 px
-sd dark-cool 1920x1080 Overview: label lbl-st1 is 9 px
-sd dark-cool 1920x1080 Overview: label lbl-st2 is 9 px
-sd dark-cool 1920x1080 Overview: label lbl-conv is 9 px
+sd light-cool 1366x640: from behind (x 6.4) the racking is in the way
 sd light-cool 1920x1080 Overview: label lbl-grip is 9 px
 sd light-cool 1920x1080 Overview: label lbl-st1 is 9 px
 sd light-cool 1920x1080 Overview: label lbl-st2 is 9 px
 sd light-cool 1920x1080 Overview: label lbl-conv is 9 px
-sd dark-cool 1920x1080 Robot: label lbl-grip is 9 px
-sd dark-cool 1920x1080 Robot: label lbl-st1 is 9 px
-sd dark-cool 1920x1080 Robot: label lbl-st2 is 9 px
-sd dark-cool 1920x1080 Robot: label lbl-conv is 9 px
-sd dark-cool 1920x1080: the wrist is drawn at 1.455 m, the simulator has it at 1.155
+sd dark-cool 1920x1080 Overview: label lbl-grip is 9 px
+sd dark-cool 1920x1080 Overview: label lbl-st1 is 9 px
+sd dark-cool 1920x1080 Overview: label lbl-st2 is 9 px
+sd dark-cool 1920x1080 Overview: label lbl-conv is 9 px
 sd light-cool 1920x1080 Robot: label lbl-grip is 9 px
 sd light-cool 1920x1080 Robot: label lbl-st1 is 9 px
 sd light-cool 1920x1080 Robot: label lbl-st2 is 9 px
 sd light-cool 1920x1080 Robot: label lbl-conv is 9 px
 sd light-cool 1920x1080: the wrist is drawn at 1.455 m, the simulator has it at 1.155
-sd dark-cool 1920x1080: from behind (x 6.4) the racking is in the way
+sd dark-cool 1920x1080 Robot: label lbl-grip is 9 px
+sd dark-cool 1920x1080 Robot: label lbl-st1 is 9 px
+sd dark-cool 1920x1080 Robot: label lbl-st2 is 9 px
+sd dark-cool 1920x1080 Robot: label lbl-conv is 9 px
+sd dark-cool 1920x1080: the wrist is drawn at 1.455 m, the simulator has it at 1.155
 sd light-cool 1920x1080: from behind (x 6.4) the racking is in the way
+sd dark-cool 1920x1080: from behind (x 6.4) the racking is in the way
 cell3d-look: 40 of 384 checks failed
 ```
 
@@ -251,7 +251,7 @@ cell3d-look: 40 of 384 checks failed
 
 ```text
 3D hd: the running ring should be drawn #46d07c; 0 pixels are
-3D hd: the stopped ring should be drawn #8b98a3; 0 pixels are
+3D hd: the stopped ring should be drawn #8b98a3; 1 pixels are
 3D hd: the fault ring should be drawn #f0565e; 0 pixels are
 status-colours: 3 difference(s)
 ```
@@ -260,7 +260,7 @@ status-colours: 3 difference(s)
 
 ```text
 3D sd: the running ring should be drawn #46d07c; 0 pixels are
-3D sd: the stopped ring should be drawn #8b98a3; 0 pixels are
+3D sd: the stopped ring should be drawn #8b98a3; 1 pixels are
 3D sd: the fault ring should be drawn #f0565e; 0 pixels are
 status-colours: 3 difference(s)
 ```
@@ -281,16 +281,17 @@ FAIL  api.setFault, reset: tag Faults/VacuumLow = true: not within 8 s (last: "F
 FAIL  api.setSpeed, setMode: clamped: 99, wanted 10
 FAIL  api.setJog, setGuards: the lift lower: not within 8 s (last: false)
 FAIL  api.setGeometry, geometryPresets, faults, status, state: euro-tall cases a layer: 12, wanted 8
-ok    setup.fix repairs the tagProvider row (9.5 s)
-ok    setup.fix repairs the tags row (5.9 s)
+ok    setup.fix repairs the tagProvider row (9.6 s)
+ok    setup.fix repairs the tags row (6.0 s)
 ok    setup.fix repairs the udt row (5.9 s)
 ok    setup.fix repairs the config row (5.9 s)
 ok    setup.fix repairs the alarms row (5.9 s)
 ok    setup.fix repairs the database row (7.4 s)
 ok    setup.fix repairs the journal row (5.9 s)
 ok    setup.fix starts a simulation that was switched off, and setup.run leaves it off (1.7 s)
-ok    signed out, no route names an alarm of another tag provider (1.7 s)
-routes: 9 of 18 passed
+ok    setup keeps at a write the gateway refuses, and says so if it stays refused (10.2 s)
+ok    signed out, no route names an alarm of another tag provider (1.6 s)
+routes: 10 of 19 passed
 ```
 
 `ONLY='STOP LINE' node tools/test/suite-operator.js`
@@ -316,39 +317,39 @@ A stopped line ignores faults; EJECT leaves the arm aiming at the old layer; a r
 ```text
 ok    STOP LINE and START LINE (4.7 s)
 ok    START LINE takes the line back from Manual (3.6 s)
-ok    zone STOP and START, all eight (14.3 s)
-ok    access: operator is read-only, maintenance is live, own role (2.4 s)
+ok    zone STOP and START, all eight (13.8 s)
+ok    access: operator is read-only, maintenance is live, own role (2.3 s)
 ok    TAKE MANUAL stops the pattern and BACK TO AUTO resumes it (13.4 s)
-ok    jog: held it moves, let go it stops, both ways (11.4 s)
-ok    MOVE TO SERVICE POS, MOVE TO HOME and STOP MOTION (12.9 s)
-ok    an open guard cancels a move, and closing it does not restart one (8.5 s)
-ok    gripper: cups and vacuum (8.1 s)
-ok    MOTORS OFF inhibits motion, MOTORS ON gives it back (6.5 s)
-ok    RESET AXIS clears an axis fault, and motion comes back in Manual (6.6 s)
+ok    jog: held it moves, let go it stops, both ways (11.3 s)
+ok    MOVE TO SERVICE POS, MOVE TO HOME and STOP MOTION (21.1 s)
+ok    an open guard cancels a move, and closing it does not restart one (8.6 s)
+ok    gripper: cups and vacuum (8.0 s)
+ok    MOTORS OFF inhibits motion, MOTORS ON gives it back (6.6 s)
+ok    RESET AXIS clears an axis fault, and motion comes back in Manual (6.1 s)
 FAIL  EJECT PALLET 1 and 2, stopped and running: a first pick placed: not within 8 s (last: false)
 FAIL  every fault shows and clears with the line stopped: WrapperFilmFeed, raised before: shown: not within 8 s (last: "Zones/Z5/State is Idle")
 FAIL  every fault shows and clears with the line in Manual: WrapperFilmFeed, raised before: shown: not within 8 s (last: "Zones/Z5/State is Idle")
 FAIL  every fault shows and clears with the motors off: WrapperFilmFeed, raised before: shown: not within 8 s (last: "Zones/Z5/State is Idle")
 FAIL  every fault shows and clears with the simulation off: WrapperFilmFeed, raised before: shown: not within 8 s (last: "Zones/Z5/State is Idle")
-FAIL  a wrapper fault cleared in Manual gives jog, HOME, SERVICE and gripper back: Footer/S to say MOTION PERMITTED: not within 8 s (last: "it says \"MOTION INHIBITED\"")
+ok    a wrapper fault cleared in Manual gives jog, HOME, SERVICE and gripper back (2.6 s)
 FAIL  EJECT PALLET in the middle of a place: the cases go down to the empty pallet: a set on its way to layer 3: not within 8 s (last: false)
 ok    acknowledge and shelve on the status table, history in the journal (5.4 s)
-ok    CHECK, STATUS and RUN SETUP reply on the page (5.7 s)
-ok    RUN SETUP puts back what is missing (7.0 s)
-ok    RESET DEMO clears faults, stops and simulated alarms (6.6 s)
-ok    simulation speed, on and off (12.1 s)
+ok    CHECK, STATUS and RUN SETUP reply on the page (5.8 s)
+ok    RUN SETUP puts back what is missing (7.2 s)
+ok    RESET DEMO clears faults, stops and simulated alarms (6.4 s)
+ok    simulation speed, on and off (12.2 s)
 ok    each fault: INJECT raises its alarm, CLEAR clears it (11.6 s)
 FAIL  REBUILD TAGS warns first, then puts every tag back to the default: Reply to say every value is back to its default: not within 8 s (last: "it says \"\"")
 FAIL  a press that cannot be carried out says so, and why: locator.waitFor: Timeout 8000ms exceeded.
   - waiting for locator('#popup-notDone') to be visible
 ok    CLEAR ALL FAULTS (6.8 s)
-operator: 18 of 27 passed
+operator: 19 of 27 passed
 ```
 
 `ONLY='EJECT PALLET' WAIT_MS=90000 node tools/test/suite-operator.js`
 
 ```text
-ok    EJECT PALLET 1 and 2, stopped and running (16.5 s)
+ok    EJECT PALLET 1 and 2, stopped and running (16.4 s)
 FAIL  EJECT PALLET in the middle of a place: the cases go down to the empty pallet: the arm is still aiming at layer 3
 operator: 1 of 2 passed
 ```
@@ -365,6 +366,17 @@ routes: 0 of 1 passed
 ```text
 FAIL  3d a parts list changed on the gateway rebuilds an open page: the column moved in the open page: not within 8 s (last: false)
 models: 0 of 1 passed
+```
+
+## refused
+
+Setup does not look at the answer to its write of the journal's name, as in 1.19.3 and 1.20.0.
+
+`ONLY='keeps at a write' node tools/test/suite-routes.js`
+
+```text
+FAIL  setup keeps at a write the gateway refuses, and says so if it stays refused: RUN SETUP said nothing about it: []
+routes: 0 of 1 passed
 ```
 
 ## fixes
@@ -473,7 +485,7 @@ The new version calls itself another version, says nothing when a tag is missing
 `WAIT_MS=40000 node tools/test/suite-upgrade.js`
 
 ```text
-ok    1.19.3 is set up, and the user makes it their own (6.6 s)
+ok    1.19.3 is set up, and the user makes it their own (6.7 s)
 FAIL  the new version goes over it: version 1.20.1: not within 40 s (last: "0.1.20.1")
 FAIL  before RUN SETUP every button that needs a new tag says that Setup must be run: locator.waitFor: Timeout 40000ms exceeded.
   - waiting for locator('#popup-notDone').getByText('press RUN SETUP once') to be visible
@@ -577,10 +589,10 @@ Error: 6 error(s) in the browser: console: broken on purpose (http://localhost:8
 `node tools/verify/cell3d_look.js --quality=sd`
 
 ```text
-sd dark-cool 1366x640: broken on purpose
 sd light-cool 1366x640: broken on purpose
-sd dark-cool 1920x1080: broken on purpose
+sd dark-cool 1366x640: broken on purpose
 sd light-cool 1920x1080: broken on purpose
+sd dark-cool 1920x1080: broken on purpose
 cell3d-look: 4 of 384 checks failed
 ```
 
@@ -593,8 +605,8 @@ The racking stays when the camera goes behind it.
 ```text
 sd dark-cool 1366x640: from behind (x -7.0) the racking is in the way
 sd light-cool 1366x640: from behind (x -7.0) the racking is in the way
-sd light-cool 1920x1080: from behind (x -7.0) the racking is in the way
 sd dark-cool 1920x1080: from behind (x -7.0) the racking is in the way
+sd light-cool 1920x1080: from behind (x -7.0) the racking is in the way
 cell3d-look: 4 of 384 checks failed
 ```
 
@@ -704,8 +716,8 @@ ramp=dark  theme=session default  texts=414  below 3.0 = 45
 `node tools/verify/scene_document_mode.js`
 
 ```text
-  FAIL joints moving: lift   (j1 0->0, lift 1.238587->1.237154, j2 0->0, j3 0->0)
-  FAIL joints moving: lift   (j1 0->0, lift 1.539322->1.54, j2 0->0, j3 0->0)
+  FAIL joints moving: lift   (j1 0->0, lift 1.238056->1.24, j2 0->0, j3 0->0)
+  FAIL joints moving: lift   (j1 0->0, lift 1.538552->1.54, j2 0->0, j3 0->0)
 2 checks failed
 ```
 
@@ -758,16 +770,11 @@ overview dark: Body/Diagram/MimicPanel/Body/Mimic/SL0 is drawn #46d08c, should b
 overview dark: Body/Diagram/MimicPanel/Body/Mimic/SL1 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark: Body/Diagram/MimicPanel/Body/Mimic/SL2 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark: Body/Diagram/MimicPanel/Body/Mimic/SL3 is drawn #46d08c, should be #46d07c (--md-run)
-overview dark: Body/Diagram/SensorPanel/Body/Sensors/ConveyorC1/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark: Body/Diagram/SensorPanel/Body/Sensors/ConveyorC2/L is drawn #46d08c, should be #46d07c (--md-run)
+overview dark: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength1 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength2 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark: Body/Diagram/SensorPanel/Body/Sensors/EyeLampInPos1 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark: Body/Diagram/SensorPanel/Body/Sensors/EyeLampInPos2 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark: Body/Diagram/SensorPanel/Body/Sensors/Bar/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark: Body/Rail/Zones/CardZ1/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark: Body/Rail/Zones/CardZ5/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark: Body/Rail/Zones/CardZ6/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark: Body/Rail/Zones/CardZ8/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/MimicPanel/Body/Mimic/CellZ3/Hz is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/MimicPanel/Body/Mimic/CellZ4/Hz is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/MimicPanel/Body/Mimic/Z5/F1 is drawn #46d08c, should be #46d07c (--md-run)
@@ -776,16 +783,11 @@ overview dark-cool: Body/Diagram/MimicPanel/Body/Mimic/SL0 is drawn #46d08c, sho
 overview dark-cool: Body/Diagram/MimicPanel/Body/Mimic/SL1 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/MimicPanel/Body/Mimic/SL2 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/MimicPanel/Body/Mimic/SL3 is drawn #46d08c, should be #46d07c (--md-run)
-overview dark-cool: Body/Diagram/SensorPanel/Body/Sensors/ConveyorC1/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark-cool: Body/Diagram/SensorPanel/Body/Sensors/ConveyorC2/L is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-cool: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength1 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength2 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/SensorPanel/Body/Sensors/EyeLampInPos1 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/SensorPanel/Body/Sensors/EyeLampInPos2 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-cool: Body/Diagram/SensorPanel/Body/Sensors/Bar/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark-cool: Body/Rail/Zones/CardZ1/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark-cool: Body/Rail/Zones/CardZ5/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark-cool: Body/Rail/Zones/CardZ6/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
-overview dark-cool: Body/Rail/Zones/CardZ8/Hdr/L is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-warm: Body/Diagram/MimicPanel/Body/Mimic/CellZ3/Hz is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-warm: Body/Diagram/MimicPanel/Body/Mimic/CellZ4/Hz is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-warm: Body/Diagram/MimicPanel/Body/Mimic/Z5/F1 is drawn #46d08c, should be #46d07c (--md-run)
@@ -794,8 +796,18 @@ overview dark-warm: Body/Diagram/MimicPanel/Body/Mimic/SL0 is drawn #46d08c, sho
 overview dark-warm: Body/Diagram/MimicPanel/Body/Mimic/SL1 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-warm: Body/Diagram/MimicPanel/Body/Mimic/SL2 is drawn #46d08c, should be #46d07c (--md-run)
 overview dark-warm: Body/Diagram/MimicPanel/Body/Mimic/SL3 is drawn #46d08c, should be #46d07c (--md-run)
-... 17 more lines like these
-status-colours: 64 difference(s)
+overview dark-warm: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength1 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-warm: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength2 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-warm: Body/Diagram/SensorPanel/Body/Sensors/EyeLampInPos1 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-warm: Body/Diagram/SensorPanel/Body/Sensors/EyeLampInPos2 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-warm: Body/Diagram/SensorPanel/Body/Sensors/Bar/L is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-cool with faults: Body/Diagram/MimicPanel/Body/Mimic/SL0 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-cool with faults: Body/Diagram/MimicPanel/Body/Mimic/SL2 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-cool with faults: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength1 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-cool with faults: Body/Diagram/SensorPanel/Body/Sensors/EyeLampLength2 is drawn #46d08c, should be #46d07c (--md-run)
+overview dark-cool with faults: Body/Diagram/SensorPanel/Body/Sensors/EyeLampInPos1 is drawn #46d08c, should be #46d07c (--md-run)
+... 2 more lines like these
+status-colours: 49 difference(s)
 ```
 
 ## hud
@@ -895,7 +907,7 @@ The Edge build: uploads go into a folder named for the time the gateway started.
 `ONLY='STEP file' node tools/test/suite-edge.js`
 
 ```text
-ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (5.1 s)
+ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (5.3 s)
 edge: 1 of 1 passed
 ```
 
@@ -913,7 +925,7 @@ The Edge build: uploads go into the project's own folder.
 `ONLY='STEP file' node tools/test/suite-edge.js`
 
 ```text
-ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (5.3 s)
+ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (5.0 s)
 edge: 1 of 1 passed
 ```
 
