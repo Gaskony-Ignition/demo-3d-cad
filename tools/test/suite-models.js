@@ -65,7 +65,8 @@ test('3d touch: a pinch zooms', async b => {
   const r = v => Math.hypot(...v); if (!(r(await view3d(p)) < r(was))) throw new Error('spreading two fingers zoomed out');
 });
 test('3d page options: hud, watermark, theme, scene', async b => {
-  const p = await cell(b, 'hud=0&watermark=0&theme=light-warm&scene=code');
+  // Wide, because at 900 px and under the watermark gives way by itself.
+  const p = await cell(b, 'hud=0&watermark=0&theme=light-warm&scene=code', [1200, 600]);
   if (await p.locator('#state').isVisible() || await p.locator('#cams').isVisible()) throw new Error('hud=0 left the cards on');
   if (await p.locator('#wm').isVisible()) throw new Error('watermark=0 left the label on');
   const bg = await p.evaluate(() => document.documentElement.style.getPropertyValue('--bg')); if (bg !== '#f6f1e9') throw new Error('theme=light-warm drew ' + bg);
@@ -181,6 +182,7 @@ test('cad upload: STL, zip of STLs and STEP, each shown with its parts and kept 
   await send(p, 'my part.stl', one); await status(p, 'my_part stored - STL, 1 part file(s)');
   let f = await shows(p, 'my_part'); if ((await f.evaluate(() => window.__cad.parts())).join() !== 'my_part') throw new Error('wrong parts for the STL');
   const back = Buffer.from(await (await fetch(web('cad?model=my_part&f=my_part'))).arrayBuffer()); if (!back.equals(one)) throw new Error('the STL came back changed');
+  const names = await (await fetch(web('cad?f=parts&model=my_part'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '["x"]' })).json(); if (names.ok) throw new Error('part names were taken for an STL model');
   await send(p, 'set.zip', zip([['a/left.stl', stl(4)], ['../../right.stl', stl(6)], ['readme.txt', Buffer.from('x')]]), 'pair'); await status(p, 'pair stored - STL, 2 part file(s)');
   f = await shows(p, 'pair'); if ((await f.evaluate(() => window.__cad.parts())).sort().join() !== 'left,right') throw new Error('wrong parts for the zip');
   await send(p, 'bracket.step', STEP); await status(p, 'bracket stored - STEP'); f = await shows(p, 'bracket');

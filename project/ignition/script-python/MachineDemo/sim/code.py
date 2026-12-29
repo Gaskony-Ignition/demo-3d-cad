@@ -615,6 +615,10 @@ def _tick():
 		# The auto cycle stops where it is; manual moves of the lift still run.
 		_jog(s, dt, dtr, ctl, blocked or s["motorsOff"], False, None)
 		_writeStopped(s, f, blocked, robotFault, held)
+		if ctl.get("enabled"):
+			# A stopped line is still live: without a moving value the 3D page calls the data stale.
+			air = _air(s)
+			P.write({"Safety/AirPressure_kPa": round(air, 0), "Safety/AirPressureOK": air >= AIR_MIN_KPA})
 		return
 
 	state = _motion(s, dt, f, blocked, robotFault, held)
@@ -947,6 +951,14 @@ def _writeStopped(s, f, blocked, robotFault, held):
 	P.writePaths(paths, vals)
 
 
+AIR_MIN_KPA = 550.0
+
+
+def _air(s):
+	"""The cell's air pressure, kPa: a slow swing with some noise on it."""
+	return 620.0 + 6.0 * math.sin(s["zclock"] / 11.0) + random.uniform(-3.0, 3.0)
+
+
 def _faultText(f):
 	"""The robot controller's message for the fault that stands, or ""."""
 	for name in ("RobotAxisFault", "VacuumLow"):
@@ -982,8 +994,8 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 	# Eight machine-seconds of smoothing: no flicker between phases, a jam still shows within a cycle.
 	s["cpm"] += (inst - s["cpm"]) * min(1.0, dt / 8.0)
 
-	air = 620.0 + 6.0 * math.sin(s["zclock"] / 11.0) + random.uniform(-3.0, 3.0)
-	airOK = air >= 550.0
+	air = _air(s)
+	airOK = air >= AIR_MIN_KPA
 
 	d1 = _discharging(s, 1)
 	d2 = _discharging(s, 2)

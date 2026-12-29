@@ -65,6 +65,9 @@ test('access: operator is read-only, maintenance is live, own role', async b => 
 });
 test('TAKE MANUAL stops the pattern and BACK TO AUTO resumes it', async b => {
   const p = await manual(b); await tagHolds('Robot/State', 'Idle');
+  // Stopped is not stale: past the five seconds after which old data is called that, the data is still live.
+  const n = await call('sim.ticks'); await until('seven seconds of ticks', async () => await call('sim.ticks') >= n + 14);
+  if (!(await L.state()).quality.ok) throw new Error('a line in Manual is reported as stale data');
   await press(p, 'Manual', SERVICE + 'R2/ToAuto'); await tagHolds('Line/Mode', 'Auto'); await tagIs('Line/Running', true);
 });
 test('jog: held it moves, let go it stops, both ways', async b => {
@@ -188,6 +191,7 @@ test('simulation speed, on and off', async b => {
   const p = await open(b, '/setup');
   for (const [s, v] of [['S5', 5], ['S20', 20], ['S60', 60], ['S1', 1]]) { await press(p, 'Setup', 'Body/Side/Speed/Body/Speeds/' + s); await tagHolds('Line/SimSpeed', v); }
   await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOff'); await tagHolds('Line/SimEnabled', false); await tagIs('Line/Running', false);
+  await until('the stopped simulation reported as stale data', async () => (await L.state()).quality.stale);
   await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOn'); await tagHolds('Line/SimEnabled', true); await tagIs('Line/Running', true);
 });
 const FAULTS = { WrapperFilmFeed: 'Film Feed', ConveyorJam: 'Carton Jam', VacuumLow: 'Vacuum Low', GuardOpen: 'Guard', RobotAxisFault: 'Axis' };

@@ -74,7 +74,10 @@ test('api.setJog, setGuards', async () => {
   await call('api.setGuards', true); await tagHolds('Safety/GuardsClosed', true); await fails('sideways', () => call('api.setJog', 'left', true), 'up or down');
 });
 test('api.setGeometry, geometryPresets, faults, status, state', async () => {
-  for (const p of await call('api.geometryPresets')) { await call('api.setGeometry', p.name); await until(p.name + ' within reach', async () => { const g = (await L.state()).geometry; return g.reach.ok && g.casesPerPallet === (await tag('Config/CasesPerLayer')) * (await tag('Config/Layers')); }); }
+  for (const p of await call('api.geometryPresets')) {
+    const want = (await call('api.setGeometry', p.name)).values; same(p.name + ' cases a layer', await tag('Config/CasesPerLayer'), want.casesPerLayer); same(p.name + ' case height', await tag('Config/CaseH_mm'), want.caseH_mm);
+    await until(p.name + ' within reach', async () => { const g = (await L.state()).geometry; return g.reach.ok && g.casesPerPallet === want.casesPerLayer * want.layers; });
+  }
   await fails('an unknown preset', () => call('api.setGeometry', 'x'), 'no such geometry preset');
   same('faults', (await call('api.faults')).length, 5); same('status', (await call('api.status')).provider.length > 0, true); same('state', (await call('api.state')).ok, true);
 });
