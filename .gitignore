@@ -4,3 +4,7 @@ __pycache__/
 .DS_Store
 COORDINATION.md
 tools/env.local.sh
+
+# The throwaway test gateway and what the suites leave behind
+/tools/test/.gateway/
+/tools/test/out/

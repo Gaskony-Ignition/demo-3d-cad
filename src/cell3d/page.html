@@ -469,7 +469,7 @@
     steel: 0x8d99a3, steelDark: 0x59636d, floor: 0x272e35,
     grid: 0x39434c, fence: 0x6d7982, glass: 0x6cc4e8,
     caseA: 0xc08a4a, caseB: 0xa9773d, pallet: 0x8a6a3a,
-    run: 0x46d07c, fault: 0xf0565e, warn: 0xeebf5e, info: 0x6cc4e8
+    run: 0x46d07c, fault: 0xf0565e, warn: 0xeebf5e, info: 0x6cc4e8, idle: 0x8b98a3
   };
 
   // ----------------------------------------------------------------------
@@ -766,6 +766,9 @@
   FAULT_GLOW.setRGB(Math.max(0, FAULT_GLOW.r), Math.max(0, FAULT_GLOW.g), Math.max(0, FAULT_GLOW.b), THREE.LinearSRGBColorSpace);
   var BEAM_RUN = HD ? beforeTone(COL.run) : new THREE.Color(COL.run);
   var BEAM_FAULT = HD ? beforeTone(COL.fault) : new THREE.Color(COL.fault);
+  // The ring round the robot's base says what the badge in the state card says.
+  var RING = { run: BEAM_RUN, flt: BEAM_FAULT, idle: HD ? beforeTone(COL.idle) : new THREE.Color(COL.idle) };
+  var statusRing = null;
 
   // A fixed-seed generator: the same floor and the same cartons every load.
   function rng(seed) {
@@ -828,6 +831,21 @@
     var g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: HD ? 20 : 10 });
     g.translate(0, 0, -(d - 2 * b) / 2);
     return g;
+  }
+
+  function gHose(pts, r) {
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); })),
+      pts.length * (HD ? 9 : 6), r, HD ? 12 : 8);
+  }
+  // One shape drawn many times in one call: [[x, y, z, height scale, colour], ...]
+  function many(geometry, material, list) {
+    var o = new THREE.InstancedMesh(geometry, material, list.length), q = new THREE.Object3D(), c = new THREE.Color();
+    list.forEach(function (p, i) {
+      q.position.set(p[0], p[1], p[2]); q.scale.set(1, p[3] || 1, 1); q.updateMatrix(); o.setMatrixAt(i, q.matrix);
+      if (p[4] !== undefined) o.setColorAt(i, c.setHex(p[4]));
+    });
+    o.name = "look"; o.receiveShadow = HD; o.frustumCulled = false;
+    return o;
   }
 
   var TEX = {}, LK = {};
@@ -937,6 +955,12 @@
         "#include <map_fragment>\n diffuseColor.a *= mix(0.12, 1.0, smoothstep(1.2, 5.0, length(vViewPosition)));");
     };
     LK.blob   = new THREE.MeshBasicMaterial({ color: 0x000000, map: TEX.blob, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    LK.yellow = std(0xf2b705, 0.0, 0.6);
+    // Floor paint. Lit by the room in HD, and by a little light of its own in the
+    // standard view, so that it stays yellow where a shadow crosses it.
+    var paint = { color: 0xf2b705, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 };
+    LK.mark   = HD ? new THREE.MeshStandardMaterial(paint) : new THREE.MeshLambertMaterial(paint);
+    LK.mark.emissive.setHex(0x3a2c00);
     LK.line   = new THREE.MeshLambertMaterial({ color: 0xc4cbd0, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   }
 
@@ -994,6 +1018,16 @@
       for (i = 0; i < 12; i++) bolts.push([gCyl(0.018, 0.018, 0.025, 6), Math.cos(i * V / 3) * R * 0.93, y0 + 0.05, Math.sin(i * V / 3) * R * 0.93]);
       put(by.pedestal, merge(bolts), LK.steel, false);
       blob(by.Robot, R * 3.4, R * 3.4);
+      // The ring sits in the groove under the pedestal's lip, with a faint pool
+      // of its own light on the floor. Colour comes from applyState().
+      var ringMat = new THREE.MeshBasicMaterial({ color: RING.idle, toneMapped: HD });
+      var poolMat = new THREE.MeshBasicMaterial({ color: RING.idle, map: TEX.blob, transparent: true, opacity: 0.16, depthWrite: false,
+        blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      var ring = put(by.pedestal, new THREE.TorusGeometry(R * 0.86, 0.02, 10, HD ? 96 : 56), ringMat, false);
+      ring.name = "statusRing"; ring.rotation.x = V; ring.position.y = y0 + H * 0.6; ring.receiveShadow = false; ring.userData.noAO = true;
+      var pool = put(by.pedestal, new THREE.PlaneGeometry(R * 4.4, R * 4.4), poolMat, false);
+      pool.rotation.x = -V; pool.position.y = y0 + 0.008; pool.receiveShadow = false; pool.renderOrder = 2; pool.userData.noAO = true;
+      statusRing = [ringMat, poolMat];
     }
     if (by.column && dims(by.column).height) {
       p = dims(by.column);
@@ -1027,11 +1061,10 @@
         [gLink(U, 0.17, 0.125, 0.06), -U / 2, 0, -plateZ], [gLink(U, 0.17, 0.125, 0.06), -U / 2, 0, plateZ],
         [gCyl(0.045, 0.045, plateZ * 2, 16), U * -0.06, 0, 0, V], [gCyl(0.045, 0.045, plateZ * 2, 16), U * 0.2, 0, 0, V]
       ]), LK.paint);
-      // The hose run and its clips, along the outside of the near plate.
-      put(by.upperArm, merge([
-        [gCyl(0.018, 0.018, U * 0.86, 10), 0, 0.045, plateZ + 0.055, 0, 0, V], [gCyl(0.013, 0.013, U * 0.86, 10), 0, 0.0, plateZ + 0.05, 0, 0, V],
-        [gBox(0.03, 0.11, 0.05), -U * 0.28, 0.02, plateZ + 0.05], [gBox(0.03, 0.11, 0.05), 0, 0.02, plateZ + 0.05], [gBox(0.03, 0.11, 0.05), U * 0.28, 0.02, plateZ + 0.05]
-      ]), LK.black);
+      // The dress pack: one hose from the shoulder over the outside of the near
+      // plate to the elbow, picked up by the forearm's below, and its clips.
+      put(by.upperArm, merge([[gHose([[-U / 2, 0.02, 0.33], [-U * 0.4, 0.17, 0.36], [0, 0.2, 0.35], [U * 0.38, 0.19, 0.36], [U / 2, 0.02, 0.33]], 0.024)]]
+        .concat([-0.24, 0, 0.24].map(function (k) { return [gBox(0.05, 0.06, 0.06), k * U, 0.17, 0.325]; }))), LK.black);
     }
     if (by.shoulderHub) reshape(by.shoulderHub, merge([
       [gCyl(0.115, 0.115, plateZ * 2 + 0.16, 28)], [gCyl(0.135, 0.135, plateZ * 2 + 0.10, 28)],
@@ -1044,7 +1077,8 @@
       reshape(by.foreArm, merge([[gLink(F, 0.13, 0.085, 0.2), -F / 2, 0, 0], [gCyl(0.14, 0.14, 0.4, 24), -F / 2, 0, 0, V]]), LK.paint);
       put(by.foreArm, merge([
         [gLink(F * 0.62, 0.06, 0.042, 0.215), -F * 0.31, 0, 0],
-        [gCyl(0.016, 0.016, F * 0.8, 10), 0.02, 0.135, 0, 0, 0, V + 0.035], [gBox(0.03, 0.05, 0.07), -F * 0.22, 0.125, 0], [gBox(0.03, 0.06, 0.07), F * 0.26, 0.105, 0]
+        [gHose([[-F / 2, 0, 0.33], [-F * 0.42, 0.2, 0.33], [-F * 0.24, 0.26, 0.24], [F * 0.1, 0.2, 0.15], [F * 0.38, 0.17, 0.13], [F / 2 + 0.04, 0.09, 0.13], [F / 2 + 0.05, -0.06, 0.11]], 0.024)],
+        [gBox(0.05, 0.07, 0.06), F * 0.12, 0.155, 0.12]
       ]), LK.black);
     }
     if (by.wristHub) reshape(by.wristHub, merge([
@@ -1118,7 +1152,8 @@
         if (/^stationRail/.test(o.name)) o.material = LK.frame;
       });
       blob(g, M.palletW * 1.35, M.palletD * 1.35);
-      frameLine(g, M.palletW + 0.62, M.palletD + 0.62, 0.05);
+      // Painted on the floor, so it stays when the pallet is taken away.
+      if (by.Guarding) frameLine(by.Guarding, M.palletW + 0.62, M.palletD + 0.62, 0.07, g.position.x, g.position.z, LK.mark);
     });
 
     // --- guarding ----------------------------------------------------------
@@ -1126,28 +1161,44 @@
     // becomes welded mesh, which is what a cell is fenced with and which hides
     // less of the machine than a tinted pane does.
     all("fenceRun").forEach(function (run) {
-      var solid = [], len = 0, n = 0;
+      var solid = [], caps = [], len = 0, n = 0;
       run.children.forEach(function (o) {
-        if (/^fencePost/.test(o.name)) { solid.push([gBox(0.05, 2.0, 0.05), o.position.x, 1.0, 0], [gBox(0.13, 0.012, 0.13), o.position.x, 0.006, 0]); n++; o.visible = false; }
+        if (/^fencePost/.test(o.name)) { solid.push([gBox(0.05, 2.0, 0.05), o.position.x, 1.0, 0], [gBox(0.13, 0.012, 0.13), o.position.x, 0.006, 0]); caps.push([gBox(0.062, 0.06, 0.062), o.position.x, 2.03, 0]); n++; o.visible = false; }
         if (/^fenceRail/.test(o.name)) { len = dims(o).width || len; o.visible = false; }
       });
       if (!len || n < 2) return;
       var bay = len / (n - 1);
       [0.16, 1.93].forEach(function (y) { solid.push([gBox(len, 0.025, 0.025), len / 2, y, 0]); });
       put(run, merge(solid), LK.post);
+      put(run, merge(caps), LK.yellow, false);
       run.children.forEach(function (o) {
         if (!/^fencePanel/.test(o.name)) return;
         reshape(o, new THREE.PlaneGeometry(len, 1.77), LK.mesh);
         o.position.y = 1.045; o.receiveShadow = false; o.userData.noAO = true;
-        var uv = o.geometry.attributes.uv, cell = 0.06;
-        for (var k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * len / cell, uv.getY(k) * 1.77 / cell);
+        var uv = o.geometry.attributes.uv, k;
+        // 50 x 150 mm welded mesh.
+        for (k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * len / 0.05, uv.getY(k) * 1.77 / 0.15);
       });
     });
+    if (by.Guarding) keepClear(by.Guarding);
+  }
+  // The keep-clear line round the outside of the guarding, wherever the document
+  // put the guarding: dashes, broken where the infeed comes through.
+  function keepClear(guarding) {
+    var b = new THREE.Box3(), g = 0.6, dash = [], s;
+    guarding.updateWorldMatrix(true, true);
+    guarding.children.forEach(function (o) { if (/^fenceRun/.test(o.name)) b.expandByObject(o); });
+    if (b.isEmpty()) return;
+    var x0 = b.min.x - g, x1 = b.max.x + g, z0 = b.min.z - g, z1 = b.max.z + g, q = -Math.PI / 2;
+    for (s = x0; s < x1; s += 0.42) [z0, z1].forEach(function (z) { dash.push([new THREE.PlaneGeometry(0.24, 0.1).rotateZ(0.5), s, 0, z, q]); });
+    for (s = z0; s < z1; s += 0.42) [x0, x1].forEach(function (x) { dash.push([new THREE.PlaneGeometry(0.1, 0.24).rotateZ(0.5), x, 0, s, q]); });
+    var m = put(guarding, merge(dash), LK.mark, false);
+    m.position.y = 0.004; m.userData.noAO = true;
   }
   // A painted outline on the floor.
-  function frameLine(parent, w, d, t, x, z) {
+  function frameLine(parent, w, d, t, x, z, material) {
     var m = put(parent, merge([[new THREE.PlaneGeometry(w, t), 0, 0, -d / 2, -Math.PI / 2], [new THREE.PlaneGeometry(w, t), 0, 0, d / 2, -Math.PI / 2],
-      [new THREE.PlaneGeometry(t, d - t), -w / 2 + t / 2, 0, 0, -Math.PI / 2], [new THREE.PlaneGeometry(t, d - t), w / 2 - t / 2, 0, 0, -Math.PI / 2]]), LK.line, false);
+      [new THREE.PlaneGeometry(t, d - t), -w / 2 + t / 2, 0, 0, -Math.PI / 2], [new THREE.PlaneGeometry(t, d - t), w / 2 - t / 2, 0, 0, -Math.PI / 2]]), material || LK.line, false);
     m.position.set(x || 0, 0.004, z || 0); m.userData.noAO = true;
     return m;
   }
@@ -1175,8 +1226,8 @@
     // material, and in both it is drawn last: whatever stands on it has already
     // claimed its pixels and they are not shaded twice.
     var fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), HD
-      ? new THREE.MeshStandardMaterial({ map: TEX.floor, color: 0x73777b, roughness: 0.5, metalness: 0 })
-      : new THREE.MeshLambertMaterial({ map: TEX.floor, color: 0xb4b9bd, emissive: 0x7d8389, emissiveMap: TEX.floor }));
+      ? new THREE.MeshStandardMaterial({ map: TEX.floor, color: 0x9ea2a6, roughness: 0.5, metalness: 0 })
+      : new THREE.MeshLambertMaterial({ map: TEX.floor, color: 0xd2d6da, emissive: 0x93999f, emissiveMap: TEX.floor }));
     fl.renderOrder = 0.5;
     if (!HD) scene.add(new THREE.AmbientLight(0xdfe8f2, 0.2));
     fl.name = "lookFloor"; fl.rotation.x = -Math.PI / 2; fl.position.y = -0.002; fl.receiveShadow = true;
@@ -1188,7 +1239,58 @@
     put(cab, merge([[gBox(0.43, 0.1, 1.2), 0, 0.05, 0], [gBox(0.006, 1.78, 0.006), 0.212, 1.05, 0], [gBox(0.02, 0.14, 0.03), 0.22, 1.05, 0.06], [gBox(0.006, 0.26, 0.36), 0.212, 1.45, -0.3]]), LK.black);
     blob(cab, 1.0, 1.9);
     scene.add(cab);
+    buildRacking();
     if (HD) buildHall();
+  }
+
+  // Pallet racking behind the cell: two rows back to back, each kind of part one
+  // draw call. Scenery: nothing in it is a reading.
+  var racking = null, RACK_X = -5.6;
+  function buildRacking() {
+    var bay = 2.7, n = 7, r = rng(31), zs = [], up = [], beams = [], decks = [], loads = [], wraps = [], i;
+    function plain(color, extra) {
+      var o = { color: color }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+      if (!HD) return new THREE.MeshLambertMaterial(o);
+      o.roughness = 0.6; o.metalness = 0.1;
+      return new THREE.MeshStandardMaterial(o);
+    }
+    for (i = 0; i <= n; i++) zs.push((i - n / 2) * bay);
+    zs.forEach(function (z) { [0, 1.0, 1.35, 2.35].forEach(function (x) { up.push([RACK_X - x, 2.9, z]); }); });
+    [0, 1].forEach(function (row) {
+      var x = RACK_X - 0.5 - row * 1.35;
+      for (i = 0; i < n; i++) [0, 1.75, 3.35, 4.95].forEach(function (y) {
+        var z = zs[i] + bay / 2;
+        if (y) beams.push([x - 0.5, y - 0.07, z], [x + 0.5, y - 0.07, z]);
+        [-0.64, 0.64].forEach(function (dz) {
+          if (r() < 0.16) return;                              // an empty place
+          var h = 0.75 + r() * 0.45, wrapped = r() > 0.68, pick = Math.floor(r() * 3);
+          decks.push([x, y + 0.07, z + dz]);
+          (wrapped ? wraps : loads).push([x, y + 0.13 + h / 2, z + dz, h,
+            (wrapped ? [0xc9d3da, 0xb9c6cf, 0xdfe4e6] : [0xc89a63, 0xb8895a, 0xd2a670])[pick]]);
+        });
+      });
+    });
+    TEX.load = canvasTex(256, 256, function (g) {
+      // Three cartons wide, four high, no two quite the same shade.
+      for (var j = 0; j < 4; j++) for (var k = 0; k < 3; k++) {
+        var v = 188 + Math.floor(r() * 44), X = k * 85.4, Y = j * 64;
+        g.fillStyle = "rgb(" + v + "," + v + "," + v + ")"; g.fillRect(X, Y, 86, 64);
+        g.fillStyle = "rgba(40,26,12,.40)"; g.fillRect(X, Y + 60, 86, 4); g.fillRect(X + 83, Y, 3, 64);
+        if (r() < 0.8) { g.fillStyle = "rgba(255,255,255,.62)"; g.fillRect(X + 12 + r() * 8, Y + 28, 22, 16); }
+      }
+    });
+    racking = new THREE.Group(); racking.name = "lookRacking";
+    var frame = plain(0x1f56a0), brace = [], bz = [];
+    for (i = 0; i < 6; i++) brace.push([gBox(1.36, 0.035, 0.03), 0, -2.4 + i * 0.92, 0, 0, 0, i % 2 ? 0.78 : -0.78]);
+    zs.forEach(function (z) { bz.push([RACK_X - 0.5, 2.9, z], [RACK_X - 1.85, 2.9, z]); });
+    racking.add(many(gBox(0.09, 5.8, 0.08), frame, up), many(merge(brace), frame, bz),
+      many(gBox(0.05, 0.13, bay - 0.08), plain(0xd8661a), beams),
+      many(gBox(1.05, 0.12, 1.15), plain(0xb08a5a, { map: TEX.wood }), decks),
+      many(gBox(1.0, 1, 1.12), plain(0xffffff, { map: TEX.load }), loads),
+      many(gBox(1.02, 1, 1.14), plain(0xffffff), wraps),
+      many(gBox(0.16, 0.42, 0.16), plain(0xf2b705), zs.map(function (z) { return [RACK_X + 0.16, 0.21, z]; })));
+    blob(racking, 3.4, n * bay + 1, RACK_X - 1.2, 0);
+    scene.add(racking);
   }
 
   // HD only: the hall the cell stands in. Faces point inwards, so whichever
@@ -1219,19 +1321,6 @@
       var m = new THREE.Mesh(merge(parts), col); m.receiveShadow = true; g.add(m);
     }
     side(d, X0, 0, Math.PI / 2); side(d, X1, 0, -Math.PI / 2); side(w, cx, Z0, 0); side(w, cx, Z1, Math.PI);
-    // A walkway along the far side, and spare pallets by the wall.
-    var ln = put(scene, merge([[new THREE.PlaneGeometry(0.08, d - 1), -5.4, 0, 0, -Math.PI / 2], [new THREE.PlaneGeometry(0.08, d - 1), -6.9, 0, 0, -Math.PI / 2]]), LK.line, false);
-    ln.position.y = 0.003; ln.userData.noAO = true;
-    [[-7.9, 3.6, 9], [-7.9, 5.1, 6], [-7.8, -4.6, 7]].forEach(function (s) {
-      var parts = [];
-      for (var n = 0; n < s[2]; n++) {
-        var y = n * 0.144;
-        for (var k = 0; k < 7; k++) parts.push([gBox(0.1, 0.022, 1.2), -0.45 + k * 0.15, y + 0.133, 0]);
-        [-0.55, 0, 0.55].forEach(function (z) { parts.push([gBox(1.0, 0.022, 0.1), 0, y + 0.011, z]); [-0.45, 0, 0.45].forEach(function (x) { parts.push([gBox(0.1, 0.1, 0.1), x, y + 0.072, z]); }); });
-      }
-      var m = put(scene, merge(parts), LK.wood); m.position.set(s[0], 0, s[1]); m.rotation.y = (s[2] % 3 - 1) * 0.05;
-      blob(scene, 1.4, 1.6, s[0], s[1]);
-    });
   }
 
   // HD's frame: linear light at 4x MSAA, ambient occlusion, then tone mapping.
@@ -2289,6 +2378,10 @@
       // The head hangs level. The simulator already assumes it - it solves for
       // the wrist and takes the cases to be straight below - but the arm was
       // drawn carrying them at the forearm's angle, through the stack.
+      // Its carriage is 340 mm off the FLOOR at zero lift, and the base this one
+      // hangs on already stands 300 mm up: without taking that off, the cases rode
+      // 300 mm above the belt they were picked from and the layer they went to.
+      carriage.position.y -= baseYaw.position.y;
       wrist.rotation.order = "ZYX";
       wrist.rotation.z = -(shown.j2 + shown.j3) * D2R;
     }
@@ -2399,6 +2492,11 @@
       for (var rr = 0; rr < rollers.length; rr++) rollers[rr].rotation.y += dt * 6;
     }
 
+    if (statusRing) {
+      var ringColour = RING[cellState(s)];
+      statusRing.forEach(function (m) { m.color.copy(ringColour); });
+    }
+
     // fault pulse
     var faults = s.faults || {};
     var pulse = 0.5 + 0.5 * Math.sin(performance.now() / 190);
@@ -2418,6 +2516,13 @@
         m.material.emissiveIntensity = on ? 0.25 + 0.55 * pulse : 0;
       });
     });
+  }
+
+  // One rule for "faulted, running or stopped", for the badge and the ring.
+  function cellState(s) {
+    var fl = s.faults || {};
+    if (Object.keys(fl).some(function (k) { return fl[k]; }) || (s.robot || {}).fault) return "flt";
+    return (s.line || {}).running ? "run" : "idle";
   }
 
   // ----------------------------------------------------------------------
@@ -2485,9 +2590,8 @@
   function updateHUD(s) {
     var r = s.robot || {}, ln = s.line || {}, sf = s.safety || {}, fl = s.faults || {};
 
-    var anyFault = Object.keys(fl).some(function (k) { return fl[k]; }) || r.fault;
-    var pillCls = anyFault ? "flt" : (ln.running ? "run" : "idle");
-    var pillTxt = anyFault ? "Fault" : (ln.running ? "Running" : "Stopped");
+    var pillCls = cellState(s);
+    var pillTxt = { flt: "Fault", run: "Running", idle: "Stopped" }[pillCls];
     els.pill.className = "pill " + pillCls;
     els.pill.textContent = pillTxt;
 
@@ -2696,6 +2800,8 @@
       target.z + sph.r * Math.sin(sph.phi) * Math.sin(sph.theta)
     );
     camera.lookAt(target);
+    // Seen from behind, the racking would stand between the camera and the cell.
+    if (racking) racking.visible = camera.position.x > RACK_X + 0.4;
 
     var s = (linkOK && live) ? live : fallbackState(dt);
     applyState(s, dt);
