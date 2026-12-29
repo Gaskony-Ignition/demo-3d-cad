@@ -121,7 +121,7 @@
                   "name": "T"
                 },
                 "props": {
-                  "text": "Machine HMI Demo \u2014 Setup & presenter console",
+                  "text": "3D and CAD Demo \u2014 Setup & presenter console",
                   "style": {
                     "fontWeight": 700,
                     "color": "var(--neutral-90, #dde4e9)",
@@ -199,11 +199,11 @@
               {
                 "type": "ia.display.label",
                 "meta": {
-                  "name": "NavOverview",
+                  "name": "NavCell3d",
                   "tabIndex": 0
                 },
                 "props": {
-                  "text": "OVERVIEW",
+                  "text": "3D CELL",
                   "style": {
                     "fontSize": "11px",
                     "fontWeight": 700,
@@ -238,53 +238,6 @@
                       "scope": "G",
                       "config": {
                         "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "type": "ia.display.label",
-                "meta": {
-                  "name": "NavCell3d",
-                  "tabIndex": 0
-                },
-                "props": {
-                  "text": "3D CELL",
-                  "style": {
-                    "fontSize": "11px",
-                    "fontWeight": 700,
-                    "letterSpacing": "0.6px",
-                    "padding": "0 8px",
-                    "lineHeight": "26px",
-                    "borderRadius": "5px",
-                    "whiteSpace": "nowrap",
-                    "cursor": "pointer",
-                    "border": "1px solid var(--md-line, #2c343d)",
-                    "color": "var(--md-ink-quiet, #8b98a3)",
-                    "backgroundColor": "transparent",
-                    "classes": "nav-tab"
-                  }
-                },
-                "position": {
-                  "grow": 0,
-                  "shrink": 0,
-                  "basis": "auto"
-                },
-                "events": {
-                  "dom": {
-                    "onClick": {
-                      "config": {
-                        "page": "/cell3d"
-                      },
-                      "scope": "C",
-                      "type": "nav"
-                    },
-                    "onKeyDown": {
-                      "type": "script",
-                      "scope": "G",
-                      "config": {
-                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cell3d')"
                       }
                     }
                   }
@@ -332,6 +285,53 @@
                       "scope": "G",
                       "config": {
                         "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cad')"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "ia.display.label",
+                "meta": {
+                  "name": "NavOverview",
+                  "tabIndex": 0
+                },
+                "props": {
+                  "text": "OVERVIEW",
+                  "style": {
+                    "fontSize": "11px",
+                    "fontWeight": 700,
+                    "letterSpacing": "0.6px",
+                    "padding": "0 8px",
+                    "lineHeight": "26px",
+                    "borderRadius": "5px",
+                    "whiteSpace": "nowrap",
+                    "cursor": "pointer",
+                    "border": "1px solid var(--md-line, #2c343d)",
+                    "color": "var(--md-ink-quiet, #8b98a3)",
+                    "backgroundColor": "transparent",
+                    "classes": "nav-tab"
+                  }
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "events": {
+                  "dom": {
+                    "onClick": {
+                      "config": {
+                        "page": "/overview"
+                      },
+                      "scope": "C",
+                      "type": "nav"
+                    },
+                    "onKeyDown": {
+                      "type": "script",
+                      "scope": "G",
+                      "config": {
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/overview')"
                       }
                     }
                   }
@@ -3170,7 +3170,7 @@
                                   "name": "A"
                                 },
                                 "props": {
-                                  "text": "Open the Overview on the panel",
+                                  "text": "Open the 3D cell",
                                   "style": {
                                     "fontSize": "12.5px",
                                     "fontWeight": 700,
@@ -3193,7 +3193,7 @@
                                   "name": "B"
                                 },
                                 "props": {
-                                  "text": "Eight zones, colour only where something runs or faults. Tap a zone to reach its cell page.",
+                                  "text": "Every part follows a tag. Pick a camera, press HD, then open Geometry and change a size.",
                                   "style": {
                                     "fontSize": "11px",
                                     "color": "var(--neutral-60, #74808a)",
@@ -3275,7 +3275,7 @@
                                   "name": "A"
                                 },
                                 "props": {
-                                  "text": "Inject WRAPPER FILM FEED",
+                                  "text": "Open CAD and simulate an alarm",
                                   "style": {
                                     "fontSize": "12.5px",
                                     "fontWeight": 700,
@@ -3298,7 +3298,7 @@
                                   "name": "B"
                                 },
                                 "props": {
-                                  "text": "Zone 5 turns red on the mimic, the alarm strip names it, and the Alarms page carries it with a note.",
+                                  "text": "The part glows red and is listed beside the model. Upload an STL or STEP of your own.",
                                   "style": {
                                     "fontSize": "11px",
                                     "color": "var(--neutral-60, #74808a)",
@@ -3341,6 +3341,111 @@
                             },
                             "props": {
                               "text": "3",
+                              "style": {
+                                "fontFamily": "\"DejaVu Sans Mono\",\"Noto Sans Mono\",\"Liberation Mono\",monospace",
+                                "fontSize": "13px",
+                                "fontWeight": 700,
+                                "color": "var(--md-info, #6cc4e8)",
+                                "textAlign": "center"
+                              }
+                            },
+                            "position": {
+                              "grow": 0,
+                              "shrink": 0,
+                              "basis": "18px"
+                            }
+                          },
+                          {
+                            "type": "ia.container.flex",
+                            "meta": {
+                              "name": "T"
+                            },
+                            "props": {
+                              "direction": "column",
+                              "style": {
+                                "gap": "1px",
+                                "minWidth": "0px",
+                                "minHeight": "0px"
+                              }
+                            },
+                            "position": {
+                              "grow": 1,
+                              "shrink": 1,
+                              "basis": "0px"
+                            },
+                            "children": [
+                              {
+                                "type": "ia.display.label",
+                                "meta": {
+                                  "name": "A"
+                                },
+                                "props": {
+                                  "text": "Inject WRAPPER FILM FEED",
+                                  "style": {
+                                    "fontSize": "12.5px",
+                                    "fontWeight": 700,
+                                    "color": "var(--neutral-90, #dde4e9)",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "display": "block"
+                                  }
+                                },
+                                "position": {
+                                  "grow": 0,
+                                  "shrink": 0,
+                                  "basis": "17px"
+                                }
+                              },
+                              {
+                                "type": "ia.display.label",
+                                "meta": {
+                                  "name": "B"
+                                },
+                                "props": {
+                                  "text": "Zone 5 turns red on the Overview and the strip names it. Acknowledge it on the Alarms page.",
+                                  "style": {
+                                    "fontSize": "11px",
+                                    "color": "var(--neutral-60, #74808a)",
+                                    "lineHeight": "14px"
+                                  }
+                                },
+                                "position": {
+                                  "grow": 0,
+                                  "shrink": 0,
+                                  "basis": "auto"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ia.container.flex",
+                        "meta": {
+                          "name": "St4"
+                        },
+                        "props": {
+                          "direction": "row",
+                          "style": {
+                            "gap": "10px",
+                            "minWidth": "0px",
+                            "minHeight": "0px"
+                          }
+                        },
+                        "position": {
+                          "grow": 0,
+                          "shrink": 0,
+                          "basis": "auto"
+                        },
+                        "children": [
+                          {
+                            "type": "ia.display.label",
+                            "meta": {
+                              "name": "N"
+                            },
+                            "props": {
+                              "text": "4",
                               "style": {
                                 "fontFamily": "\"DejaVu Sans Mono\",\"Noto Sans Mono\",\"Liberation Mono\",monospace",
                                 "fontSize": "13px",
@@ -3423,7 +3528,7 @@
                       {
                         "type": "ia.container.flex",
                         "meta": {
-                          "name": "St4"
+                          "name": "St5"
                         },
                         "props": {
                           "direction": "row",
@@ -3445,7 +3550,7 @@
                               "name": "N"
                             },
                             "props": {
-                              "text": "4",
+                              "text": "5",
                               "style": {
                                 "fontFamily": "\"DejaVu Sans Mono\",\"Noto Sans Mono\",\"Liberation Mono\",monospace",
                                 "fontSize": "13px",
@@ -3528,7 +3633,7 @@
                       {
                         "type": "ia.container.flex",
                         "meta": {
-                          "name": "St5"
+                          "name": "St6"
                         },
                         "props": {
                           "direction": "row",
@@ -3550,7 +3655,7 @@
                               "name": "N"
                             },
                             "props": {
-                              "text": "5",
+                              "text": "6",
                               "style": {
                                 "fontFamily": "\"DejaVu Sans Mono\",\"Noto Sans Mono\",\"Liberation Mono\",monospace",
                                 "fontSize": "13px",
@@ -3614,111 +3719,6 @@
                                 },
                                 "props": {
                                   "text": "Same screen, same tags. Jog, gripper and service routines go read-only and say so.",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "color": "var(--neutral-60, #74808a)",
-                                    "lineHeight": "14px"
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "auto"
-                                }
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "type": "ia.container.flex",
-                        "meta": {
-                          "name": "St6"
-                        },
-                        "props": {
-                          "direction": "row",
-                          "style": {
-                            "gap": "10px",
-                            "minWidth": "0px",
-                            "minHeight": "0px"
-                          }
-                        },
-                        "position": {
-                          "grow": 0,
-                          "shrink": 0,
-                          "basis": "auto"
-                        },
-                        "children": [
-                          {
-                            "type": "ia.display.label",
-                            "meta": {
-                              "name": "N"
-                            },
-                            "props": {
-                              "text": "6",
-                              "style": {
-                                "fontFamily": "\"DejaVu Sans Mono\",\"Noto Sans Mono\",\"Liberation Mono\",monospace",
-                                "fontSize": "13px",
-                                "fontWeight": 700,
-                                "color": "var(--md-info, #6cc4e8)",
-                                "textAlign": "center"
-                              }
-                            },
-                            "position": {
-                              "grow": 0,
-                              "shrink": 0,
-                              "basis": "18px"
-                            }
-                          },
-                          {
-                            "type": "ia.container.flex",
-                            "meta": {
-                              "name": "T"
-                            },
-                            "props": {
-                              "direction": "column",
-                              "style": {
-                                "gap": "1px",
-                                "minWidth": "0px",
-                                "minHeight": "0px"
-                              }
-                            },
-                            "position": {
-                              "grow": 1,
-                              "shrink": 1,
-                              "basis": "0px"
-                            },
-                            "children": [
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "A"
-                                },
-                                "props": {
-                                  "text": "Acknowledge on the Alarms page",
-                                  "style": {
-                                    "fontSize": "12.5px",
-                                    "fontWeight": 700,
-                                    "color": "var(--neutral-90, #dde4e9)",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "display": "block"
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "17px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "B"
-                                },
-                                "props": {
-                                  "text": "Ack and shelve on the stock component, journal history underneath, this machine's alarms only.",
                                   "style": {
                                     "fontSize": "11px",
                                     "color": "var(--neutral-60, #74808a)",

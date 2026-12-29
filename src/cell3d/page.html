@@ -2669,8 +2669,11 @@
           " bad quality (" + q.worst + ")");
       }
       els.qbanner.classList.add("show");
-      els.qbannerText.textContent = "MACHINE DATA NOT LIVE" +
-        (qmsgs.length ? " — " + qmsgs.join(", ") : "");
+      // Nearly every tag bad is not a fault in the cell: nobody has run Setup on
+      // this gateway yet, and this is the page the project opens on.
+      els.qbannerText.textContent = q.bad && q.bad.length > 60
+        ? "NOT SET UP YET — open SETUP and press RUN SETUP"
+        : "MACHINE DATA NOT LIVE" + (qmsgs.length ? " — " + qmsgs.join(", ") : "");
     } else {
       els.qbanner.classList.remove("show");
     }

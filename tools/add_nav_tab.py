@@ -7,10 +7,8 @@ styling and - more importantly - the exact event shape. A nav action with a
 missing "scope" key returns HTTP 500 on EVERY page of the project while the scan
 still reports success, so the safe move is never to hand-author one.
 
-Cell3D and CadModel deliberately have NO nav bar: they are full-bleed model
-screens with a Back button in their header instead. They are skipped here,
-and they are the reason the list below has more entries than the bar has
-room to lose.
+The 3D cell is the opening page, so its tab goes to "/" and comes first. Popups
+have no nav bar and are skipped.
 
 Run:  python3 tools/add_nav_tab.py
 """
@@ -28,9 +26,9 @@ VIEWS = os.path.join(HERE, os.pardir, "project",
 # replaces the whole Nav container, so an old tab does not linger in a view
 # nobody thought to open.
 TABS = [
-    ("NavOverview", "OVERVIEW", "/"),
-    ("NavCell3d",   "3D CELL",  "/cell3d"),
+    ("NavCell3d",   "3D CELL",  "/"),
     ("NavCad",      "CAD",      "/cad"),
+    ("NavOverview", "OVERVIEW", "/overview"),
     ("NavManual",   "MANUAL",   "/manual"),
     ("NavAlarms",   "ALARMS",   "/alarms"),
     ("NavSetup",    "SETUP",    "/setup"),
@@ -38,6 +36,8 @@ TABS = [
 
 # Which tab each view lights up. A view not listed here lights up nothing.
 ACTIVE_TAB = {
+    "Cell3D": "NavCell3d",
+    "CadModel": "NavCad",
     "Overview": "NavOverview",
     "Manual": "NavManual",
     "Alarms": "NavAlarms",

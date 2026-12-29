@@ -1,8 +1,8 @@
 {
   "pages": {
     "/": {
-      "title": "Line Overview",
-      "viewPath": "Machine/Overview"
+      "title": "3D Cell",
+      "viewPath": "Machine/Cell3D"
     },
     "/alarms": {
       "title": "Alarms",
@@ -19,6 +19,10 @@
     "/manual": {
       "title": "Manual Control",
       "viewPath": "Machine/Manual"
+    },
+    "/overview": {
+      "title": "Line Overview",
+      "viewPath": "Machine/Overview"
     },
     "/setup": {
       "title": "Setup",

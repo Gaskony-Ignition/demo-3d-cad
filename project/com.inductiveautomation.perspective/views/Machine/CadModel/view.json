@@ -76,12 +76,16 @@
                   "name": "Title"
                 },
                 "position": {
-                  "grow": 1
+                  "grow": 1,
+                  "shrink": 1,
+                  "basis": "0px"
                 },
                 "props": {
                   "direction": "column",
                   "style": {
-                    "gap": "1px"
+                    "gap": "1px",
+                    "minWidth": "0px",
+                    "overflow": "hidden"
                   }
                 },
                 "children": [
@@ -95,7 +99,10 @@
                       "style": {
                         "fontSize": "16px",
                         "color": "var(--md-ink-max, #f2f6f8)",
-                        "fontWeight": "bold"
+                        "fontWeight": "bold",
+                        "whiteSpace": "nowrap",
+                        "overflow": "hidden",
+                        "textOverflow": "ellipsis"
                       }
                     },
                     "position": {
@@ -112,11 +119,319 @@
                       "style": {
                         "fontSize": "11.5px",
                         "color": "var(--md-ink-quiet, #8b98a3)",
-                        "fontWeight": "normal"
+                        "fontWeight": "normal",
+                        "whiteSpace": "nowrap",
+                        "overflow": "hidden",
+                        "textOverflow": "ellipsis"
                       }
                     },
                     "position": {
                       "shrink": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "ia.container.flex",
+                "meta": {
+                  "name": "Nav"
+                },
+                "props": {
+                  "direction": "row",
+                  "style": {
+                    "gap": "5px",
+                    "minWidth": "0px",
+                    "minHeight": "0px",
+                    "flexShrink": 0
+                  },
+                  "alignItems": "center"
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavCell3d",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "3D CELL",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavCad",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "CAD",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-info, #6cc4e8)",
+                        "color": "var(--md-info-ink-2, #cfeafa)",
+                        "backgroundColor": "var(--md-info-bg, #152f3b)",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/cad"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cad')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavOverview",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "OVERVIEW",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/overview"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/overview')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavManual",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "MANUAL",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/manual"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/manual')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavAlarms",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "ALARMS",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/alarms"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/alarms')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavSetup",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "SETUP",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/setup"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/setup')"
+                          }
+                        }
+                      }
                     }
                   }
                 ]
@@ -127,8 +442,8 @@
                   "name": "ModelPick"
                 },
                 "position": {
-                  "shrink": 0,
-                  "basis": "260px"
+                  "shrink": 1,
+                  "basis": "220px"
                 },
                 "props": {
                   "placeholder": "Model",
@@ -231,40 +546,6 @@
                       "scope": "G",
                       "config": {
                         "script": "\tsystem.perspective.openPopup('cadSim', 'Machine/CadSim', title='Simulate a part alarm', modal=True,\n\t\tparams={'model': self.view.custom.model},\n\t\tshowCloseIcon=True, draggable=False, resizable=False,\n\t\tviewportBound=True, position={'width': 600, 'height': 420})\n"
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "type": "ia.input.button",
-                "meta": {
-                  "name": "BackToOverview"
-                },
-                "position": {
-                  "shrink": 0
-                },
-                "props": {
-                  "text": "Overview",
-                  "style": {
-                    "backgroundColor": "var(--md-well, #262e36)",
-                    "color": "var(--md-ink-mid, #cdd6dd)",
-                    "border": "1px solid var(--md-line-soft, #38424c)",
-                    "borderRadius": "7px",
-                    "fontWeight": "bold",
-                    "fontSize": "12.5px",
-                    "minHeight": "38px",
-                    "padding": "0 16px",
-                    "alignItems": "center"
-                  }
-                },
-                "events": {
-                  "component": {
-                    "onActionPerformed": {
-                      "type": "script",
-                      "scope": "G",
-                      "config": {
-                        "script": "\tsystem.perspective.navigate(page='/')\n"
                       }
                     }
                   }

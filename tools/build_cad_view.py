@@ -23,6 +23,7 @@ import copy
 import datetime
 import json
 import os
+import runpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIEWS = os.path.join(HERE, os.pardir, "project",
@@ -80,6 +81,7 @@ if header_slot is None:
 # so the switch is simply removed rather than reproduced.
 header_slot.pop("propConfig", None)
 
+BTN_STYLE = copy.deepcopy(find(header_slot, "GeomToggle")["props"]["style"])
 drop(header_slot, "GeomToggle")
 drop(header_slot, "HdToggle")
 find(header_slot, "Heading")["props"]["text"] = TITLE
@@ -120,15 +122,13 @@ cad_iframe = {
     },
 }
 
-# Header controls, between the title and the Overview button. Same well, line
-# and height as the Overview button so the header reads as one row.
-BTN_STYLE = copy.deepcopy(find(header_slot, "BackToOverview")["props"]["style"])
+# Header controls, after the nav bar. Same well, line and height as the 3D
+# cell's buttons.
 header = find(header_slot, "Header")
-back = find(header_slot, "BackToOverview")
 model_pick = {
     "type": "ia.input.dropdown",
     "meta": {"name": "ModelPick"},
-    "position": {"shrink": 0, "basis": "260px"},
+    "position": {"shrink": 1, "basis": "220px"},
     "props": {
         "placeholder": "Model",
         "showClearIcon": False,
@@ -172,9 +172,7 @@ sim_btn = {
             % (SIM_ID, SIM_VIEW, "Simulate a part alarm"))}}}},
 }
 kids = header["children"]
-kids.insert(kids.index(back), model_pick)
-kids.insert(kids.index(back), models_btn)
-kids.insert(kids.index(back), sim_btn)
+kids += [model_pick, models_btn, sim_btn]
 
 view = {
     "custom": {"model": BUILTIN, "rev": 0},
@@ -479,3 +477,4 @@ os.makedirs(SIM_OUT, exist_ok=True)
 json.dump(sim, open(os.path.join(SIM_OUT, "view.json"), "w"), indent=2)
 json.dump(resource, open(os.path.join(SIM_OUT, "resource.json"), "w"), indent=2)
 print("wrote %s" % SIM_OUT)
+runpy.run_path(os.path.join(HERE, "add_nav_tab.py"))

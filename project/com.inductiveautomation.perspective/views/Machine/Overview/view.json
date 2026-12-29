@@ -310,53 +310,6 @@
               {
                 "type": "ia.display.label",
                 "meta": {
-                  "name": "NavOverview",
-                  "tabIndex": 0
-                },
-                "props": {
-                  "text": "OVERVIEW",
-                  "style": {
-                    "fontSize": "11px",
-                    "fontWeight": 700,
-                    "letterSpacing": "0.6px",
-                    "padding": "0 8px",
-                    "lineHeight": "26px",
-                    "borderRadius": "5px",
-                    "whiteSpace": "nowrap",
-                    "cursor": "pointer",
-                    "border": "1px solid var(--md-info, #6cc4e8)",
-                    "color": "var(--md-info-ink-2, #cfeafa)",
-                    "backgroundColor": "var(--md-info-bg, #152f3b)",
-                    "classes": "nav-tab"
-                  }
-                },
-                "position": {
-                  "grow": 0,
-                  "shrink": 0,
-                  "basis": "auto"
-                },
-                "events": {
-                  "dom": {
-                    "onClick": {
-                      "config": {
-                        "page": "/"
-                      },
-                      "scope": "C",
-                      "type": "nav"
-                    },
-                    "onKeyDown": {
-                      "type": "script",
-                      "scope": "G",
-                      "config": {
-                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "type": "ia.display.label",
-                "meta": {
                   "name": "NavCell3d",
                   "tabIndex": 0
                 },
@@ -386,7 +339,7 @@
                   "dom": {
                     "onClick": {
                       "config": {
-                        "page": "/cell3d"
+                        "page": "/"
                       },
                       "scope": "C",
                       "type": "nav"
@@ -395,7 +348,7 @@
                       "type": "script",
                       "scope": "G",
                       "config": {
-                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cell3d')"
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
                       }
                     }
                   }
@@ -443,6 +396,53 @@
                       "scope": "G",
                       "config": {
                         "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cad')"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "ia.display.label",
+                "meta": {
+                  "name": "NavOverview",
+                  "tabIndex": 0
+                },
+                "props": {
+                  "text": "OVERVIEW",
+                  "style": {
+                    "fontSize": "11px",
+                    "fontWeight": 700,
+                    "letterSpacing": "0.6px",
+                    "padding": "0 8px",
+                    "lineHeight": "26px",
+                    "borderRadius": "5px",
+                    "whiteSpace": "nowrap",
+                    "cursor": "pointer",
+                    "border": "1px solid var(--md-info, #6cc4e8)",
+                    "color": "var(--md-info-ink-2, #cfeafa)",
+                    "backgroundColor": "var(--md-info-bg, #152f3b)",
+                    "classes": "nav-tab"
+                  }
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "events": {
+                  "dom": {
+                    "onClick": {
+                      "config": {
+                        "page": "/overview"
+                      },
+                      "scope": "C",
+                      "type": "nav"
+                    },
+                    "onKeyDown": {
+                      "type": "script",
+                      "scope": "G",
+                      "config": {
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/overview')"
                       }
                     }
                   }

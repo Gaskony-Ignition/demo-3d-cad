@@ -48,6 +48,7 @@ Run: python3 tools/build_cell3d_view.py
 import datetime
 import json
 import os
+import runpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIEWS = os.path.join(HERE, os.pardir, "project",
@@ -90,11 +91,21 @@ def bind(node, prop_path, expression):
     return node
 
 
-# --- header (kept byte-for-byte identical to what CadModel expects to find) -
-# Heading/Subheading text, the RobotState badge and the Overview button are unchanged from
-# before params existed - tools/build_cad_view.py's find() calls still land on
-# the same names, and the copied node still carries the Overview button's own
-# event config (the one place a missing "scope" key would 500 the project).
+def nav_bar():
+    """The nav bar, copied from Machine/Overview; tools/add_nav_tab.py, run at the
+    end of this file, sets its tabs and lights this view's own."""
+    def find(node, name):
+        if node["meta"]["name"] == name:
+            return node
+        for child in node.get("children", []):
+            hit = find(child, name)
+            if hit:
+                return hit
+    with open(os.path.join(VIEWS, "Overview", "view.json"), encoding="utf-8") as f:
+        return find(json.load(f)["root"], "Nav")
+
+
+# --- header; tools/build_cad_view.py copies it and finds its nodes by name ---
 header = {
     "type": "ia.container.flex",
     "meta": {"name": "Header"},
@@ -113,8 +124,8 @@ header = {
         {
             "type": "ia.container.flex",
             "meta": {"name": "Title"},
-            "position": {"grow": 1},
-            "props": {"direction": "column", "style": {"gap": "1px"}},
+            "position": {"grow": 1, "shrink": 1, "basis": "0px"},
+            "props": {"direction": "column", "style": {"gap": "1px", "minWidth": "0px", "overflow": "hidden"}},
             "children": [
                 {
                     "type": "ia.display.label",
@@ -125,6 +136,7 @@ header = {
                             "fontSize": "16px",
                             "color": "var(--md-ink-max, #f2f6f8)",
                             "fontWeight": "bold",
+                            "whiteSpace": "nowrap", "overflow": "hidden", "textOverflow": "ellipsis",
                         },
                     },
                     "position": {"shrink": 0},
@@ -133,17 +145,19 @@ header = {
                     "type": "ia.display.label",
                     "meta": {"name": "Subheading"},
                     "props": {
-                        "text": "Built from the parts list in Machine/Scene\u2019s custom props, driven by the same [MachineDemo] tags as every other screen",
+                        "text": "Built from Machine/Scene\u2019s parts list, driven by live [MachineDemo] tags",
                         "style": {
                             "fontSize": "11.5px",
                             "color": "var(--md-ink-quiet, #8b98a3)",
                             "fontWeight": "normal",
+                            "whiteSpace": "nowrap", "overflow": "hidden", "textOverflow": "ellipsis",
                         },
                     },
                     "position": {"shrink": 0},
                 },
             ],
         },
+        nav_bar(),
         {
             "type": "ia.display.label",
             "meta": {"name": "RobotState"},
@@ -254,43 +268,6 @@ header = {
                         "type": "script",
                         "scope": "G",
                         "config": {"script": "\tself.view.custom.geometry = not self.view.custom.geometry\n"},
-                    }
-                }
-            },
-        },
-        {
-            "type": "ia.input.button",
-            "meta": {"name": "BackToOverview"},
-            "position": {"shrink": 0},
-            "props": {
-                "text": "Overview",
-                "style": {
-                    "backgroundColor": "var(--md-well, #262e36)",
-                    "color": "var(--md-ink-mid, #cdd6dd)",
-                    "border": "1px solid var(--md-line-soft, #38424c)",
-                    "borderRadius": "7px",
-                    "fontWeight": "bold",
-                    "fontSize": "12.5px",
-                    "minHeight": "38px",
-                    "padding": "0 16px",
-                    # This is the only button in the project that fixes
-                    # minHeight rather than growing to fit its content, and
-                    # ia.input.button renders as display:flex with
-                    # align-items:normal - its inner content wrapper (a fixed
-                    # 25px) then sits at the TOP of the 38px box instead of
-                    # centred, riding the label 5.5px high. Every other
-                    # button has min-height 0 and centres by construction, so
-                    # only this one needs the explicit override. Measured on
-                    # /cell3d at 1366x768, 02/09/2026.
-                    "alignItems": "center",
-                },
-            },
-            "events": {
-                "component": {
-                    "onActionPerformed": {
-                        "type": "script",
-                        "scope": "G",
-                        "config": {"script": "\tsystem.perspective.navigate(page='/')\n"},
                     }
                 }
             },
@@ -662,3 +639,4 @@ with open(os.path.join(OUT, "resource.json"), "w") as f:
     json.dump(resource, f, indent=2)
 
 print("wrote %s" % OUT)
+runpy.run_path(os.path.join(HERE, "add_nav_tab.py"))
