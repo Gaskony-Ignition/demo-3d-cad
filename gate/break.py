@@ -174,7 +174,7 @@ elif batch == "parity":
     json.dump(d, open(f, "w", encoding="utf-8"))
 elif batch == "overview":
     # The recorded binding is untouched; the variable behind it is not.
-    edit(root + "/com.inductiveautomation.perspective/stylesheet/stylesheet.css", ("--md-run:               #46d07c;", "--md-run:               #46d08c;"))
+    edit(root + "/com.inductiveautomation.perspective/stylesheet/stylesheet.css", ("(112 - 208)) calc(124 + clamp(0, (r - 100) / 56, 1) * (56 - 124))", "(112 - 208)) calc(140 + clamp(0, (r - 100) / 56, 1) * (56 - 140))"))
 elif batch == "hud":
     page("cell3d", (".pill.flt   { background: #3d1518; color: #ff8d92;", ".pill.flt   { background: #3d1518; color: #ff9d92;"))
 elif batch == "a11y":

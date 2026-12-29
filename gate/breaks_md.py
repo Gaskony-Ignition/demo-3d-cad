@@ -18,7 +18,7 @@ WHAT = [
     ("scenery", "No racking, fence caps, floor paint, ring name or forearm hose."),
     ("sweeps", "Secondary text nearly the colour of its panel; Manual's SETUP tab renamed; the arm does not move; `/cell3d` is gone; `?watermark=0` ignored; a stopped line writes no air pressure."),
     ("parity", "The robot's column is 50 mm too high in the parts list."),
-    ("overview", "The green behind the Overview's lamps is `#46d08c`, not `#46d07c`; the bindings are untouched."),
+    ("overview", "The green behind the Overview's lamps is `#46d08c` in the dark themes, not `#46d07c`; the bindings are untouched."),
     ("hud", "The text of the 3D page's Fault badge is `#ff9d92`, not `#ff8d92`."),
     ("a11y", "The account control in the header of Alarms cannot be reached with Tab."),
     ("box", "The title block of the Alarms header, and the three small popups, are boxes that scroll."),
@@ -50,7 +50,7 @@ for name, what in WHAT:
     for cmd, ls in parts:
         cmd = cmd.replace("node tools/verify/", "node tools/verify/")
         out += ["`%s`" % cmd, "", "```text"] + (ls if len(ls) < 46 else ls[:44] + ["... %d more lines like these" % (len(ls) - 45)] + ls[-1:]) + ["```", ""]
-        if not any(re.search(r"FAIL|DIFF|differ|should be|stray|scroll|px|[1-9]\d* finding|fail|broken on purpose", l) for l in ls):
+        if not any(re.search(r"FAIL|DIFF|differ|should be|stray|scroll|px|[1-9]\d* finding|fail|below 3.0 = [1-9]|broken on purpose", l) for l in ls):
             silent.append("%s: %s" % (name, cmd))
         for l in ls:
             m = re.match(r"(ok   |FAIL ) (.*)", l)
