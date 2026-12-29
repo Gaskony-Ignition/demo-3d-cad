@@ -67,6 +67,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | Simulate alarm: raise, Ack, Clear, Ack all, Clear all | CAD | `tools/test/suite-models.js` "cad simulate" | models |
 | Upload, STEP, restart, upgrade and backup on Edge | CAD on Edge | `tools/test/suite-edge.js` | edge |
 | GET `admin`, every read | WebDev | `tools/test/suite-routes.js` "admin reads" | routes |
+| Setup's write of the journal name refused, then accepted | Setup | `tools/test/suite-routes.js` "keeps at a write" | routes |
 | GET `admin`, signed out: nothing about another provider's alarms | WebDev | `tools/test/suite-routes.js` "signed out" | routes |
 | Any write to `admin`, by GET, POST, PUT, DELETE, PATCH | WebDev | `tools/test/suite-routes.js` "admin refuses" | routes |
 | GET `lib`, `cad`; POST `cad` | WebDev | `tools/test/suite-routes.js` "lib serves", "cad serves", "cad takes" | routes |

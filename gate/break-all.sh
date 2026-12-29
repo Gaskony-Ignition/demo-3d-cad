@@ -13,6 +13,7 @@ b inner "$O" "ONLY=cad $M" "ONLY=Geometry $M"
 b page "$M" "ONLY='open guard' $O" "$V/cell3d_look.js --quality=sd" "$V/status_colours.js --part=hd" "$V/status_colours.js --part=scene"
 b library "$R" "ONLY='STOP LINE' $O" "ONLY='TAKE MANUAL' $O"
 b stopped "$O" "ONLY='EJECT PALLET' WAIT_MS=90000 $O" "ONLY='signed out' $R" "ONLY='parts list' $M"
+b refused "ONLY='keeps at a write' $R"
 rows=(); for r in simulation tags udt config alarms journal database tagProvider; do rows+=("WAIT_MS= node gate/mend.js; ONLY='repairs the $r row' $R"); done
 rows[0]="ONLY='starts a simulation' $R"
 b fixes "${rows[@]}"

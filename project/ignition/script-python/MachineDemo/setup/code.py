@@ -318,8 +318,7 @@ def _retrying(work):
 def _tree():
 	"""The demo's tags, with the journal's name in the configuration itself.
 
-	When _journalFix alone wrote the name, a new gateway now and then ended up with the
-	configured "" instead.
+	So it does not hang on one write to a tag that has only just been made: _writeAccepted.
 	"""
 	return MachineDemo.tagdata.tags(journalName())
 
@@ -732,8 +731,22 @@ def _journalFix():
 
 
 def _journalTagFix():
-	system.tag.writeBlocking(["[%s]%s" % (PROVIDER, JOURNAL_NAME_TAG)],
-	                         [journalName()])
+	_writeAccepted(JOURNAL_NAME_TAG, journalName())
+
+
+def _writeAccepted(path, value, seconds=5):
+	"""Write one tag and look at the answer, trying again for a few seconds; raise if it stays refused.
+
+	A gateway can initialise a new tag a second time shortly after configure returns, and answers
+	Bad_NotFound to a write that lands in between.
+	"""
+	from java.lang import Thread as JThread
+	for _i in range(int(seconds * 4)):
+		said = system.tag.writeBlocking([P.tag(path)], [value])[0]
+		if said.isGood():
+			return
+		JThread.sleep(250)
+	raise Exception(u"%s was not written: the gateway answered %s" % (path, said))
 
 
 def _simCheck():
@@ -762,13 +775,13 @@ def _simCheck():
 
 
 def _simFix():
-	mapping = {"Line/SimEnabled": True,
-	           "Line/Mode": "Auto", "Safety/GuardsClosed": True,
+	mapping = {"Line/Mode": "Auto", "Safety/GuardsClosed": True,
 	           "Robot/JogUp": False, "Robot/JogDown": False}
 	mapping.update(P.operatorRelease())
 	for n in P.FAULTS:
 		mapping["Faults/%s" % n] = False
 	P.write(mapping)
+	_writeAccepted("Line/SimEnabled", True)
 	MachineDemo.sim.clearInternals()
 	return u"simulation enabled with every fault cleared"
 

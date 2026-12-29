@@ -9,6 +9,7 @@ WHAT = [
     ("page", "3D page: cameras, drag, pinch, HD, fault banner and geometry rebuild do nothing, the arm is 300 mm high again, labels are 9 px, the ring goes through the tone curve. CAD page: Turntable, part filter and part names do nothing. An open guard no longer cancels a lift move."),
     ("library", "The simulator ignores a stopped line and Manual; faults, guards, jog and geometry are not written; writes over HTTP answer 200; served files are altered; refusals are skipped."),
     ("stopped", "A stopped line ignores faults; EJECT leaves the arm aiming at the old layer; a refused press says nothing; REBUILD TAGS does nothing; `alarmcheck` lists every alarm on the gateway; an open 3D page ignores a changed parts list."),
+    ("refused", "Setup does not look at the answer to its write of the journal's name, as in 1.19.3 and 1.20.0."),
     ("fixes", "`setup.fix` does nothing."),
     ("signin", "The header's sign-in control does nothing, and `/signin` has no page startup script."),
     ("account", "The account popup does not know the user's role."),

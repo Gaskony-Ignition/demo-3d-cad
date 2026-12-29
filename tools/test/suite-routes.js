@@ -105,6 +105,19 @@ test('setup.fix starts a simulation that was switched off, and setup.run leaves 
   await call('setup.run'); await tagHolds('Line/SimEnabled', false);
   await call('setup.fix', 'simulation'); await tagIs('Line/Running', true);
 });
+test('setup keeps at a write the gateway refuses, and says so if it stays refused', async () => {
+  const name = o => L.rig({ configure: { parent: 'Line', tags: [{ name: 'JournalName', ...o }] } });
+  await L.setTags({ 'Line/JournalName': '' }); await name({ readOnly: true });
+  try {
+    const { errors = [] } = await call('setup.run');
+    if (!errors.some(e => /Line\/JournalName was not written/.test(e))) throw new Error('RUN SETUP said nothing about it: ' + JSON.stringify(errors));
+    // Refused at first and accepted a moment later, as a new gateway now and then does.
+    const n = await call('sim.ticks'), fixing = call('setup.fix', 'journal');
+    await until('two simulator ticks', async () => await call('sim.ticks') >= n + 2);
+    await name({ readOnly: false }); await fixing;
+  } finally { await name({ readOnly: false }); }
+  await tagIs('Line/JournalName', 'MachineDemo'); await rowIs('journal', true);
+});
 test('signed out, no route names an alarm of another tag provider', async () => {
   await L.rig({ addProvider: 'SomebodyElse' });
   await until('the other provider', async () => { await L.rig({ configure: { provider: 'SomebodyElse', tags: [{ name: 'SecretPump', tagType: 'AtomicTag', valueSource: 'memory', dataType: 'Boolean', value: true,
