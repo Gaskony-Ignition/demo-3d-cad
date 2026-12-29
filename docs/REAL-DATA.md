@@ -43,7 +43,7 @@ a four-robot cell is four instances.
 - **Switched off, it writes nothing.** `Line/SimEnabled` stays as you left it through an import and RUN SETUP.
 - **It never writes a tag that is pointed elsewhere**, switched on or off: before each write it asks the tag for its
   value source, and writes memory tags only. Nor do INJECT, CLEAR and RESET DEMO, which refuse while the simulation is off.
-- **If `Line/SimEnabled` was deleted**, as this page used to say, RUN SETUP puts it back switched off. Taking `sim.tick()` out of
+- **If `Line/SimEnabled` has been deleted**, RUN SETUP puts it back switched off. Taking `sim.tick()` out of
   the timer script does not last: importing a new version brings the script back.
 - **REBUILD TAGS is not for a real machine.** It turns every tag back into a memory tag and starts the simulation.
 
