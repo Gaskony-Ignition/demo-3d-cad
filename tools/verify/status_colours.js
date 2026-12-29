@@ -337,15 +337,16 @@ async function rings(browser, quality) {
   });
   await p.goto(DOC(`cell3d?theme=dark-cool&camera=robot&hud=0&quality=${quality}`));
   await p.waitForFunction(() => window.__cellScene && window.__cellScene.getObjectByName('statusRing'), null, { timeout: 60000 });
-  // What stands in front of the ring from this camera comes away.
-  await p.evaluate(() => window.__cellScene.traverse(o => { if (/^(fenceRun|InfeedConveyor|Gripper)/.test(o.name)) o.visible = false; }));
+  // What stands in front of the ring from this camera comes away, and the ring is made a band: as
+  // drawn it is three pixels thick, nearly all of them blended with what is behind.
+  await p.evaluate(() => window.__cellScene.traverse(o => { if (/^(fenceRun|InfeedConveyor|Gripper)/.test(o.name)) o.visible = false; if (o.name === 'statusRing') o.scale.z = 6; }));
   for (const state of ['running', 'stopped', 'fault']) {
     told = state;
     await until(() => p.evaluate(c => document.getElementById('statepill').classList.contains(c), { running: 'run', stopped: 'idle', fault: 'flt' }[state]), 60000);
     const want = RECORD ? { running: '#46d07c', stopped: '#8b98a3', fault: '#f0565e' }[state] : ref.ring[state];
     let n = 0;
-    await until(async () => (n = await pixels(p, countHex, want)) >= 100, quality === 'hd' ? 40000 : 15000);
-    if (n < 100) say(`3D ${quality}: the ${state} ring should be drawn ${want}; ${n} pixels are`);
+    await until(async () => (n = await pixels(p, countHex, want)) >= 300, quality === 'hd' ? 40000 : 15000);
+    if (n < 300) say(`3D ${quality}: the ${state} ring should be drawn ${want}; ${n} pixels are`);
     got.ring[state] = want;
   }
   await p.unrouteAll({ behavior: 'ignoreErrors' });
