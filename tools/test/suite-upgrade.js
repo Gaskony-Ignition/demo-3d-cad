@@ -62,13 +62,16 @@ L.run('upgrade', [
   ['1.19.3 is set up, and the user makes it their own', async () => {
     if (await version() !== '1.19.3') throw new Error(`the gateway runs ${await version()}, not the published 1.19.3`);
     await L.call('setup.run');
-    await until('1.19.3 all green', async () => (await json('admin?cmd=check')).check.ok, 60000, 1000);
+    // 1.19.3 leaves the journal's name empty on about one new gateway in twenty (gate/flakes.md). That gateway
+    // is upgraded too, so the name is emptied here every time and RUN SETUP of the new version has to mend it.
+    await until('1.19.3 set up', async () => { const red = (await json('admin?cmd=check')).check.items.filter(i => !i.ok && !/JournalName reads ''/.test(i.detail));
+      if (red.length) throw new Error(red.map(i => i.key + ': ' + i.detail).join('; ')); return true; }, 60000, 1000);
     await rig({ configure: { tags: [{ name: 'MyPlc', tagType: 'Folder', tags: [{ name: 'PalletWidth', tagType: 'AtomicTag', valueSource: 'memory', dataType: 'Int4', value: 1165 }] }], policy: 'o' } });
     await rig({ configure: { parent: 'Line', tags: [{ name: 'MyOwnNote', tagType: 'AtomicTag', valueSource: 'memory', dataType: 'String', value: 'keep me' }], policy: 'o' } });
     for (const [t, c] of Object.entries(POINTED)) { const i = t.lastIndexOf('/'); await rig({ configure: { parent: t.slice(0, i), tags: [{ name: t.slice(i + 1), ...c }], policy: 'm' } }); }
     const alarms = (await config(RETUNED)).alarms; alarms[0].setpointA = LIMIT;
     await rig({ configure: { parent: 'Safety', tags: [{ name: RETUNED.split('/')[1], alarms }], policy: 'm' } });
-    await L.setTags(VALUES);
+    await L.setTags({ ...VALUES, 'Line/JournalName': '' });
     mine.sources = JSON.stringify(await sources());
     if (!/reference/.test(mine.sources) || !/expr/.test(mine.sources)) throw new Error('the tags were not pointed elsewhere: ' + mine.sources);
     await until('the user\'s gateway', async () => { await kept(); return true; });
@@ -103,6 +106,7 @@ L.run('upgrade', [
     const p = await open(b, '/setup');
     await press(p, 'Setup', 'Body/Left/Install/Body/R/Setup');
     await until('every row green', async () => { const c = (await json('admin?cmd=check')).check; if (!c.ok) throw new Error(c.items.filter(i => !i.ok).map(i => i.detail).join('; ')); return true; }, 60000, 1000);
+    await tagIs('Line/JournalName', EDGE ? 'EdgeJournal' : 'MachineDemo');
     await kept();
   }],
   ['pressing it a second time changes nothing', async () => {
