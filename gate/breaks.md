@@ -1,6 +1,6 @@
 # Breaks
 
-Commit `2dff14f`, the Edge batches on `cbb4966`. Each test was run against that commit broken on purpose, and has to fail.
+Commit `2dff14f`, and the batches whose tests changed later (page, scenery, Edge) on `e70d733`. Each test was run against that commit broken on purpose, and has to fail.
 `gate/break.py` holds the breaks, `gate/break.sh` runs one and `gate/break-all.sh` runs them all; `$WAIT_MS` cuts
 the waits short, so a failure takes seconds. Output is as printed, cut to 210 characters.
 
@@ -182,7 +182,7 @@ FAIL  3d page options: hud, watermark, theme, scene: watermark=0 left the label 
 FAIL  3d HD button switches the page to HD and back: HD: not within 8 s (last: false)
 FAIL  3d Geometry drawer: opens, all fifteen fields write their tag, closes: the cell rebuilt: not within 8 s (last: false)
 FAIL  3d Geometry presets: the page on the new pattern: not within 8 s (last: false)
-ok    3d a parts list changed on the gateway rebuilds an open page (3.2 s)
+ok    3d a parts list changed on the gateway rebuilds an open page (2.6 s)
 FAIL  3d the page says what is wrong: fault, stale data, no gateway: locator.waitFor: Timeout 8000ms exceeded.
   - waiting for locator('#faultbanner.show') to be visible
 FAIL  cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel: the turntable to turn: not within 8 s (last: false)
@@ -190,7 +190,7 @@ FAIL  cad viewer: a part picks and filters its alarms, a row frames its part: th
 FAIL  cad upload: STL, zip of STLs and STEP, each shown with its parts and kept byte for byte: the part names stored: not within 8 s (last: false)
 ok    cad upload: what is refused, and why (2.5 s)
 ok    cad delete: two presses, and the page falls back to the built-in model (3.2 s)
-ok    cad simulate: raise on four parts, a fifth is refused, acknowledge and clear each, then all (14.4 s)
+ok    cad simulate: raise on four parts, a fifth is refused, acknowledge and clear each, then all (12.0 s)
 models: 4 of 15 passed
 ```
 
@@ -224,26 +224,26 @@ sd light-cool 1366x640 Robot: label lbl-conv is 9 px
 sd light-cool 1366x640: the wrist is drawn at 1.455 m, the simulator has it at 1.155
 sd dark-cool 1366x640: from behind (x 6.4) the racking is in the way
 sd light-cool 1366x640: from behind (x 6.4) the racking is in the way
-sd light-cool 1920x1080 Overview: label lbl-grip is 9 px
-sd light-cool 1920x1080 Overview: label lbl-st1 is 9 px
-sd light-cool 1920x1080 Overview: label lbl-st2 is 9 px
-sd light-cool 1920x1080 Overview: label lbl-conv is 9 px
 sd dark-cool 1920x1080 Overview: label lbl-grip is 9 px
 sd dark-cool 1920x1080 Overview: label lbl-st1 is 9 px
 sd dark-cool 1920x1080 Overview: label lbl-st2 is 9 px
 sd dark-cool 1920x1080 Overview: label lbl-conv is 9 px
-sd light-cool 1920x1080 Robot: label lbl-grip is 9 px
-sd light-cool 1920x1080 Robot: label lbl-st1 is 9 px
-sd light-cool 1920x1080 Robot: label lbl-st2 is 9 px
-sd light-cool 1920x1080 Robot: label lbl-conv is 9 px
-sd light-cool 1920x1080: the wrist is drawn at 1.455 m, the simulator has it at 1.155
+sd light-cool 1920x1080 Overview: label lbl-grip is 9 px
+sd light-cool 1920x1080 Overview: label lbl-st1 is 9 px
+sd light-cool 1920x1080 Overview: label lbl-st2 is 9 px
+sd light-cool 1920x1080 Overview: label lbl-conv is 9 px
 sd dark-cool 1920x1080 Robot: label lbl-grip is 9 px
 sd dark-cool 1920x1080 Robot: label lbl-st1 is 9 px
 sd dark-cool 1920x1080 Robot: label lbl-st2 is 9 px
 sd dark-cool 1920x1080 Robot: label lbl-conv is 9 px
 sd dark-cool 1920x1080: the wrist is drawn at 1.455 m, the simulator has it at 1.155
-sd light-cool 1920x1080: from behind (x 6.4) the racking is in the way
+sd light-cool 1920x1080 Robot: label lbl-grip is 9 px
+sd light-cool 1920x1080 Robot: label lbl-st1 is 9 px
+sd light-cool 1920x1080 Robot: label lbl-st2 is 9 px
+sd light-cool 1920x1080 Robot: label lbl-conv is 9 px
+sd light-cool 1920x1080: the wrist is drawn at 1.455 m, the simulator has it at 1.155
 sd dark-cool 1920x1080: from behind (x 6.4) the racking is in the way
+sd light-cool 1920x1080: from behind (x 6.4) the racking is in the way
 cell3d-look: 40 of 384 checks failed
 ```
 
@@ -251,7 +251,7 @@ cell3d-look: 40 of 384 checks failed
 
 ```text
 3D hd: the running ring should be drawn #46d07c; 0 pixels are
-3D hd: the stopped ring should be drawn #8b98a3; 1 pixels are
+3D hd: the stopped ring should be drawn #8b98a3; 0 pixels are
 3D hd: the fault ring should be drawn #f0565e; 0 pixels are
 status-colours: 3 difference(s)
 ```
@@ -260,7 +260,7 @@ status-colours: 3 difference(s)
 
 ```text
 3D sd: the running ring should be drawn #46d07c; 0 pixels are
-3D sd: the stopped ring should be drawn #8b98a3; 1 pixels are
+3D sd: the stopped ring should be drawn #8b98a3; 0 pixels are
 3D sd: the fault ring should be drawn #f0565e; 0 pixels are
 status-colours: 3 difference(s)
 ```
