@@ -315,21 +315,24 @@ def _retrying(work):
 	raise Exception(u"could not write tags into [%s]: %s" % (PROVIDER, last))
 
 
-def _tree():
+def _tree(sim=True):
 	"""The demo's tags, with the journal's name in the configuration itself.
 
 	So it does not hang on one write to a tag that has only just been made: _writeAccepted.
 	"""
-	return MachineDemo.tagdata.tags(journalName())
+	return MachineDemo.tagdata.tags(journalName(), sim)
 
 
 def _tagsFix():
 	"""Add the tags, UDT members and alarms that are missing. What is there is left alone:
 	its value, its source and its settings. rebuildTags() is the one that overwrites."""
-	return _retrying(_addMissing)
+	# Whoever deleted Line/SimEnabled may have a PLC on these tags (docs/REAL-DATA.md), so a tree
+	# that is already there gets it back switched off. Only a new one starts the simulation.
+	new = not [n for n in _tree() if system.tag.exists(P.tag(n["name"]))]
+	return _retrying(lambda: _addMissing(new))
 
 
-def _addMissing():
+def _addMissing(new):
 	added = []
 	for udt in MachineDemo.tagdata.types():
 		path = u"_types_/%s" % udt["name"]
@@ -338,7 +341,7 @@ def _addMissing():
 			added.append(path)
 		else:
 			_addUnder(path, udt["tags"], added)
-	_addUnder(u"", _tree(), added)
+	_addUnder(u"", _tree(sim=new), added)
 	alarmed = _addAlarms()
 	_settle()
 	if not added and not alarmed:
@@ -661,18 +664,15 @@ def _journalCheck():
 
 	if not _hasDatabaseModule():
 		if flavour != u"LOCAL":
-			return False, (u"profile '%s' is a '%s' journal, not the LOCAL "
-			               u"one this edition needs - no database is "
-			               u"available to a 'DATASOURCE' profile here"
-			               % (JOURNAL, flavour))
+			ok, why = _journalTagCheck()
+			return ok, why or (u"profile '%s' was changed to a '%s' journal; left as it is" % (JOURNAL, flavour))
 		return True, (u"profile '%s' is Edge's own LOCAL journal - no "
 		              u"database, alarms still journalled internally"
 		              % JOURNAL)
 
 	if flavour != u"DATASOURCE":
-		return False, (u"profile '%s' is a '%s' journal, not 'DATASOURCE' - "
-		               u"this gateway can have a database and should be "
-		               u"using it" % (JOURNAL, flavour))
+		ok, why = _journalTagCheck()
+		return ok, why or (u"profile '%s' was changed to a '%s' journal; left as it is" % (JOURNAL, flavour))
 	try:
 		ds = cfg["settings"]["datasource"]
 	except (JThrowable, Exception):
@@ -682,8 +682,9 @@ def _journalCheck():
 		return ok, why or (u"profile '%s' writes to '%s', a connection of this "
 		                   u"gateway's own; left as it is" % (JOURNAL, ds))
 	if ds != DB:
-		return False, (u"profile '%s' writes to '%s', not this demo's '%s'"
-		               % (JOURNAL, ds, DB))
+		return False, (u"profile '%s' writes to '%s', which is not a connection of this "
+		               u"gateway. Point it at one, or delete it and press RUN SETUP"
+		               % (JOURNAL, ds))
 	ok, why = _journalTagCheck()
 	if not ok:
 		return False, why
@@ -714,6 +715,8 @@ def _journalFix():
 		return u"alarm journal '%s' is Edge's own and already exists - " \
 		       u"nothing created, %s written" % (journalName(),
 		                                         JOURNAL_NAME_TAG)
+	if _resource("alarm-journal", JOURNAL) is not None:
+		return u"alarm journal profile '%s' is there and was left as it is" % JOURNAL
 	if not _hasDatabaseModule():
 		what = _upsert("alarm-journal", JOURNAL, JOURNAL_CONFIG_LOCAL,
 		               "Machine HMI Demo's own alarm journal - this edition "
@@ -758,11 +761,14 @@ def _simCheck():
 	if v.get("enabled") is None:
 		return False, u"the simulation tags are not readable - write the tags first"
 	if not v.get("enabled"):
-		# Switched off on purpose, by hand or because a PLC drives the tags.
-		return True, u"switched off (Line/SimEnabled) and left off; SIMULATION ON starts it"
+		# By hand, or because a PLC drives the tags.
+		return True, (u"OFF, and left off: the buttons that need it say so. "
+		              u"SIMULATION ON starts it, unless a PLC drives these tags")
 
-	probe = ["Robot/J1_deg", "Robot/J2_deg", "Robot/Lift_mm",
-	         "Robot/Vacuum_kPa", "Safety/AirPressure_kPa"]
+	probe = P.ours(["Robot/J1_deg", "Robot/J2_deg", "Robot/Lift_mm",
+	                "Robot/Vacuum_kPa", "Safety/AirPressure_kPa"])
+	if len(probe) < 5:
+		return True, u"on; it leaves alone the tags that are pointed elsewhere"
 	before = P.read(probe)
 	JThread.sleep(1400)
 	after = P.read(probe)
@@ -780,7 +786,8 @@ def _simFix():
 	mapping.update(P.operatorRelease())
 	for n in P.FAULTS:
 		mapping["Faults/%s" % n] = False
-	P.write(mapping)
+	mine = set(P.ours(mapping.keys()))
+	P.write(dict((p, v) for p, v in mapping.items() if p in mine))
 	_writeAccepted("Line/SimEnabled", True)
 	MachineDemo.sim.clearInternals()
 	return u"simulation enabled with every fault cleared"
@@ -867,10 +874,11 @@ def check():
 			LOG.warn("check %s failed: %s" % (key, traceback.format_exc()))
 		rows.append({"key": key, "title": title, "ok": bool(ok),
 		             "detail": detail, "fixable": fixFn is not None,
-		             "why": why})
+		             "why": why, "off": key == "simulation" and P.readOne("Line/SimEnabled") is False})
 	c = MachineDemo.tagdata.counts()
 	return {"items": rows,
 	        "ok": all(r["ok"] for r in rows),
+	        "note": u"the simulation is OFF" if any(r["off"] for r in rows) else u"",
 	        "version": P.VERSION,
 	        "provider": PROVIDER,
 	        "cell": u"%s - %s" % (P.CELL_OWNER, P.CELL_NAME),

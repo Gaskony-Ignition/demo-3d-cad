@@ -5,16 +5,11 @@
 //
 //   tools/test/run.sh upgrade [<new zip>]        a standard gateway, through its own Import Project page
 //   tools/test/run.sh upgrade-edge [<new zip>]   Edge, by replacing the project folder (docs/EDGE.md)
-const fs = require('fs');
-const path = require('path');
-const { execFileSync } = require('child_process');
 const L = require('./lib.js');
+const over = require('./over.js');
 const { until, comp, open, tag, tagIs, tagHolds, rig, json } = L;
 
-const ROOT = path.join(__dirname, '..', '..');
-const NEW = process.env.NEW_ZIP;                       // absent: the working tree
 const EDGE = process.env.EDITION === 'edge';
-const env = Object.fromEntries(fs.readFileSync(path.join(__dirname, '.gateway', 'env'), 'utf8').trim().split('\n').map(l => l.split('=')));
 const version = async () => (await json('admin?cmd=version')).version;
 const press = async (p, view, name) => { const c = comp(p, view, name); await until(`${name} to be enabled`, () => c.isEnabled()); await c.click(); };
 
@@ -77,13 +72,7 @@ L.run('upgrade', [
     await until('the user\'s gateway', async () => { await kept(); return true; });
   }],
   ['the new version goes over it', async b => {
-    if (EDGE) { execFileSync(path.join(ROOT, 'tools/test/gateway.sh'), ['deploy', ...(NEW ? [NEW] : [])], { cwd: ROOT }); }
-    else {
-      const zip = execFileSync(path.join(ROOT, 'tools/test/gateway.sh'), ['zip', ...(NEW ? [NEW] : [])], { cwd: ROOT, encoding: 'utf8' }).trim();
-      await importProject(b, zip);
-    }
-    const want = JSON.parse(fs.readFileSync(path.join(ROOT, 'project', 'project.json'), 'utf8')).title.match(/v([\d.]+)/)[1];
-    await until(`version ${want}`, async () => { const v = await version(); if (v !== want) throw new Error(v); return true; }, 60000, 500);
+    await over(b);
     await until('its tags back', async () => { await kept(); return true; }, 60000, 500);
   }],
   ['before RUN SETUP every button that needs a new tag says that Setup must be run', async b => {
@@ -124,27 +113,3 @@ L.run('upgrade', [
     await L.call('api.setSpeed', 2); await kept();
   }],
 ]);
-
-// Config, Platform, Projects, Import Project, as on the gateway's own page.
-async function importProject(b, zip) {
-  const pg = await b.newPage({ viewport: { width: 1500, height: 1000 } });
-  await pg.goto(`${L.BASE}/web/home`);
-  const login = pg.getByText('Log In', { exact: true }).first();
-  // A new gateway lays one or two notices over the page first.
-  await until('Log In to be free to press', async () => {
-    for (const t of ['Agree & Close', 'start from scratch']) { const x = pg.locator(`button:has-text("${t}")`).first(); if (await x.isVisible()) await x.click({ timeout: 2000 }).catch(() => {}); }
-    return login.click({ timeout: 1000 }).then(() => true, () => false);
-  }, 90000);
-  await pg.locator('input[name=username]').fill(env.GATEWAY_ADMIN_USERNAME); await pg.keyboard.press('Enter');
-  await pg.locator('input[name=password]').fill(env.GATEWAY_ADMIN_PASSWORD); await pg.keyboard.press('Enter');
-  await pg.getByText('Platform', { exact: true }).first().click(); await pg.getByText('Projects', { exact: true }).first().click();
-  await pg.locator('button:has-text("Import Project")').click();
-  const m = pg.locator('.MuiModal-root').last();
-  await m.locator('#project-file-id-input').setInputFiles(zip);
-  const name = m.locator('#project-name-id-input'); await name.fill(''); await name.pressSequentially(L.PROJECT);
-  await m.locator('#allow-overwrite-id').click();
-  const go = m.locator('button:has-text("Import")').last(); await until('Import to be enabled', () => go.isEnabled()); await go.click();
-  await m.waitFor({ state: 'detached', timeout: 120000 });
-  // The gateway's own web page logs errors of its own; they are not this project's.
-  L.expectError(/./); await pg.close();
-}

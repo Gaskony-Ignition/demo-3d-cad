@@ -10,7 +10,7 @@ The colour was right and the check wanted 100 pixels of it. The ring is three pi
 blended with what is behind. Measured in HD: 108 exact pixels on one opening of the page and 98 on the next, whatever
 the arm was doing; moving the ring 2 mm gives 93, and 10 mm gives 66. The camera eases to rest frame by frame and does not stop on
 the same millimetre each time. The check now makes the ring a band six times as deep, as it already did with the
-light beams, which gives 686 to 1410, and wants 300. `breaks.md`, "page", shows it failing on a wrong colour.
+light beams, which gives 686 to 1410, and wants 300. `breaks.md` on the candidate branch, "page", shows it failing on a wrong colour.
 
 **RUN SETUP left the alarm journal's name empty**, about once in twenty first runs on a new gateway, in 1.19.3 and
 1.20.0. The cause is found and fixed.

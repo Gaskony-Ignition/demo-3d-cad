@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Every break in gate/breaks.md, one after the other on two gateways (standard, then Edge), and the
-# record written from what they print: gate/break-all.sh [batch...]. About 40 minutes.
+# Every break in gate/break.py, one after the other on two gateways (standard, then Edge), and the
+# output kept in $OUT (gate/breaks_md.py turns it into gate/breaks.md on the candidate branch): gate/break-all.sh [batch...]. About 40 minutes.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export A11Y_CHECK=${A11Y_CHECK:?}
@@ -13,6 +13,8 @@ b inner "$O" "ONLY=cad $M" "ONLY=Geometry $M"
 b page "$M" "ONLY='open guard' $O" "$V/cell3d_look.js --quality=sd" "$V/status_colours.js --part=hd" "$V/status_colours.js --part=scene"
 b library "$R" "ONLY='STOP LINE' $O" "ONLY='TAKE MANUAL' $O"
 b stopped "$O" "ONLY='EJECT PALLET' WAIT_MS=90000 $O" "ONLY='signed out' $R" "ONLY='parts list' $M"
+b simoff "ONLY='with the simulation off' $O" "ONLY='a journal its user' $R"
+b claims "ONLY='cannot be' $O" "ONLY='every button whose' $O" "ONLY='with the simulation off, START' $O" "ONLY='a tag that refuses' $R"
 b refused "ONLY='keeps at a write' $R"
 rows=(); for r in simulation tags udt config alarms journal database tagProvider; do rows+=("WAIT_MS= node gate/mend.js; ONLY='repairs the $r row' $R"); done
 rows[0]="ONLY='starts a simulation' $R"
@@ -30,6 +32,8 @@ b hud "$V/status_colours.js --part=hud"
 b a11y "tools/test/a11y.sh /alarms"
 b box "$V/scrollbar_sweep.js" "ONLY='cannot be' $O" "ONLY='sign in, see' $N"
 b setup "WAIT_MS=20000 node tools/test/suite-setup.js"
+tools/test/gateway.sh down
+b plc "WAIT_MS=40000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
 b upgrade "WAIT_MS=40000 node tools/test/suite-upgrade.js" "ONLY='is set up' node tools/test/suite-upgrade.js"
 tools/test/gateway.sh down

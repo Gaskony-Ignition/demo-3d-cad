@@ -158,7 +158,7 @@ const HEALTHY = { 'Safety/InterfacesOK': true, 'Safety/GuardsClosed': true, 'Rob
 const all = (what, want) => until(what, async () => { const k = Object.keys(want), v = await L.tags(k), off = k.filter((t, i) => v[i] !== want[t]);
   if (off.length) throw new Error(off.map(t => `${t} is ${v[k.indexOf(t)]}`).join(', ')); return true; }, 8000);
 for (const [how, on, motors] of [['the line stopped', { 'Operator/LineStopped': true }, true], ['the line in Manual', { 'Line/Mode': 'Manual' }, true],
-  ['the motors off', { 'Operator/MotorsOff': true }, false], ['the simulation off', { 'Line/SimEnabled': false }, true]]) {
+  ['the motors off', { 'Operator/MotorsOff': true }, false]]) {
   test(`every fault shows and clears with ${how}`, async b => {
     for (const [f, effect] of Object.entries(EFFECT)) for (const first of [true, false]) {
       await fresh(); const when = `${f}, raised ${first ? 'before' : 'after'}`;
@@ -268,6 +268,51 @@ test('each fault: INJECT raises its alarm, CLEAR clears it', async b => {
     await press(p, 'Setup', `Body/Right/Faults/Body/Fault${f}/B/Clr`); await tagHolds('Faults/' + f, false);
     await until(`the ${alarm} alarm gone`, async () => !(await alarms()).some(a => a.name.includes(alarm) && a.active));
   }
+});
+test('with the simulation off, the simulator writes nothing at all', async b => {
+  // Everything but the three alarm summaries, which the screens need whoever drives the tags.
+  const names = (await L.call('tagdata.paths')).filter(t => !/^Line\/Alarm/.test(t)), stamps = async () => (await L.rig({ stamps: names })).result;
+  await L.call('sim.switchOff'); await tagIs('Line/Running', false);
+  // Work left lying about for it: a fault, a jog bit, a pallet to eject, a move of the lift.
+  await L.setTags({ 'Faults/WrapperFilmFeed': true, 'Robot/JogUp': true, 'Operator/Eject1': true, 'Operator/SeekLift': true, 'Line/Mode': 'Manual' });
+  const before = await stamps(); const n = await L.call('sim.ticks');
+  await until('twenty ticks', async () => await L.call('sim.ticks') >= n + 20, 30000);
+  const after = await stamps(), moved = names.filter((t, i) => after[i] !== before[i]);
+  if (moved.length) throw new Error('written: ' + moved.join(', '));
+  await L.setTags({ 'Robot/JogUp': false, 'Operator/Eject1': false });
+});
+test('with the simulation off, START LINE and Setup say so, and so does every press that needs it', async b => {
+  const p = await open(b, '/setup'); await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOff'); await tagIs('Line/SimEnabled', false);
+  const off = async (view, name) => { await press(p, view, name); const pop = p.locator('#popup-notDone'); await pop.getByText('The simulation is off').waitFor();
+    await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); };
+  await press(p, 'Setup', INSTALL + 'Check'); await until('Setup says it is off', async () => /check -> OK; the simulation is OFF/.test(await comp(p, 'Setup', 'Body').innerText()));
+  await until('and so does its row', async () => /Cell simulation[\s\S]*OFF, and left off/.test(await comp(p, 'Setup', 'Body').innerText()));
+  await press(p, 'Setup', INSTALL + 'Reset'); await until('RESET DEMO refused', async () => /reset -> FAILED/.test(await comp(p, 'Setup', 'Body').innerText()));
+  await off('Setup', 'Body/Right/Faults/Body/FaultConveyorJam/B/Inj'); await off('Setup', 'Body/Right/Faults/Body/ClearAll'); await tagHolds('Faults/ConveyorJam', false);
+  await p.goto(L.url('/overview')); await L.settled(p);
+  await textIs(p, 'Overview', 'Body/Rail/LineBtns/StartLine', 'simulation is off'); await off('Overview', 'Body/Rail/LineBtns/StartLine'); await off('Overview', 'Body/Rail/Zones/CardZ2/Btns/Stop');
+  await p.goto(L.url('/manual')); await L.settled(p); await press(p, 'Manual', 'Banner/Sim/SimMt'); await off('Manual', SERVICE + 'R2/TakeManual');
+  await p.goto(L.url('/setup')); await L.settled(p); await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOn'); await tagIs('Line/Running', true);
+  await p.goto(L.url('/overview')); await L.settled(p); await until('START LINE as usual', async () => (await text(p, 'Overview', 'Body/Rail/LineBtns/StartLine')).trim() === 'START LINE');
+});
+// Every other button that writes, with the tag it writes refusing it.
+const REFUSED = [['/manual', 'Manual', SERVICE + 'R2/ToAuto', 'Line/Mode'], ['/manual', 'Manual', GRIP + 'R1/CupsDn', 'Robot/GripperClosed'], ['/manual', 'Manual', GRIP + 'R1/CupsUp', 'Robot/GripperClosed'],
+  ['/manual', 'Manual', GRIP + 'R2/VacOn', 'Robot/Vacuum_kPa'], ['/manual', 'Manual', GRIP + 'R2/VacOff', 'Robot/Vacuum_kPa'], ['/manual', 'Manual', LIFT + 'Row3/ResetAxis', 'Robot/FaultText'],
+  ['/manual', 'Manual', SERVICE + 'R2/MOff', 'Operator/MotorsOff'], ['/manual', 'Manual', ST + 'S1/E1', 'Operator/Eject1'], ['/manual', 'Manual', SERVICE + 'R1/Home', 'Operator/SeekLift'], ['/manual', 'Manual', LIFT + 'Jogs/JogUp', 'Robot/JogUp'],
+  ['/setup', 'Setup', 'Body/Right/Faults/Body/FaultConveyorJam/B/Inj', 'Faults/ConveyorJam'], ['/setup', 'Setup', 'Body/Right/Faults/Body/FaultConveyorJam/B/Clr', 'Faults/ConveyorJam'], ['/setup', 'Setup', 'Body/Right/Faults/Body/ClearAll', 'Faults/ConveyorJam'],
+  ['/setup', 'Setup', 'Body/Side/Speed/Body/Sim/SimOff', 'Line/SimEnabled'], ['/setup', 'Setup', 'Body/Side/Speed/Body/Sim/SimOn', 'Line/SimEnabled']];
+test('every button whose tag refuses says so', async b => {
+  const p = await open(b, '/manual'), pop = p.locator('#popup-notDone'); let at = '';
+  for (const [route, view, name, t] of REFUSED) {
+    if (route !== at) { await p.goto(L.url(at = route)); await L.settled(p);
+      if (route === '/manual') { await press(p, 'Manual', 'Banner/Sim/SimMt'); await enabled(p, 'Manual', SERVICE + 'R2/TakeManual'); await press(p, 'Manual', SERVICE + 'R2/TakeManual'); await tagIs('Line/Mode', 'Manual'); } }
+    const i = t.lastIndexOf('/'), lock = on => L.rig({ configure: { parent: t.slice(0, i), tags: [{ name: t.slice(i + 1), readOnly: on }] } });
+    await lock(true);
+    try { await press(p, view, name); await pop.getByText('did not accept it').waitFor().catch(e => { throw new Error(`${name} said nothing`); }); }
+    finally { await lock(false); }
+    await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' });
+  }
+  if (await tag('Line/Mode') !== 'Manual' && at === '/manual') throw new Error('the mode moved');
 });
 test('REBUILD TAGS warns first, then puts every tag back to the default', async b => {
   await L.rig({ configure: { parent: 'Config', tags: [{ name: 'Layers', value: 4 }] } }); await tagIs('Config/Layers', 4);

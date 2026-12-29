@@ -276,7 +276,8 @@ is still a plain folder and carries values passes the `udt` row and is left as i
 ### Setup adds, REBUILD TAGS overwrites
 
 `setup.run()` and `setup.fix()` create what does not exist and change nothing that does: not a value,
-a source, a UDT, an alarm's settings, a database connection, a journal, or a simulation switched off.
+a source, a UDT, an alarm's settings, a database connection, a journal of any type, or a simulation switched off.
+On a tree that is already there a missing `Line/SimEnabled` is made `False`; only a new tree starts the simulation.
 An alarm is added only where its tag has none of that name. That makes RUN SETUP the step after an
 upgrade. Until it is pressed, a button that needs a tag the gateway does not have yet opens a popup
 that says so (`Machine/NotDone`); the rest of the demo runs on.
@@ -284,6 +285,13 @@ that says so (`Machine/NotDone`); the rest of the demo runs on.
 `setup.rebuildTags()`, the REBUILD TAGS button behind a warning, writes all 143 tags again from the
 project's copy. Values go to their defaults and a tag pointed at a PLC becomes a memory tag. Nothing
 else calls it.
+
+### Who writes, and what a refused write does
+
+The simulator writes only while `Line/SimEnabled` is true, and only tags whose `valueSource` is `memory`. The one other
+writer on the timer is `ui.publishAlarms()`, for the three `Line/Alarm*` tags. `api.*` and `cad.sim*` raise
+`plant.NotDone` when a tag is missing or refuses its value, and when the simulation they need is off. The screens show that
+message in `Machine/NotDone`; the Setup console shows it as FAILED.
 
 ### Setup items
 

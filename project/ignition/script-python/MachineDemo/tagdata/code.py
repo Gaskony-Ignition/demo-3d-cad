@@ -85,14 +85,14 @@ def _below(name, display, priority, notes, setpoint, deadband, onDelay=2):
 	        "timeOnDelaySeconds": onDelay}
 
 
-def _line(journal=""):
+def _line(journal="", sim=True):
 	return _folder("Line", [
 		_bool("Running", True),
 		_str("Mode", "Auto"),
 		_float("CasesPerMin", 0.0, "cases/min", 0.0, 30.0, "#,##0.0"),
 		_float("CycleTime_s", P.CYCLE_S, "s", 0.0, 40.0, "#,##0.00"),
 		_int("CasesTotal", 0),
-		_bool("SimEnabled", True),
+		_bool("SimEnabled", sim),
 		_float("SimSpeed", 1.0, "x", 0.25, 10.0, "#,##0.00"),
 		_int("ShiftTarget", 1800),
 		# 8-hour shift CasesTotal counts; a tag, not module state, so it survives a project scan.
@@ -384,10 +384,10 @@ def _operator():
 	               "Requests from the screens. On a real cell these are the bits the PLC reads.")
 
 
-def tags(journal=""):
-	"""The demo's top-level nodes, as system.tag.configure() expects them; journal is Line/JournalName's value."""
+def tags(journal="", sim=True):
+	"""The demo's top-level nodes for system.tag.configure(), with the values of Line/JournalName and SimEnabled."""
 	# Write types() into _types_ first, or the Robot instance has no definition.
-	return [_config(), _line(journal), _safety(), _robot(), _pallet(), _conveyor(),
+	return [_config(), _line(journal, sim), _safety(), _robot(), _pallet(), _conveyor(),
 	        _zones(), _operator(), _faults(), _cadSim()]
 
 

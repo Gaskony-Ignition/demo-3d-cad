@@ -12,6 +12,9 @@ that release instead of the working tree. It needs Docker, Node.js with Playwrig
 from the Releases page. A page error or console error in any suite fails it. Without a graphics card the 3D pages draw a
 few frames a second, so the 3D suites take minutes.
 
+A test counts when it fails on a broken demo. `gate/break.py` holds the breaks, `gate/break-all.sh` runs them, and each release
+candidate carries the output for its own commit in `gate/breaks.md`.
+
 The test gateway has one route the release does not, `testrig` (`tools/test/rig/`): it calls a
 `MachineDemo` function and reads tags, as the Designer's Script Console would.
 
@@ -23,8 +26,12 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | RUN SETUP on a new gateway, one press | Setup | `tools/test/suite-setup.js` "one press" | operator |
 | Upgrade from the published 1.19.3 by Import Project, with values, sources and an alarm the user changed: before RUN SETUP, RUN SETUP, after it | standard gateway | `tools/test/suite-upgrade.js` | upgrade |
 | The same upgrade by replacing the project folder | Edge | `tools/test/suite-upgrade.js` | upgrade-edge |
+| A gateway changed over to a PLC (`docs/REAL-DATA.md`): the import, RUN SETUP, 30 s after it, and the simulation's buttons write nothing to it | standard gateway | `tools/test/suite-plc.js` | plc |
+| The same on Edge | Edge | `tools/test/suite-plc.js` | plc-edge |
 | REBUILD TAGS: the warning, Close, Rebuild all tags | Setup | `tools/test/suite-operator.js` "REBUILD TAGS" | operator |
-| A press the gateway cannot carry out: the popup, Open Setup, Close | Overview, Manual | `tools/test/suite-operator.js` "cannot be carried out" | operator |
+| A press the gateway cannot carry out: the popup, Open Setup, Close | every button that writes | `tools/test/suite-operator.js` "cannot be carried out", "every button whose tag refuses" | operator |
+| Any of it before RUN SETUP has ever been run | Setup, Script Console | `tools/test/suite-setup.js` "before RUN SETUP" | operator |
+| Simulation off: nothing is written; START LINE, Setup and each press say so | Overview, Manual, Setup | `tools/test/suite-operator.js` "with the simulation off" | operator |
 | Sign in, account popup, Sign out | every page | `tools/test/suite-nav.js` "Sign in in", "sign in, see" | nav |
 | Open `/signin`: signed out, and signed in already | page route | `tools/test/suite-nav.js` "/signin asks" | nav |
 | Nav tabs, by click, Enter and Space, on all six pages | every page | `tools/test/suite-nav.js` "nav bar on" | nav |
@@ -43,7 +50,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | Guard opened during a move | Manual | `tools/test/suite-operator.js` "open guard" | operator |
 | CUPS UP, CUPS DOWN, VACUUM ON, VACUUM OFF | Manual | `tools/test/suite-operator.js` "gripper" | operator |
 | MOTORS ON, MOTORS OFF | Manual | `tools/test/suite-operator.js` "MOTORS OFF" | operator |
-| Each of the five faults raised and cleared with the line stopped, in Manual, with motors off and with the simulation off | Setup, Manual | `tools/test/suite-operator.js` "every fault shows", "wrapper fault cleared" | operator |
+| Each of the five faults raised and cleared with the line stopped, in Manual and with motors off | Setup, Manual | `tools/test/suite-operator.js` "every fault shows", "wrapper fault cleared" | operator |
 | RESET AXIS | Manual | `tools/test/suite-operator.js` "RESET AXIS" | operator |
 | EJECT PALLET 1 and 2, stopped and running | Manual | `tools/test/suite-operator.js` "EJECT PALLET 1" | operator |
 | EJECT PALLET while the arm is placing on it | Manual | `tools/test/suite-operator.js` "EJECT PALLET in" | operator |
@@ -67,6 +74,8 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | Simulate alarm: raise, Ack, Clear, Ack all, Clear all | CAD | `tools/test/suite-models.js` "cad simulate" | models |
 | Upload, STEP, restart, upgrade and backup on Edge | CAD on Edge | `tools/test/suite-edge.js` | edge |
 | GET `admin`, every read | WebDev | `tools/test/suite-routes.js` "admin reads" | routes |
+| `MachineDemo.api` and `cad.simRaise` when the tag refuses | Script Console | `tools/test/suite-routes.js` "a tag that refuses" | routes |
+| RUN SETUP with a journal its user changed | Setup | `tools/test/suite-routes.js` "a journal its user" | routes |
 | Setup's write of the journal name refused, then accepted | Setup | `tools/test/suite-routes.js` "keeps at a write" | routes |
 | GET `admin`, signed out: nothing about another provider's alarms | WebDev | `tools/test/suite-routes.js` "signed out" | routes |
 | Any write to `admin`, by GET, POST, PUT, DELETE, PATCH | WebDev | `tools/test/suite-routes.js` "admin refuses" | routes |
@@ -77,7 +86,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | `Machine/Scene` changed on the gateway: an open page rebuilds the cell | 3D cell | `tools/test/suite-models.js` "3d a parts list" | models |
 | Status colours in six themes, SD and HD | every page | `tools/verify/status_colours.js` | colours |
 | Labels, fit, scenery and arm height of the 3D cell, SD and HD | 3D cell | `tools/verify/cell3d_look.js` | look |
-| Every page and popup without a stray scroll bar, 1366x640 to 1920x1080 | every page | `tools/verify/scrollbar_sweep.js` | scroll |
+| Every page and popup without a stray scroll bar, 1366x640 to 1920x1080; also with five faults standing, the Geometry drawer open and the HISTORICAL tab | every page | `tools/verify/scrollbar_sweep.js` | scroll |
 | Use by keyboard and screen reader, WCAG 2.1 AA | every page | `a11y.json` and the checker in `$A11Y_CHECK` | a11y |
 
 ## Suites
@@ -96,6 +105,8 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | a11y | `tools/test/run.sh a11y` |
 | upgrade | `tools/test/run.sh upgrade` |
 | upgrade-edge | `tools/test/run.sh upgrade-edge` |
+| plc | `tools/test/run.sh plc` |
+| plc-edge | `tools/test/run.sh plc-edge` |
 
 ## Not automated here
 

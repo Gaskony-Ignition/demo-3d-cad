@@ -53,7 +53,7 @@ async function tagHolds(p, want, ms) {
 }
 // Everything back to a running line, for the start of a test.
 async function fresh() {
-  await call('api.reset'); await call('api.setSpeed', 1); await call('api.setGeometry', 'default');
+  await setTags({ 'Line/SimEnabled': true }); await call('api.reset'); await call('api.setSpeed', 1); await call('api.setGeometry', 'default');
   await rig({ unshelve: true, ackAll: true });
 }
 // The identity provider's own two pages: the user name, then the password. The account is the

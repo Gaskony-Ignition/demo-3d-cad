@@ -26,8 +26,8 @@ becomes real everywhere at once.
 | --- | --- | --- |
 | `[MachineDemo]Robot/*` | memory tags written by the simulator | OPC tags on the robot controller or the PLC |
 | `Robot` UDT | one instance, no device | one instance **per arm**, parameterised with the device name |
-| `Line/SimEnabled`, `SimSpeed` | control the simulation | deleted, they mean nothing |
-| `CellSim` timer script | runs the model and publishes the alarm summary tags twice a second | `sim.tick()` removed; `ui.publishAlarms()` stays, the alarm screens read its tags |
+| `Line/SimEnabled` | switches the simulation | **off, before anything else is changed**: SETUP, SIMULATION OFF |
+| `CellSim` timer script | runs the model and publishes the alarm summary tags twice a second | unchanged: with the simulation off it only publishes the alarm summaries, which the alarm screens read |
 | `Operator/*` | requests the screens write and the simulator obeys | the bits the PLC reads: stop line, stop zone, motors off, move lift, eject |
 | `MachineDemo.api` | unchanged | unchanged |
 | `cell3d` page | unchanged | unchanged |
@@ -38,8 +38,20 @@ type already carries the nineteen members, their engineering ranges and the
 fault alarm. Pointing it at a real controller is done once on the type;
 a four-robot cell is four instances.
 
-RUN SETUP leaves a re-pointed tag alone, so it stays safe after an upgrade. REBUILD TAGS does not: it
-turns every tag back into a memory tag.
+### What keeps the simulator off a PLC
+
+- **Switched off, it writes nothing.** `Line/SimEnabled` stays as you left it through an import and RUN SETUP.
+- **It never writes a tag that is pointed elsewhere**, switched on or off: before each write it asks the tag for its
+  value source, and writes memory tags only. Nor do INJECT, CLEAR and RESET DEMO, which refuse while the simulation is off.
+- **If `Line/SimEnabled` was deleted**, as this page used to say, RUN SETUP puts it back switched off. Taking `sim.tick()` out of
+  the timer script does not last: importing a new version brings the script back.
+- **REBUILD TAGS is not for a real machine.** It turns every tag back into a memory tag and starts the simulation.
+
+The operator's buttons, RESET AXIS among them, do write to the PLC, because that is their job: whatever `Operator/*`, `Robot/JogUp`, `Robot/JogDown`,
+`Line/Mode` and the gripper tags are pointed at. Point `Operator/*` at the bits the PLC reads; while they are memory tags and the
+simulation is off, those buttons say that nothing would act on them.
+
+`tools/test/run.sh plc` upgrades a gateway changed over like this and counts what reaches the PLC.
 
 ## The question that decides the job
 
@@ -88,9 +100,9 @@ Both already work the way a real machine works, which was deliberate.
   there with no change.
 - **Manual movement** already has the correct split. The HMI sets a momentary
   bit (`Robot/JogUp`) and something else owns the motion. Today that is the
-  simulator; on a real cell it is the PLC. The screen does not change at all,
-  including the watchdog that clears a jog bit if the session that set it
-  disappears.
+  simulator; on a real cell it is the PLC. The screen does not change at all. The
+  watchdog that clears a jog bit when the session that set it disappears is
+  the simulator's, so **the PLC needs one of its own**.
 
 This matters in the meeting: the demo is not pretending about the control
 model. A screen that moved an axis itself would carry on moving it after the

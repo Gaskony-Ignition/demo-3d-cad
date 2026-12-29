@@ -101,7 +101,7 @@ for (const [key, broken] of Object.entries(BREAKS)) test(`setup.fix repairs the 
   await rowIs(key, true); await until('every row green', async () => (await json('admin?cmd=check')).check.ok, 40000, 1000);
 });
 test('setup.fix starts a simulation that was switched off, and setup.run leaves it off', async () => {
-  await L.setTags({ 'Line/SimEnabled': false }); await tagIs('Line/Running', false);
+  await call('sim.switchOff'); await tagIs('Line/Running', false);
   await call('setup.run'); await tagHolds('Line/SimEnabled', false);
   await call('setup.fix', 'simulation'); await tagIs('Line/Running', true);
 });
@@ -117,6 +117,21 @@ test('setup keeps at a write the gateway refuses, and says so if it stays refuse
     await name({ readOnly: false }); await fixing;
   } finally { await name({ readOnly: false }); }
   await tagIs('Line/JournalName', 'MachineDemo'); await rowIs('journal', true);
+});
+test('RUN SETUP leaves a journal its user changed to another type alone', async () => {
+  await L.rig({ journalType: 'LOCAL' });
+  await call('setup.run'); await call('setup.fix', 'journal'); await rowIs('journal', true);
+  const now = (await L.rig({ journalType: 'read' })).result; if (now !== 'LOCAL') throw new Error(`the user's LOCAL journal is a ${now} one now`);
+  await L.rig({ deleteResource: ['alarm-journal', 'MachineDemo'] }); await call('setup.fix', 'journal'); await rowIs('journal', true);
+});
+test('a tag that refuses: no api call says it worked', async () => {
+  for (const [t, ...c] of [['Faults/ConveyorJam', 'api.setFault', 'ConveyorJam', true], ['Line/Mode', 'api.setMode', 'Manual'], ['Line/SimSpeed', 'api.setSpeed', 2], ['Robot/JogUp', 'api.setJog', 'up', true],
+    ['Safety/GuardsClosed', 'api.setGuards', false], ['Config/Layers', 'api.setGeometry', 'euro-tall'], ['Line/Mode', 'api.reset'], ['CadSim/Sim1/Part', 'cad.simRaise', 'base', 'High']]) {
+    const i = t.lastIndexOf('/'), lock = on => L.rig({ configure: { parent: t.slice(0, i), tags: [{ name: t.slice(i + 1), readOnly: on }] } });
+    await lock(true); let said = ''; try { await call(...c); } catch (e) { said = e.message; } finally { await lock(false); }
+    if (!/did not accept it/.test(said)) throw new Error(`${c[0]} with ${t} refusing: ${said || 'it said it worked'}`);
+  }
+  await L.fresh();
 });
 test('signed out, no route names an alarm of another tag provider', async () => {
   await L.rig({ addProvider: 'SomebodyElse' });

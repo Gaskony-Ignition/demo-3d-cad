@@ -2240,7 +2240,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/GripperClosed\"], [True])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -2305,7 +2305,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/GripperClosed\"], [False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -2392,7 +2392,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/Vacuum_kPa\", \"[MachineDemo]Robot/GripperClosed\"], [-62.4, True])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(True, -62.4)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -2457,7 +2457,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/Vacuum_kPa\", \"[MachineDemo]Robot/GripperClosed\"], [0.0, False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(False, 0.0)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4028,7 +4028,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/Fault\", \"[MachineDemo]Robot/FaultText\", \"[MachineDemo]Faults/RobotAxisFault\"], [False, \"\", False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.resetAxis()"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4498,7 +4498,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Line/Mode\"], [\"Manual\"])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMode('Manual')"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4564,7 +4564,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Line/Mode\"], [\"Auto\"])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMode('Auto')"
                                   },
                                   "scope": "G",
                                   "type": "script"

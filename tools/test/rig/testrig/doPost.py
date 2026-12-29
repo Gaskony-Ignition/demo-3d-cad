@@ -18,6 +18,17 @@ def doPost(request, session):
 		P = MachineDemo.plant
 		if body.get('everyAlarm'):
 			return {'json': {'ok': True, 'result': [unicode(e.getSource()) for e in system.alarm.queryStatus()]}}
+		if body.get('scan'):
+			system.project.requestScan()
+		if body.get('stamps'):
+			# When each tag was last written, in ms: a write of the same value moves it too.
+			qvs = system.tag.readBlocking([P.tag(t) for t in body['stamps']])
+			return {'json': {'ok': True, 'result': [q.timestamp.getTime() if q.timestamp else 0 for q in qvs]}}
+		if body.get('journalType'):
+			S = MachineDemo.setup
+			if body['journalType'] == 'LOCAL':
+				S._upsert('alarm-journal', S.JOURNAL, S.JOURNAL_CONFIG_LOCAL, 'Changed by its user')
+			return {'json': {'ok': True, 'result': unicode(S._config(S._resource('alarm-journal', S.JOURNAL))['profile']['type'])}}
 		if body.get('shelved'):
 			return {'json': {'ok': True, 'result': [unicode(a.getPath()) for a in system.alarm.getShelvedPaths()]}}
 		if body.get('unshelve'):

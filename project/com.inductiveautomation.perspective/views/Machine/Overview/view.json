@@ -4899,6 +4899,16 @@
                           "type": "script"
                         }
                       }
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if(coalesce({[MachineDemo]Line/SimEnabled}, true) = false && {[MachineDemo]Operator/LineStopped.valueSource} = \"memory\", \"START LINE - simulation is off\", \"START LINE\")"
+                          }
+                        }
+                      }
                     }
                   },
                   {

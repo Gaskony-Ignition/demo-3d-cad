@@ -118,6 +118,17 @@ function report(tag, view, found) {
   }
 }
 
+// The same pages in the states that make them fuller, each put right again afterwards.
+const L = process.env.GW_URL ? require('../test/lib.js') : null;       // the test gateway's own route sets the faults
+const FAULTS = ['WrapperFilmFeed', 'ConveyorJam', 'VacuumLow', 'GuardOpen', 'RobotAxisFault'];
+const faults = on => L.setTags(Object.fromEntries(FAULTS.map(f => ['Faults/' + f, on])));
+const STATES = [
+  { name: 'all five faults standing', routes: ['/', '/cad', '/overview', '/manual', '/alarms', '/setup'], before: async () => {
+    await faults(true); await until('five alarms', async () => (await L.json('admin?cmd=alarms')).alarms.filter(a => a.active).length >= 5); }, after: () => faults(false) },
+  { name: 'Geometry drawer open', routes: ['/'], open: async page => { await page.getByRole('button', { name: 'Geometry', exact: true }).click(); await page.getByText('Case width').first().waitFor(); } },
+  { name: 'HISTORICAL tab', routes: ['/alarms'], open: async page => { await page.getByText('HISTORICAL', { exact: true }).click(); await page.locator('.alarmJournalTable').first().waitFor(); } },
+];
+
 (async () => {
   const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const errors = watch(browser);
@@ -153,6 +164,19 @@ function report(tag, view, found) {
         await page.goto(url, { waitUntil: 'load' });
         await settle(page);
       }
+    }
+    for (const st of L ? STATES : []) {
+      if (st.before) await st.before();
+      for (const route of st.routes) {
+        await page.goto(`${BASE}/data/perspective/client/${PROJECT}${route === '/' ? '' : route}`, { waitUntil: 'load' });
+        await settle(page);
+        if (st.open) { await st.open(page); await settled(page); }
+        for (const f of page.frames()) {
+          const found = await f.evaluate(scan, null).catch(() => []);
+          report(`${w}x${hgt} ${route} ${st.name}${f === page.mainFrame() ? '' : ' [frame]'}`, f === page.mainFrame() ? pageConfig[route].viewPath : '', found);
+        }
+      }
+      if (st.after) await st.after();
     }
     await page.close();
   }

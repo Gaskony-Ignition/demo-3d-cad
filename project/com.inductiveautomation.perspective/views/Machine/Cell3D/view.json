@@ -951,7 +951,7 @@
                               "type": "script",
                               "scope": "G",
                               "config": {
-                                "script": "\tMachineDemo.api.setGeometry('default')\n"
+                                "script": "\tMachineDemo.ui.setGeometry('default')\n"
                               }
                             }
                           }
@@ -991,7 +991,7 @@
                               "type": "script",
                               "scope": "G",
                               "config": {
-                                "script": "\tMachineDemo.api.setGeometry('euro-tall')\n"
+                                "script": "\tMachineDemo.ui.setGeometry('euro-tall')\n"
                               }
                             }
                           }
@@ -1031,7 +1031,7 @@
                               "type": "script",
                               "scope": "G",
                               "config": {
-                                "script": "\tMachineDemo.api.setGeometry('small-dense')\n"
+                                "script": "\tMachineDemo.ui.setGeometry('small-dense')\n"
                               }
                             }
                           }

@@ -50,7 +50,7 @@ def _one(it):
 	"""One console row from a result item."""
 	if _isDict(it):
 		nm = _pick(it, ("title", "name", "item", "step", "label", "key"))
-		ok = _pick(it, ("ok", "present", "done", "installed", "healthy"))
+		ok = None if it.get("off") else _pick(it, ("ok", "present", "done", "installed", "healthy"))
 		st = _pick(it, ("detail", "state", "status", "message", "value"))
 		if st is None:
 			if ok is None:
@@ -122,6 +122,9 @@ def consoleResult(key, call, rows=6, noteOverflow=False):
 		# The JSON round trip hands _rowify() the same object the HTTP route returns.
 		data = system.util.jsonDecode(system.util.jsonEncode({"ok": True, key: call()}))
 		out["msg"] = "%s -> OK" % key
+		note = data[key].get("note") if _isDict(data) and _isDict(data.get(key)) else None
+		if note:
+			out["msg"] = "%s; %s" % (out["msg"], note)
 		if data is None:
 			out["raw"] = ""
 		else:
@@ -147,53 +150,68 @@ def consoleResult(key, call, rows=6, noteOverflow=False):
 	return out
 
 
-def setSimSpeed(speed):
-	"""Write Line/SimSpeed as given; errors are ignored."""
-	# api.setSpeed clamps to 10, so the direct write is what lets 20x and 60x through.
+def _do(call, *args):
+	"""call(*args); if it could not be done, open a popup that says why."""
 	try:
-		MachineDemo.api.setSpeed(speed)
-	except Throwable:
-		pass
-	except:
-		pass
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Line/SimSpeed"], [float(speed)])
-	except Throwable:
-		pass
-
-
-def trySetFault(name, on):
-	"""Inject or clear one fault; errors are ignored."""
-	try:
-		MachineDemo.api.setFault(name, on)
-	except Throwable:
-		pass
-	except:
-		pass
-
-
-def clearAllFaults():
-	"""Clear every injected fault and the robot's fault bit and text; errors are ignored."""
-	for name in ("WrapperFilmFeed", "ConveyorJam", "VacuumLow", "GuardOpen", "RobotAxisFault"):
-		trySetFault(name, False)
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Fault", "[MachineDemo]Robot/FaultText"], [False, ""])
-	except Throwable:
-		pass
+		call(*args)
+	except MachineDemo.plant.NotDone as e:
+		_refused(unicode(e))
+	except (Throwable, Exception) as e:
+		MachineDemo.plant.LOG.warn("%s failed: %s" % (getattr(call, "__name__", call), e))
+		_refused(u"It did not work: %s" % e)
 
 
 def _request(mapping):
-	"""Write what the operator asked for; if a tag refuses it, open a popup that says why."""
-	paths = mapping.keys()
-	missing = [p for p in paths if not system.tag.exists(MachineDemo.plant.tag(p))]
-	if missing:
-		_refused(u"This version of the demo needs tags that this gateway does not have yet. "
-		         u"Open SETUP and press RUN SETUP once: it adds them and leaves everything else as it is.")
-		return
-	quals = system.tag.writeBlocking([MachineDemo.plant.tag(p) for p in paths], [mapping[p] for p in paths])
-	bad = [u"%s: %s" % (p, q) for p, q in zip(paths, quals) if not q.isGood()]
-	if bad:
-		_refused(u"The gateway did not accept it. %s" % u"; ".join(bad[:3]))
+	"""Write what the operator asked the machine for."""
+	_do(MachineDemo.plant.act, mapping)
+
+
+def setSimSpeed(speed):
+	"""Set the simulation's speed; 20x and 60x are past what api.setSpeed allows, on purpose."""
+	_do(MachineDemo.plant.mustWrite, {"Line/SimSpeed": float(speed)})
+
+
+def setSimulation(on):
+	"""SIMULATION ON and OFF."""
+	if on:
+		_do(MachineDemo.plant.mustWrite, {"Line/SimEnabled": True})
+	else:
+		_do(MachineDemo.sim.switchOff)
+
+
+def setFault(name, on):
+	"""INJECT and CLEAR for one fault."""
+	_do(MachineDemo.api.setFault, name, on)
+
+
+def clearAllFaults():
+	"""Clear every injected fault and the robot's fault bit and text."""
+	mapping = dict(("Faults/%s" % n, False) for n in MachineDemo.plant.FAULTS)
+	mapping.update({"Robot/Fault": False, "Robot/FaultText": ""})
+	_do(MachineDemo.plant.simWrite, mapping)
+
+
+def setGeometry(preset):
+	"""One of the three geometry presets."""
+	_do(MachineDemo.api.setGeometry, preset)
+
+
+def setMode(mode):
+	"""TAKE MANUAL and BACK TO AUTO."""
+	_request({"Line/Mode": mode})
+
+
+def resetAxis():
+	"""Clear the robot's fault."""
+	_request({"Robot/Fault": False, "Robot/FaultText": "", "Faults/RobotAxisFault": False})
+
+
+def setGripper(closed, vacuum=None):
+	"""Cups down or up, and the vacuum in kPa if given."""
+	mapping = {"Robot/GripperClosed": bool(closed)}
+	if vacuum is not None:
+		mapping["Robot/Vacuum_kPa"] = float(vacuum)
+	_request(mapping)
 
 
 def _refused(why):
@@ -242,13 +260,14 @@ def stopMotion():
 
 def jogStart(direction):
 	"""Start a hold-to-run jog: direction 1 is up, -1 is down."""
-	MachineDemo.plant.write({"Operator/SeekLift": False,
-	                         "Robot/Jog%s" % ("Up" if direction > 0 else "Down"): True})
+	_request({"Operator/SeekLift": False, "Robot/Jog%s" % ("Up" if direction > 0 else "Down"): True})
 
 
 def jogStop():
 	"""End a hold-to-run jog."""
-	MachineDemo.plant.write({"Robot/JogUp": False, "Robot/JogDown": False})
+	# Also runs when the pointer only passes over the button, so it speaks up only about a jog under way.
+	if any(MachineDemo.plant.read(["Robot/JogUp", "Robot/JogDown"])):
+		_do(MachineDemo.plant.mustWrite, {"Robot/JogUp": False, "Robot/JogDown": False})
 
 
 def alarmMessages(evts):
@@ -365,7 +384,7 @@ def publishAlarms():
 		# Rewritten every 10 s even when unchanged: a re-run setup resets the tags to their defaults.
 		if enc == _published["values"] and now - _published["at"] < 10000:
 			return
-		if MachineDemo.plant.writePaths(ALARM_TAGS, [system.util.jsonEncode(v) for v in vals]):
+		if MachineDemo.plant.writePaths(ALARM_TAGS, [system.util.jsonEncode(v) for v in vals]) == len(ALARM_TAGS):
 			_published["values"] = enc
 			_published["at"] = now
 	except (Exception, Throwable) as e:

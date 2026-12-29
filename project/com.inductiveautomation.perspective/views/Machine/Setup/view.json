@@ -2599,7 +2599,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Line/SimEnabled\"], [True])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setSimulation(True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -2639,7 +2639,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Line/SimEnabled\"], [False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setSimulation(False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4169,7 +4169,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"WrapperFilmFeed\", True)"
+                                        "script": "\tMachineDemo.ui.setFault(\"WrapperFilmFeed\", True)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -4208,7 +4208,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"WrapperFilmFeed\", False)"
+                                        "script": "\tMachineDemo.ui.setFault(\"WrapperFilmFeed\", False)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -4462,7 +4462,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"ConveyorJam\", True)"
+                                        "script": "\tMachineDemo.ui.setFault(\"ConveyorJam\", True)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -4501,7 +4501,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"ConveyorJam\", False)"
+                                        "script": "\tMachineDemo.ui.setFault(\"ConveyorJam\", False)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -4755,7 +4755,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"VacuumLow\", True)"
+                                        "script": "\tMachineDemo.ui.setFault(\"VacuumLow\", True)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -4794,7 +4794,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"VacuumLow\", False)"
+                                        "script": "\tMachineDemo.ui.setFault(\"VacuumLow\", False)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -5048,7 +5048,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"GuardOpen\", True)"
+                                        "script": "\tMachineDemo.ui.setFault(\"GuardOpen\", True)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -5087,7 +5087,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"GuardOpen\", False)"
+                                        "script": "\tMachineDemo.ui.setFault(\"GuardOpen\", False)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -5341,7 +5341,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"RobotAxisFault\", True)"
+                                        "script": "\tMachineDemo.ui.setFault(\"RobotAxisFault\", True)"
                                       },
                                       "scope": "G",
                                       "type": "script"
@@ -5380,7 +5380,7 @@
                                   "component": {
                                     "onActionPerformed": {
                                       "config": {
-                                        "script": "\tMachineDemo.ui.trySetFault(\"RobotAxisFault\", False)"
+                                        "script": "\tMachineDemo.ui.setFault(\"RobotAxisFault\", False)"
                                       },
                                       "scope": "G",
                                       "type": "script"

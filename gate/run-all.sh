@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 out=${OUT:-gate/results}; mkdir -p "$out"
-[ $# -gt 0 ] || set -- routes nav operator models scene colours look scroll a11y edge upgrade upgrade-edge
+[ $# -gt 0 ] || set -- routes nav operator models scene colours look scroll a11y edge upgrade upgrade-edge plc plc-edge
 for s in "$@"; do
   t=$(date +%s)
   "${MARK:?}" "$PWD" "$s" > "$out/$s.log" 2>&1; rc=$?

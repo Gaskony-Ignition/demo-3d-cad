@@ -16,6 +16,16 @@ const tests = [
     await comp(p, 'Setup', 'Body/Left/Install/Body/R/Setup').waitFor();
     await p.close();
   }],
+  ['before RUN SETUP nothing says that it worked', async b => {
+    const p = await open(b, '/setup'); await comp(p, 'Setup', 'Body/Left/Install/Body/R/Reset').click();
+    await until('reset -> FAILED', async () => { const t = await comp(p, 'Setup', 'Body').innerText(); if (/reset -> OK/.test(t)) throw new Error('reset -> OK, with no tags at all'); return /reset -> FAILED/.test(t); });
+    for (const c of [['api.reset'], ['api.setFault', 'ConveyorJam', true], ['api.setMode', 'Manual'], ['api.setSpeed', 2], ['api.setJog', 'up', true], ['api.setGuards', false], ['api.setGeometry', 'default'], ['cad.simRaise', 'base', 'High']]) {
+      let said = ''; try { await L.call(...c); } catch (e) { said = e.message; }
+      if (!/RUN SETUP/.test(said)) throw new Error(`${c[0]} with no tags: ${said || 'it said it worked'}`);
+    }
+    await comp(p, 'Setup', 'Body/Right/Faults/Body/FaultConveyorJam/B/Inj').click(); await p.locator('#popup-notDone').getByText('press RUN SETUP once').waitFor();
+    await p.close();
+  }],
   ['one press of RUN SETUP and every row is green', async b => {
     const p = await open(b, '/setup');
     await comp(p, 'Setup', 'Body/Left/Install/Body/R/Setup').click();

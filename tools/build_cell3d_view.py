@@ -419,7 +419,7 @@ def preset(key, text):
         },
         "events": {"component": {"onActionPerformed": {
             "type": "script", "scope": "G",
-            "config": {"script": "\tMachineDemo.api.setGeometry(%r)\n" % key},
+            "config": {"script": "\tMachineDemo.ui.setGeometry(%r)\n" % key},
         }}},
     }
 

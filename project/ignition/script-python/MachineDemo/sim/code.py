@@ -9,6 +9,7 @@ import random
 
 from java.lang import System as JSystem
 from java.util import Calendar
+from java.util.concurrent.locks import ReentrantLock
 
 P = MachineDemo.plant
 LOG = system.util.getLogger("MachineDemo.sim")
@@ -521,14 +522,51 @@ def _phaseSeconds(s, phase):
 	return PHASES[phase][1] * (s["cycleTime"] / P.CYCLE_S)
 
 
+# One tick, or one switching off, at a time.
+_LOCK = ReentrantLock()
+
+
+def _put(mapping):
+	keys = list(mapping.keys())
+	return _putPaths(keys, [mapping[k] for k in keys])
+
+
+def _putPaths(paths, values):
+	"""Every write of the simulator goes through here, and only to plain memory tags."""
+	mine = set(P.ours(paths))
+	kept = [(p, v) for p, v in zip(paths, values) if p in mine]
+	return P.writePaths([p for p, _v in kept], [v for _p, v in kept])
+
+
+def switchOff():
+	"""Show the line stopped, then switch the simulation off. From then on it writes nothing."""
+	_LOCK.lock()
+	try:
+		if P.simOn():
+			show = {"Line/Running": False, "Line/CasesPerMin": 0.0, "Robot/State": "Idle", "Robot/Ready": False}
+			for n in (1, 2, 3):
+				show["Conveyor/C%d_Run" % n] = False
+				show["Conveyor/C%d_Speed_mpm" % n] = 0.0
+			for zid in P.ZONE_IDS:
+				show["Zones/%s/Running" % zid] = False
+				show["Zones/%s/State" % zid] = "Idle"
+			_put(show)
+		P.mustWrite({"Line/SimEnabled": False})
+	finally:
+		_LOCK.unlock()
+
+
 def tick():
 	"""Run one simulation step; a failure is logged, never raised."""
 	# A gateway timer whose script throws can stop being scheduled.
+	_LOCK.lock()
 	try:
 		_tick()
 	except:
 		import traceback
 		LOG.warn("tick failed: %s" % traceback.format_exc())
+	finally:
+		_LOCK.unlock()
 
 
 def _shiftIndex(now):
@@ -555,6 +593,11 @@ def _rollShift(s, now):
 
 def _tick():
 	s = _state()
+	if not P.simOn():
+		# Off, or not set up. Something else may be writing these tags: write nothing at all.
+		s["ticks"] += 1
+		s["t"] = JSystem.currentTimeMillis()
+		return
 
 	now = JSystem.currentTimeMillis()
 	_rollShift(s, now)
@@ -567,7 +610,6 @@ def _tick():
 		dtr = 2.0
 
 	want = {
-		"enabled": "Line/SimEnabled",
 		"speed": "Line/SimSpeed",
 		"mode": "Line/Mode",
 		"jogUp": "Robot/JogUp",
@@ -589,10 +631,6 @@ def _tick():
 	for k in f:
 		f[k] = bool(f[k])
 
-	if ctl.get("enabled") is None:
-		# The provider is not there yet: setup has not been run.
-		return
-
 	# A geometry change re-aims the cycle here, before anything below moves.
 	_geo([ctl.get(key) for path, key, default in P.GEOMETRY])
 
@@ -610,15 +648,13 @@ def _tick():
 	s["motorsOff"] = bool(ctl.get("motorsOff"))
 	_eject(s, ctl)
 
-	if (not ctl.get("enabled") or ctl.get("mode") == "Manual"
-			or ctl.get("lineStopped") or s["motorsOff"]):
+	if ctl.get("mode") == "Manual" or ctl.get("lineStopped") or s["motorsOff"]:
 		# The auto cycle stops where it is; manual moves of the lift still run.
 		_jog(s, dt, dtr, ctl, blocked or s["motorsOff"], False, None)
 		_writeStopped(s, f, blocked, robotFault, held)
-		if ctl.get("enabled"):
-			# A stopped line is still live: without a moving value the 3D page calls the data stale.
-			air = _air(s)
-			P.write({"Safety/AirPressure_kPa": round(air, 0), "Safety/AirPressureOK": air >= AIR_MIN_KPA})
+		# A stopped line is still live: without a moving value the 3D page calls the data stale.
+		air = _air(s)
+		_put({"Safety/AirPressure_kPa": round(air, 0), "Safety/AirPressureOK": air >= AIR_MIN_KPA})
 		return
 
 	state = _motion(s, dt, f, blocked, robotFault, held)
@@ -634,7 +670,7 @@ def _eject(s, ctl):
 			s["st"][n].update({"present": True, "cases": 0, "complete": False, "disch": 0.0})
 			_reaim(s, n)
 			paths, vals = _stationTags(s, n)
-			P.writePaths(paths + ["Operator/Eject%d" % n], vals + [False])
+			_putPaths(paths + ["Operator/Eject%d" % n], vals + [False])
 
 
 def _reaim(s, n):
@@ -900,7 +936,7 @@ def _jog(s, dt, dtr, ctl, blocked, autoRunning, solvedLift):
 	else:
 		s["jogHeld"] = 0.0
 	if s["jogHeld"] > JOG_WATCHDOG_S:
-		P.write({"Robot/JogUp": False, "Robot/JogDown": False})
+		_put({"Robot/JogUp": False, "Robot/JogDown": False})
 		LOG.warn("jog watchdog: a jog bit was held for more than %.0f s and "
 		         "has been cleared - the session that set it is gone"
 		         % JOG_WATCHDOG_S)
@@ -910,7 +946,7 @@ def _jog(s, dt, dtr, ctl, blocked, autoRunning, solvedLift):
 	seek = bool(ctl.get("seek"))
 	if seek and (autoRunning or blocked or up or down):
 		# Taken down, not paused: closing a guard must never restart a move.
-		P.write({"Operator/SeekLift": False})
+		_put({"Operator/SeekLift": False})
 		seek = False
 
 	if autoRunning:
@@ -937,7 +973,7 @@ def _jog(s, dt, dtr, ctl, blocked, autoRunning, solvedLift):
 		step = JOG_RATE_MM_S * dt
 		target += _clamp(goal - target, -step, step)
 		if target == goal and abs(s["jogLift"] - goal) < 1.0:
-			P.write({"Operator/SeekLift": False})
+			_put({"Operator/SeekLift": False})
 	elif direction:
 		target = _clamp(target + direction * JOG_RATE_MM_S * dt,
 		                0.0, LIFT_MAX_MM)
@@ -984,7 +1020,7 @@ def _writeStopped(s, f, blocked, robotFault, held):
 	for key, blockedEye in _eyes(s, f).items():
 		paths.append("Conveyor/%s" % key)
 		vals.append(bool(blockedEye))
-	P.writePaths(paths, vals)
+	_putPaths(paths, vals)
 
 
 def _zoneFaults(f, robotFault):
@@ -1129,4 +1165,4 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 		          "Zones/%s/Fault" % zid]
 		vals += [_zoneRow(zst, running, fault, stopped), bool(running), bool(fault)]
 
-	P.writePaths(paths, vals)
+	_putPaths(paths, vals)

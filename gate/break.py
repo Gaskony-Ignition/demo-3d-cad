@@ -5,7 +5,7 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "refused", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
+"stopped", "plc", "simoff", "claims", "refused", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
 their colours, "a11y" a header control; "racking" and "scenery" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
@@ -68,10 +68,10 @@ if batch in ("controls", "inner"):
     print("break: %d controls" % n)
 elif batch == "library":
     edit(S + "sim/code.py", ('or ctl.get("lineStopped") or s["motorsOff"]', 'or s["motorsOff"]'),
-         ('ctl.get("mode") == "Manual"', 'ctl.get("mode") == "Nothing"'))
-    edit(S + "api/code.py", ('P.write({"Faults/%s" % n: bool(on)})', "pass"), ("max(0.25, min(10.0, v))", "v"),
-         ('P.write({"Safety/GuardsClosed": bool(closed)})', "pass"), ('P.write({tag: bool(on)})', "pass"),
-         ('P.write(dict((path, int(values[k])) for path, k, d in P.GEOMETRY))', "pass"))
+         ('if ctl.get("mode") == "Manual"', 'if ctl.get("mode") == "Nothing"'))
+    edit(S + "api/code.py", ('P.simWrite({"Faults/%s" % n: bool(on)})', "pass"), ("max(0.25, min(10.0, v))", "v"),
+         ('P.simWrite({"Safety/GuardsClosed": bool(closed)})', "pass"), ('P.act({tag: bool(on)})', "pass"),
+         ('P.mustWrite(dict((path, int(values[k])) for path, k, d in P.GEOMETRY))', "pass"))
     edit(S + "cad/code.py", ("if not _isBinarySTL(data):", "if False:"), ("if not _isStep(data):", "if False:"),
          ('return 84 + count * 50 == n', 'return True'), ("shutil.rmtree(d)\n", "pass\n"), ('if kind != "step":', "if False:"))
     edit(W + "admin/doGet.py", ("return refuse(405, {", "return refuse(200, {"))
@@ -118,13 +118,23 @@ elif batch == "sweeps":
     del d["pages"]["/cell3d"]
     json.dump(d, open(f, "w", encoding="utf-8"))
     # A stopped line goes quiet, and so looks like dead data.
-    edit(S + "sim/code.py", ('P.write({"Safety/AirPressure_kPa": round(air, 0), "Safety/AirPressureOK": air >= AIR_MIN_KPA})', "pass"))
+    edit(S + "sim/code.py", ('_put({"Safety/AirPressure_kPa": round(air, 0), "Safety/AirPressureOK": air >= AIR_MIN_KPA})', "pass"))
 elif batch == "box":
     f = V + "Alarms/view.json"
     d = json.load(open(f, encoding="utf-8"))
     bar = [c for c in d["root"]["children"] if c["meta"]["name"] == "TopBar"][0]
     [c for c in bar["children"] if c["meta"]["name"] == "Titles"][0]["props"]["style"].update({"overflow": "auto", "maxHeight": "9px"})
     json.dump(d, open(f, "w", encoding="utf-8"))
+    # And three boxes seen only with a fault standing, the drawer open, or on the HISTORICAL tab.
+    page("cell3d", ("  #faultbanner {\n", "  #faultbanner {\n    max-height: 9px; overflow-y: auto;\n"))
+    for name, names in (("Cell3D", "Body/GeomPanel/GeomBody/GroupCase"), ("Alarms", "Body/Hist/Body")):
+        f = V + name + "/view.json"
+        d = json.load(open(f, encoding="utf-8"))
+        n = d["root"]
+        for x in names.split("/"):
+            n = [c for c in n["children"] if c["meta"]["name"] == x][0]
+        n["props"].setdefault("style", {}).update({"overflow": "auto", "maxHeight": "24px"})
+        json.dump(d, open(f, "w", encoding="utf-8"))
     for name in ("RebuildTags", "NotDone", "Account"):
         f = V + name + "/view.json"
         d = json.load(open(f, encoding="utf-8"))
@@ -137,12 +147,28 @@ elif batch == "stopped":
          ('"Zones/%s/Running" % zid, "Zones/%s/Fault" % zid]\n		vals += [_zoneRow("", False, zid in faulted, zid in s["stopped"]), False, zid in faulted]',
           '"Zones/%s/Running" % zid]\n		vals += [_zoneRow("", False, False, zid in s["stopped"]), False]'),
          ("			_reaim(s, n)\n", ""))
-    edit(S + "ui/code.py", ("	if missing:\n", "	if missing:\n		return\n	if missing:\n"), ("	if bad:\n", "	if False:\n"),
+    edit(S + "ui/code.py", ("def _refused(why):\n", "def _refused(why):\n	return\n"),
          ("custom.reply = MachineDemo.setup.rebuildTags()", 'custom.reply = u""'))
     page("cell3d", ("if (rev === builtSceneRev || sceneReloading) return;", "return;"))
     edit(W + "admin/doGet.py", ("				'star': len(", "				'gatewayWideSources': [unicode(e.getSource()) for e in system.alarm.queryStatus()],\n				'star': len("))
 elif batch == "refused":
     edit(S + "setup/code.py", ("		if said.isGood():\n			return\n		JThread.sleep(250)\n", "		return\n"))
+elif batch == "plc":
+    # As 1.20.1 did: Setup brings the simulation back switched on, and it writes whatever a tag is pointed at.
+    edit(S + "setup/code.py", ("_tree(sim=new)", "_tree()"))
+    edit(S + "sim/code.py", ("	mine = set(P.ours(paths))\n", "	mine = set(paths)\n"))
+    edit(S + "plant/code.py", ("	mine = ours(paths)\n", "	mine = paths\n"), ("	if not simOn():\n		raise NotDone(SIM_OFF)\n", ""))
+elif batch == "simoff":
+    # Switched off, the simulator goes on as if stopped, and nobody says that it is off.
+    edit(S + "sim/code.py", ("	if not P.simOn():\n", "	if P.readOne(\"Line/SimEnabled\") is None:\n"))
+    edit(S + "plant/code.py", ("is False and len(ours(paths)) == len(paths)", "is None"))
+    edit(S + "setup/code.py", ('"off": key == "simulation" and P.readOne("Line/SimEnabled") is False', '"off": False'),
+         ("	if _resource(\"alarm-journal\", JOURNAL) is not None:\n		return", "	if False:\n		return"),
+         ("		return ok, why or (u\"profile '%s' was changed to a '%s' journal; left as it is\" % (JOURNAL, flavour))\n	try:", "		return False, u\"not DATASOURCE\"\n	try:"))
+    edit(V + "Overview/view.json", ("START LINE - simulation is off", "START LINE"))
+elif batch == "claims":
+    # A refused write, a missing tag and a simulation that is off are not told to anybody.
+    edit(S + "plant/code.py", ("raise NotDone(", "LOG.info("))
 elif batch == "fixes":
     edit(S + "setup/code.py", ("		return fixFn()\n", '		return u""\n'))
 elif batch in ("signin", "account"):
@@ -154,8 +180,8 @@ elif batch in ("signin", "account"):
         edit(S + "ui/code.py", ("	names = [unicode(", "	names = [] and [unicode("))
 elif batch == "upgrade":
     edit(S + "plant/code.py", ('VERSION = "', 'VERSION = "0.'))
-    edit(S + "ui/code.py", ("	if missing:\n", "	if missing:\n		return\n	if missing:\n"))
-    edit(S + "setup/code.py", ("	return _retrying(_addMissing)", "	return _retrying(_overwriteAll)"))
+    edit(S + "ui/code.py", ("def _refused(why):\n", "def _refused(why):\n	return\n"))
+    edit(S + "setup/code.py", ("	return _retrying(lambda: _addMissing(new))", "	return _retrying(_overwriteAll)"))
 elif batch == "errors":
     # Nothing looks wrong: the pages only log an error.
     for x in ("cell3d", "cadview"):
@@ -188,6 +214,6 @@ elif batch == "a11y":
     json.dump(d, open(f, "w", encoding="utf-8"))
 elif batch == "setup":
     page("cell3d", ("NOT SET UP YET", "MACHINE DATA NOT LIVE"))
-    edit(S + "setup/code.py", ("		_journalTagFix()\n", "		pass\n"), ("tagdata.tags(journalName())", "tagdata.tags()"))
+    edit(S + "setup/code.py", ("		_journalTagFix()\n", "		pass\n"), ("tagdata.tags(journalName(), sim)", "tagdata.tags(\"\", sim)"))
 else:
     sys.exit("break.py: no batch " + batch)
