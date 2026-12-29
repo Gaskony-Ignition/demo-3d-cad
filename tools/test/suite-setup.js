@@ -23,6 +23,9 @@ const tests = [
     const c = await until('every row green', async () => { const x = (await json('admin?cmd=check')).check; if (!x.ok) throw new Error(x.items.filter(i => !i.ok).map(i => i.detail).join(' | ')); return x; }, 40000, 1000);
     const journal = await tag('Line/JournalName'), db = c.items.find(i => i.key === 'database').detail;
     if (!journal || (!EDGE && journal !== 'MachineDemo')) throw new Error(`the journal name is "${journal}"`);
+    // The name is in the tag's own configuration, so that it cannot be lost when the provider loads it again.
+    const own = (await L.rig({ configured: 'Line/JournalName' })).result;
+    if (own !== journal) throw new Error(`Line/JournalName is configured as "${own}"`);
     if (EDGE !== /not applicable/.test(db)) throw new Error('database: ' + db);
     await until('the robot at work', async () => ['Picking', 'Placing'].includes((await L.state()).robot.state));
     await p.close();

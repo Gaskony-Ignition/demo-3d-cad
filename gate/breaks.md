@@ -381,7 +381,7 @@ operator: 0 of 1 passed
 
 ## setup
 
-The opening page does not mention Setup, and Setup does not write the journal name.
+The opening page does not mention Setup, and Setup neither configures nor writes the journal name.
 
 `WAIT_MS=20000 node tools/test/suite-setup.js`
 

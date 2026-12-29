@@ -16,6 +16,9 @@ def doPost(request, session):
 			ids = [str(e.getId()) for e in system.alarm.queryStatus(source=['prov:%s:/tag:*' % P.PROVIDER], state=['ActiveUnacked', 'ClearUnacked'])]
 			if ids:
 				system.alarm.acknowledge(ids, 'test gateway', 'test')
+		if body.get('configured'):
+			cfg = system.tag.getConfiguration(P.tag(body['configured']), False)[0]
+			return {'json': {'ok': True, 'result': cfg.get('value')}}
 		if body.get('write'):
 			P.write(body['write'])
 		return {'json': {'ok': True, 'values': P.read(list(body['read'])) if body.get('read') else []}}

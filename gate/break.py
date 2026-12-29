@@ -126,6 +126,6 @@ elif batch == "box":
     json.dump(d, open(f, "w", encoding="utf-8"))
 elif batch == "setup":
     page("cell3d", ("NOT SET UP YET", "MACHINE DATA NOT LIVE"))
-    edit(S + "setup/code.py", ("	_journalTagFix()\n	if _isEdgeGateway", "	if _isEdgeGateway"))
+    edit(S + "setup/code.py", ("	_journalTagFix()\n	if _isEdgeGateway", "	if _isEdgeGateway"), ("tagdata.tags(journalName())", "tagdata.tags()"))
 else:
     sys.exit("break.py: no batch " + batch)

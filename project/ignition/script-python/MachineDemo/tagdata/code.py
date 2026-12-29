@@ -85,7 +85,7 @@ def _below(name, display, priority, notes, setpoint, deadband, onDelay=2):
 	        "timeOnDelaySeconds": onDelay}
 
 
-def _line():
+def _line(journal=""):
 	return _folder("Line", [
 		_bool("Running", True),
 		_str("Mode", "Auto"),
@@ -97,9 +97,9 @@ def _line():
 		_int("ShiftTarget", 1800),
 		# 8-hour shift CasesTotal counts; a tag, not module state, so it survives a project scan.
 		_int("ShiftIndex", -1),
-		# Journal for the Alarms screen, set by setup per edition (EdgeJournal on Edge).
+		# Journal for the Alarms screen, from setup per edition (EdgeJournal on Edge).
 		# A wrong name shows an empty history and no error.
-		_str("JournalName", ""),
+		_str("JournalName", journal),
 		# Written by MachineDemo.ui.publishAlarms on the CellSim timer.
 		_atomic("AlarmTotals", "Document", MachineDemo.ui.alarmTotals([])),
 		_atomic("AlarmMessages", "Document", MachineDemo.ui.alarmMessages([])),
@@ -384,10 +384,10 @@ def _operator():
 	               "Requests from the screens. On a real cell these are the bits the PLC reads.")
 
 
-def tags():
-	"""The demo's top-level nodes, as system.tag.configure() expects them."""
+def tags(journal=""):
+	"""The demo's top-level nodes, as system.tag.configure() expects them; journal is Line/JournalName's value."""
 	# Write types() into _types_ first, or the Robot instance has no definition.
-	return [_config(), _line(), _safety(), _robot(), _pallet(), _conveyor(),
+	return [_config(), _line(journal), _safety(), _robot(), _pallet(), _conveyor(),
 	        _zones(), _operator(), _faults(), _cadSim()]
 
 

@@ -305,7 +305,9 @@ def _tagsFix():
 		try:
 			nTypes = _writeTypes()
 			replaced = _clearStaleRobot()
-			folders = MachineDemo.tagdata.tags()
+			# With the journal's name in the configuration itself: when _journalFix alone wrote
+			# it, a new gateway now and then ended up with the configured "" instead.
+			folders = MachineDemo.tagdata.tags(journalName())
 			q = system.tag.configure(u"[%s]" % PROVIDER, folders, u"o")
 			bad = _bad(q)
 			if bad:
