@@ -7,6 +7,76 @@ so a failure takes seconds. Output is as printed, cut to 210 characters.
 A test that says `ok` in a batch looks at something that batch does not break; the list at the end
 names the batch in which each one failed.
 
+## controls
+
+Every button, link, menu and bound field in every view does nothing.
+
+`node tools/test/suite-nav.js`
+
+```text
+FAIL  nav bar on /: every tab, by click and by key: the page /cad: not within 8 s (last: false)
+FAIL  nav bar on /cad: every tab, by click and by key: the page /: not within 8 s (last: false)
+FAIL  nav bar on /overview: every tab, by click and by key: the page /: not within 8 s (last: false)
+FAIL  nav bar on /manual: every tab, by click and by key: the page /: not within 8 s (last: false)
+FAIL  nav bar on /alarms: every tab, by click and by key: the page /: not within 8 s (last: false)
+FAIL  nav bar on /setup: every tab, by click and by key: the page /: not within 8 s (last: false)
+ok    the old address /cell3d still opens the 3D cell (3.8 s)
+FAIL  theme menu on Overview: theme Dark: not within 8 s (last: false)
+FAIL  theme menu on Manual: theme Light cool: not within 8 s (last: false)
+FAIL  theme menu on Alarms: theme Light cool: not within 8 s (last: false)
+FAIL  theme menu on Setup: theme Light cool: not within 8 s (last: false)
+FAIL  theme buttons on Setup, followed by the 3D page: theme dark: not within 8 s (last: false)
+FAIL  mimic cells, zone names and the alarm bar open their pages: the page /manual: not within 8 s (last: false)
+FAIL  THIS USER MAY opens the permission list, and closes: locator.waitFor: Timeout 8000ms exceeded.
+FAIL  OPEN ALARMS in the Manual footer: the page /alarms: not within 8 s (last: false)
+nav: 1 of 15 passed
+```
+
+`node tools/test/suite-operator.js`
+
+```text
+FAIL  STOP LINE and START LINE: tag Line/Running = false: not within 8 s (last: "Line/Running is true")
+FAIL  START LINE takes the line back from Manual: tag Line/Mode = Auto: not within 8 s (last: "Line/Mode is Manual")
+FAIL  zone STOP and START, all eight: tag Zones/Z1/State = Stopped: not within 8 s (last: "Zones/Z1/State is Running")
+FAIL  access: operator is read-only, maintenance is live, own role: Body/Mid/Lift/Body/Jogs/JogUp to be enabled: not within 8 s (last: false)
+FAIL  TAKE MANUAL stops the pattern and BACK TO AUTO resumes it: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  jog: held it moves, let go it stops, both ways: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  MOVE TO SERVICE POS, MOVE TO HOME and STOP MOTION: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  an open guard cancels a move, and closing it does not restart one: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  gripper: cups and vacuum: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  MOTORS OFF inhibits motion, MOTORS ON gives it back: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  RESET AXIS clears an axis fault, and motion comes back in Manual: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  EJECT PALLET 1 and 2, stopped and running: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
+FAIL  acknowledge and shelve on the status table, history in the journal: locator.click: Timeout 8000ms exceeded.
+FAIL  CHECK, STATUS and RUN SETUP reply on the page: status -> OK: not within 8 s (last: false)
+FAIL  RUN SETUP puts back what is missing: every row green: not within 8 s (last: false)
+FAIL  RESET DEMO clears faults, stops and simulated alarms: tag Faults/ConveyorJam = false: not within 8 s (last: "Faults/ConveyorJam is true")
+FAIL  simulation speed, on and off: tag Line/SimSpeed = 5: not within 8 s (last: "Line/SimSpeed is 1")
+FAIL  each fault: INJECT raises its alarm, CLEAR clears it: tag Faults/WrapperFilmFeed = true: not within 8 s (last: "Faults/WrapperFilmFeed is false")
+FAIL  CLEAR ALL FAULTS: tag Faults/WrapperFilmFeed = false: not within 8 s (last: "Faults/WrapperFilmFeed is true")
+operator: 0 of 19 passed
+```
+
+`node tools/test/suite-models.js`
+
+```text
+ok    3d cameras: all six buttons, and ?camera= opens on each (35.7 s)
+ok    3d mouse: drag turns, shift-drag pans, wheel zooms; each lets go of the preset (6.8 s)
+ok    3d touch: a pinch zooms (2.8 s)
+ok    3d page options: hud, watermark, theme, scene (1.0 s)
+FAIL  3d HD button switches the page to HD and back: HD: not within 8 s (last: false)
+FAIL  3d Geometry drawer: opens, all fifteen fields write their tag, closes: the drawer open: not within 8 s (last: false)
+FAIL  3d Geometry presets: locator.click: Timeout 8000ms exceeded.
+ok    3d the page says what is wrong: fault, stale data, no gateway (4.4 s)
+ok    cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel (1.2 s)
+ok    cad viewer: a part picks and filters its alarms, a row frames its part (1.5 s)
+FAIL  cad upload: STL, zip of STLs and STEP, each shown with its parts and kept byte for byte: locator.waitFor: Timeout 8000ms exceeded.
+FAIL  cad upload: what is refused, and why: locator.waitFor: Timeout 8000ms exceeded.
+FAIL  cad delete: two presses, and the page falls back to the built-in model: locator.waitFor: Timeout 8000ms exceeded.
+FAIL  cad simulate: raise on four parts, a fifth is refused, acknowledge and clear each, then all: locator.waitFor: Timeout 8000ms exceeded.
+models: 7 of 14 passed
+```
+
 ## page
 
 3D page: cameras, drag, pinch, HD, fault banner and geometry rebuild do nothing, the arm is 300 mm high again, labels are 9 px, the ring goes through the tone curve. CAD page: Turntable, part filter and part names do nothing. An open guard no longer cancels a lift move.
@@ -203,19 +273,9 @@ sd light-cool 1920x1080: from behind (x -7.0) the racking is in the way
 cell3d-look: 4 of 384 checks failed
 ```
 
-## scenery
-
-No racking, fence caps, floor paint, ring name or forearm hose.
-
-`node tools/verify/cell3d_look.js --quality=sd`
-
-```text
-cell3d-look: page.evaluate: TypeError: Cannot read properties of undefined (reading 'updateWorldMatrix')
-```
-
 ## sweeps
 
-Secondary text nearly the colour of its panel; Manual's SETUP tab renamed; a 9 px box round the Overview chips; the arm does not move; `/cell3d` is gone; `?watermark=0` ignored; a stopped line writes nothing.
+Secondary text nearly the colour of its panel; Manual's SETUP tab renamed; the arm does not move; `/cell3d` is gone; `?watermark=0` ignored; a stopped line writes nothing.
 
 `node tools/verify/nav_fit.js`
 
@@ -240,6 +300,135 @@ Secondary text nearly the colour of its panel; Manual's SETUP tab renamed; a 9 p
 1600  /setup   ok   6 tabs, 1 row(s)
 1920  /        ok   6 tabs, 1 row(s)
 1920  /cad     ok   6 tabs, 1 row(s)
+1920  /overview ok   6 tabs, 1 row(s)
+1920  /manual  FAIL 6 tabs, 1 row(s)  missing: SETUP
+1920  /alarms  ok   6 tabs, 1 row(s)
+1920  /setup   ok   6 tabs, 1 row(s)
+4 failing width/page combination(s)
+```
+
+`node tools/verify/md_vars_check.js`
+
+```text
+--md-ink-quiet      #2a3038   #2a3038   #2a3038   #2a3038   #2a3038   #2a3038    #98a5b0   <-- MOVED IN A DARK THEME
+dark-theme values that differ from the literal they replaced: 1
+```
+
+`node tools/verify/contrast_sweep.js`
+
+```text
+ramp=dark  theme=session default  texts=409  below 3.0 = 45
+   {"pg":"/","t":"Built from Machine/Scene’s parts","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"/","t":"CAD","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"/","t":"OVERVIEW","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"/","t":"MANUAL","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"/","t":"ALARMS","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"/","t":"SETUP","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"cad","t":"Built-in or uploaded STL / STEP ","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"cad","t":"3D CELL","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"cad","t":"OVERVIEW","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"cad","t":"MANUAL","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"cad","t":"ALARMS","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"cad","t":"SETUP","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"overview","t":"LINE RUNNING","ratio":1.05,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(46,52,55)"}
+   {"pg":"overview","t":"3D CELL","ratio":1.14,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(33,39,42)"}
+   {"pg":"overview","t":"CAD","ratio":1.14,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(33,39,42)"}
+   {"pg":"overview","t":"MANUAL","ratio":1.14,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(33,39,42)"}
+   {"pg":"overview","t":"ALARMS","ratio":1.14,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(33,39,42)"}
+   {"pg":"overview","t":"SETUP","ratio":1.14,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(33,39,42)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.15,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(32,38,45)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.15,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(32,38,45)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.15,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(32,38,45)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.15,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(32,38,45)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"overview","t":"RUNNING","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"overview","t":"Palletiser / Safety / E-Stop Cir","ratio":1.19,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(29,35,42)"}
+   {"pg":"manual","t":"3D CELL","ratio":1.14,"big":false,"exempt":false,"fg":"rgb(42,48,56)","bg":"rgb(33,39,42)"}
+```
+
+`node tools/verify/scene_document_mode.js`
+
+```text
+  FAIL joints moving: lift   (j1 0->0, lift 1.070946->1.239998, j2 0->0, j3 0->0)
+  FAIL joints moving: lift   (j1 0->0, lift 1.53927->1.54, j2 0->0, j3 0->0)
+2 checks failed
+```
+
+`ONLY="old address" node tools/test/suite-nav.js`
+
+```text
+FAIL  the old address /cell3d still opens the 3D cell: the page to settle: not within 40 s
+nav: 0 of 1 passed
+```
+
+`ONLY="page options" node tools/test/suite-models.js`
+
+```text
+FAIL  3d page options: hud, watermark, theme, scene: watermark=0 left the label on
+models: 0 of 1 passed
+```
+
+`ONLY="TAKE MANUAL" WAIT_MS=20000 node tools/test/suite-operator.js`
+
+```text
+FAIL  TAKE MANUAL stops the pattern and BACK TO AUTO resumes it: a line in Manual is reported as stale data
+operator: 0 of 1 passed
+```
+
+## setup
+
+The opening page does not mention Setup, and Setup does not write the journal name.
+
+`WAIT_MS=20000 node tools/test/suite-setup.js`
+
+```text
+FAIL  the opening page is the 3D cell, and says to run Setup: NOT SET UP YET: not within 20 s (last: false)
+FAIL  one press of RUN SETUP and every row is green: every row green: not within 20 s (last: "Line/JournalName reads '', not 'MachineDemo' - the Alarms screen binds its journal table to it")
+setup: 0 of 2 passed
+```
+
+## scenery
+
+No racking, fence caps, floor paint, ring name or forearm hose.
+
+`node tools/verify/cell3d_look.js --quality=sd`
+
+```text
+sd dark-cool 1366x640: no racking
+sd dark-cool 1366x640: no status ring in view
+sd dark-cool 1366x640: 0 yellow parts (fence caps and floor paint), wanted 8 or more
+sd dark-cool 1366x640: the arm has no hoses
+sd light-cool 1366x640: no racking
+sd light-cool 1366x640: no status ring in view
+sd light-cool 1366x640: 0 yellow parts (fence caps and floor paint), wanted 8 or more
+sd light-cool 1366x640: the arm has no hoses
+sd light-cool 1920x1080: no racking
+sd light-cool 1920x1080: no status ring in view
+sd light-cool 1920x1080: 0 yellow parts (fence caps and floor paint), wanted 8 or more
+sd light-cool 1920x1080: the arm has no hoses
+sd dark-cool 1920x1080: no racking
+sd dark-cool 1920x1080: no status ring in view
+sd dark-cool 1920x1080: 0 yellow parts (fence caps and floor paint), wanted 8 or more
+sd dark-cool 1920x1080: the arm has no hoses
+cell3d-look: 16 of 384 checks failed
+```
+
+## box
+
+The title block of the Alarms header is a 9 px box that scrolls.
+
+`node tools/verify/scrollbar_sweep.js`
+
+```text
+1366x640 /alarms y +32px TopBar/Titles C.0:0:0 "Alarms — this machine This machine only "
+1366x768 /alarms y +32px TopBar/Titles C.0:0:0 "Alarms — this machine This machine only "
+1600x900 /alarms y +32px TopBar/Titles C.0:0:0 "Alarms — this machine This machine only "
+1920x1080 /alarms y +32px TopBar/Titles C.0:0:0 "Alarms — this machine This machine only "
+scrollbar-sweep: 4 stray scroll bar(s)
 ```
 
 ## Found by a real defect, before it was fixed
@@ -260,13 +449,4 @@ no test at all: a stopped line was reported as dead data. It is fixed, and teste
 
 ## Tests never seen to fail
 
-- 3d page options: hud, watermark, theme, scene
-- CHECK, STATUS and RUN SETUP reply on the page
-- CLEAR ALL FAULTS
-- RESET DEMO clears faults, stops and simulated alarms
-- RUN SETUP puts back what is missing
-- START LINE takes the line back from Manual
-- acknowledge and shelve on the status table, history in the journal
-- each fault: INJECT raises its alarm, CLEAR clears it
-- simulation speed, on and off
-- zone STOP and START, all eight
+None.
