@@ -48,4 +48,15 @@ async function setTheme(page, theme) {
     .map(a => a.finished.catch(() => {}))));
 }
 
-module.exports = { until, settled, open, setTheme };
+// Without a graphics card one frame of the HD view takes seconds, and the cameras ease
+// frame by frame. Where things are does not depend on painting them: with the GPU calls
+// off the page runs its own loop at full speed and only the picture stops.
+const painting = (frame, on) => frame.evaluate(o => {
+  for (const c of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear']) {
+    const p = c && c.prototype; if (!p || !p[f]) continue;
+    p.__was = p.__was || {}; p.__was[f] = p.__was[f] || p[f];
+    p[f] = o ? p.__was[f] : function () {};
+  }
+}, on);
+
+module.exports = { painting, until, settled, open, setTheme };

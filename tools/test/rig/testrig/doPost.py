@@ -18,6 +18,6 @@ def doPost(request, session):
 				system.alarm.acknowledge(ids, 'test gateway', 'test')
 		if body.get('write'):
 			P.write(body['write'])
-		return {'json': {'ok': True, 'values': P.read(list(body.get('read') or []))}}
+		return {'json': {'ok': True, 'values': P.read(list(body['read'])) if body.get('read') else []}}
 	except (Exception, Throwable):
 		return {'json': {'ok': False, 'error': traceback.format_exc()}}

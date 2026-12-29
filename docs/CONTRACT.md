@@ -13,9 +13,9 @@ Project name: **`Machine_HMI_Demo`** for the standard build. It is NOT fixed:
 the Edge build lands in whatever single project that Edge runs, and a Designer
 import lets the operator type any name at all — so nothing in the project may
 hard-code it. See "WebDev routes" below.
-Title/description carry the version, stamped by `tools/package.sh` from
-`MachineDemo.plant.VERSION`: title `Machine HMI Demo <version>`, description
-ending `· v<version>` (or `(dev)` and `· dev` for a development build).
+The version is in `project.json` (title `3D and CAD Demo v<version>`, description ending
+`· v<version>`) and in `MachineDemo.plant.VERSION`; `tools/package.sh` refuses to build when
+they differ.
 
 ## Hard rules
 
@@ -36,7 +36,7 @@ ending `· v<version>` (or `(dev)` and `· dev` for a development build).
 ## Tag contract — provider `MachineDemo` (STANDARD, created by setup)
 
 All paths below are relative to `[MachineDemo]`. Types are Ignition dataTypes.
-129 tags in nine top-level nodes: eight folders and one UDT instance.
+143 tags in ten top-level nodes: nine folders and one UDT instance.
 
 ```
 Config/        CaseW_mm 300 | CaseD_mm 250 | CaseH_mm 220                (Int4, mm)
@@ -87,6 +87,10 @@ Zones/Z1..Z8/  Name String | State String | Running Bool | Fault Bool
                (Z1 Robot 1, Z2 Robot 2, Z3 Robot 3, Z4 Robot 4,
                 Z5 Wrapper, Z6 Shuttle, Z7 Pallet Outfeed, Z8 Tray Conveyors)
 
+Operator/      LineStopped Bool | MotorsOff Bool | SeekLift Bool | SeekTo_mm Float8
+               Eject1 Bool | Eject2 Bool | Z1Stopped..Z8Stopped Bool
+               (what the screens ask for; see "Requests, not states")
+
 Faults/        WrapperFilmFeed Bool | ConveyorJam Bool | VacuumLow Bool
                GuardOpen Bool | RobotAxisFault Bool
 
@@ -106,6 +110,23 @@ screen (docs/CAD-VIEWER.md). The `alarms` setup row checks the links.
 `Robot/Fault`’s is defined once on the **type** and inherited by the instance;
 it reads back at `[MachineDemo]Robot/Fault` and raises on the same alarm source
 it always did, `prov:MachineDemo:/tag:Robot/Fault:/alm:Robot Fault`.
+
+### Requests, not states
+
+The simulator writes the state of the cell on every tick, so a screen that wrote
+`Line/Running` or `Robot/MotorsOn` would be overruled within half a second. The screens
+write a request under `Operator/` and the simulator obeys it, as a PLC would:
+
+| Request | What the simulator does |
+| --- | --- |
+| `LineStopped` | the cycle stops where it is until START LINE |
+| `Line/Mode` = `Manual` | the same, and the lift can be jogged |
+| `MotorsOff` | the cycle stops and no move of the lift is accepted |
+| `Z<n>Stopped` | zone 1 finishes the cases it is carrying and waits; zone 8 stops the infeed; zones 5 and 7 hold finished pallets; the rest show Stopped |
+| `SeekLift`, `SeekTo_mm` | moves the lift there, then takes `SeekLift` down. A jog, a stop or an open interlock takes it down too, so closing a guard never restarts a move |
+| `Eject<n>` | empties the station, then takes the request down |
+
+START LINE and RESET DEMO release all of them (`MachineDemo.plant.operatorRelease`).
 
 ### `Config/` — the machine’s geometry, as tags
 
@@ -368,26 +389,6 @@ of the difference. The HISTORICAL tab reading empty was two defects of ours:
 Verified on a real Edge: inject a fault and the events appear with their state
 transitions.
 
-### The CAD page on Edge — not tested on Edge
-
-1.19.0 (CAD upload, model selector, part alarms) was verified on a STANDARD
-8.3.8 gateway only. What it relies on, and what is known about each on Edge:
-
-- Uploads are written by gateway-scope Jython to
-  `<data dir>/machine-demo-cad/`, the directory from
-  `IgnitionGateway.get().getSystemManager().getDataDir()`. Nothing about that
-  is edition-specific, but it has not been run on Edge.
-- `ia.input.fileupload` is a stock Perspective component. Not tried on Edge.
-- The part alarm panel uses `system.alarm.queryStatus` with
-  `prov:<provider>:/tag:*`, the same call `MachineDemo.plant.liveAlarms`
-  makes for the screens' alarm counts. The `CadPart` associated data is
-  written with the rest of the tag configuration by Setup. Neither has been
-  read back on Edge.
-- The STEP reader is a 7.6 MB `.wasm` in the project. Loading it in a panel's
-  own browser is untested; STL models do not need it.
-
-Until it is run on Edge, do not claim the CAD upload or STEP for Edge.
-
 ## WebDev routes — the project name is NOT fixed
 
 Base: `<gateway>/system/webdev/<project>/<name>` (`$GW_URL` from
@@ -413,7 +414,7 @@ pages leave Perspective. Inside a page, every asset URL is RELATIVE
 | `admin` | GET | `?cmd=state` | **compact live JSON the 3D page polls** |
 | `admin` | GET | `?cmd=status\|version\|check\|faults\|alarms\|alarmcheck&tag=` | read the cell, change nothing |
 | `admin` | GET | any write `cmd` | **405** — refused, tag untouched |
-| `admin` | POST | anything | **405** — refused; the write path is gone |
+| `admin` | POST, PUT, DELETE, PATCH | anything | **405** — refused; the write path is gone |
 | `cell3d` | GET | (no query) | the 3D palletising cell, built from `Machine/Scene`'s parts list |
 | `cell3d` | GET | `?quality=hd` | the same cell in high definition: the building, finer shadows, ambient occlusion, 4x MSAA. Needs WebGL 2 and, in practice, a graphics card; without WebGL 2 the standard view is shown |
 | `cell3d` | GET | `?scene=code` | the same cell, built from the page's own JavaScript |
@@ -602,13 +603,12 @@ next run:
 | `com.inductiveautomation.webdev/resources/cadview` | `tools/webdev_page.py build cadview` (source: `src/cadview/page.html`) |
 | `perspective/views/Machine/CadModel`, `Machine/CadModels` | `tools/build_cad_view.py` (reads Cell3D) |
 | the nav bar in every view that has one | `tools/add_nav_tab.py` |
-| `perspective/views/Machine/ManualAccess`, and which containers may scroll in Overview, Manual and Setup | `tools/fit_scrollbars.py` (checked by `tools/verify/scrollbar_sweep.js`, a `package.sh` gate) |
+| `perspective/views/Machine/ManualAccess`, and which containers may scroll in Overview, Manual and Setup | `tools/fit_scrollbars.py` (checked by `tools/verify/scrollbar_sweep.js`) |
 | the zone cards in the Overview rail | `tools/fit_zone_rail.py`, after `tools/fit_overview.py` and `tools/fit_scrollbars.py` |
 | `com.inductiveautomation.webdev/resources/lib/three-hd.min.js` | `tools/vendor_three_hd.sh` |
-| `project.json` title and description | `tools/package.sh` |
+| the Edge build | `tools/edge-build.sh`, on a copy, never in the tree |
 
-The status colours are locked by `tools/verify/status_colours.js`, also a
-`package.sh` gate: running, fault and warning must be drawn in exactly the values
+The status colours are locked by `tools/verify/status_colours.js`: running, fault and warning must be drawn in exactly the values
 in `status_colours.json`, read from the screen on Overview, the 3D cell (standard
 and HD) and the CAD page.
 
@@ -617,18 +617,4 @@ and HD) and the CAD page.
 
 ## Installing on Edge
 
-There are **two release zips** — Edge permits exactly one realtime tag
-provider, called `edge` out of the box, so the Edge build is the same project
-with the provider name substituted at build time.
-
-| Gateway | Zip |
-| --- | --- |
-| Standard Ignition, Maker | `Machine_HMI_Demo-<version>.zip` |
-| Ignition Edge Panel | `Machine_HMI_Demo_Edge-<version>.zip` |
-
-There is no project import on Edge. Install by copying the unzipped project
-over Edge's own project folder (`data/projects/Edge/` by default), `chown` it
-to the gateway user, then Config → Platform → Projects → **Scan File
-System**. First, change Config → Platform → **Ignition Edge** →
-**Visualization Module** from Vision to Perspective, or no Perspective
-session opens at all. Then open Setup and press **RUN SETUP**.
+[EDGE.md](EDGE.md).

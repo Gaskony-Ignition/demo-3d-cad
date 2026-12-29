@@ -1,0 +1,31 @@
+// A gateway that has never seen the demo: the opening page says what to do, one press
+// of RUN SETUP does it, and nothing else is needed. Run it on a fresh gateway; every
+// other suite is run after it.
+//
+//   node tools/test/suite-setup.js http://localhost:8588
+const L = require('./lib.js');
+const { until, json, comp, open, tag } = L;
+const EDGE = process.env.EDITION === 'edge';
+
+const tests = [
+  ['the opening page is the 3D cell, and says to run Setup', async b => {
+    if ((await json('admin?cmd=check')).check.ok) throw new Error('this gateway is already set up: use a fresh one');
+    const p = await open(b, '/'), f = await until('the 3D frame', async () => p.frames().find(x => x.url().includes('/cell3d')));
+    await until('NOT SET UP YET', async () => /NOT SET UP YET . open SETUP/.test(await f.locator('#qualitytext').innerText()), 60000);
+    await comp(p, 'Cell3D', 'HeaderSlot/Header/Nav/NavSetup').click();
+    await comp(p, 'Setup', 'Body/Left/Install/Body/R/Setup').waitFor();
+    await p.close();
+  }],
+  ['one press of RUN SETUP and every row is green', async b => {
+    const p = await open(b, '/setup');
+    await comp(p, 'Setup', 'Body/Left/Install/Body/R/Setup').click();
+    await until('setup -> OK', async () => (await p.locator('body').innerText()).includes('setup -> OK'), 60000);
+    const c = await until('every row green', async () => { const x = (await json('admin?cmd=check')).check; if (!x.ok) throw new Error(x.items.filter(i => !i.ok).map(i => i.detail).join(' | ')); return x; }, 40000, 1000);
+    const journal = await tag('Line/JournalName'), db = c.items.find(i => i.key === 'database').detail;
+    if (!journal || (!EDGE && journal !== 'MachineDemo')) throw new Error(`the journal name is "${journal}"`);
+    if (EDGE !== /not applicable/.test(db)) throw new Error('database: ' + db);
+    await until('the robot at work', async () => ['Picking', 'Placing'].includes((await L.state()).robot.state));
+    await p.close();
+  }],
+];
+L.run('setup', tests);

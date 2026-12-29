@@ -28,6 +28,7 @@ becomes real everywhere at once.
 | `Robot` UDT | one instance, no device | one instance **per arm**, parameterised with the device name |
 | `Line/SimEnabled`, `SimSpeed` | control the simulation | deleted, they mean nothing |
 | `CellSim` timer script | runs the model and publishes the alarm summary tags twice a second | `sim.tick()` removed; `ui.publishAlarms()` stays, the alarm screens read its tags |
+| `Operator/*` | requests the screens write and the simulator obeys | the bits the PLC reads: stop line, stop zone, motors off, move lift, eject |
 | `MachineDemo.api` | unchanged | unchanged |
 | `cell3d` page | unchanged | unchanged |
 | Screens, alarms | unchanged | unchanged |

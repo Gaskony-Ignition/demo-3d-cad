@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Break the demo on purpose, for gate/break.sh: break.py <batch> <copy of project/>.
+
+Every edit must find what it breaks, or this stops: a break that did not happen proves
+nothing. batch "controls" stops each control doing its job; batch "page" breaks what the
+3D and CAD pages draw and say; batch "library" breaks the gateway side.
+"""
+import glob, json, os, re, sys
+
+batch, root = sys.argv[1:3]
+V = root + "/com.inductiveautomation.perspective/views/Machine/"
+W = root + "/com.inductiveautomation.webdev/resources/"
+S = root + "/ignition/script-python/MachineDemo/"
+
+
+def edit(path, *pairs):
+    s = open(path, encoding="utf-8").read()
+    for a, b in pairs:
+        if a not in s:
+            sys.exit("break.py: %s does not hold %r" % (path, a[:80]))
+        s = s.replace(a, b)
+    open(path, "w", encoding="utf-8").write(s)
+
+
+def page(name, *pairs):
+    p = W + name + "/config.json"
+    c = json.load(open(p, encoding="utf-8"))
+    for a, b in pairs:
+        if a not in c["text"]:
+            sys.exit("break.py: the %s page does not hold %r" % (name, a[:80]))
+        c["text"] = c["text"].replace(a, b)
+    json.dump(c, open(p, "w", encoding="utf-8"))
+
+
+if batch == "controls":
+    # Every button and link in every view is dead, and no field or menu writes back.
+    n = 0
+    for f in glob.glob(V + "*/view.json"):
+        s = open(f, encoding="utf-8").read()
+        d = json.loads(s)
+
+        def walk(node):
+            global n
+            for scope in (node.get("events") or {}).values():
+                for ev in list(scope):
+                    if ev != "onStartup":
+                        del scope[ev]
+                        n += 1
+            for p in (node.get("propConfig") or {}).values():
+                c = (p.get("binding") or {}).get("config")
+                if isinstance(c, dict) and c.pop("bidirectional", None):
+                    n += 1
+            for t in ("enableAcknowledge", "enableShelve"):
+                if t in node.get("props", {}):
+                    node["props"][t] = False
+            for c in node.get("children", []):
+                walk(c)
+
+        walk(d["root"])
+        json.dump(d, open(f, "w", encoding="utf-8"))
+    print("break: %d controls" % n)
+elif batch == "library":
+    edit(S + "sim/code.py", ('or ctl.get("lineStopped") or s["motorsOff"]', 'or s["motorsOff"]'),
+         ('ctl.get("mode") == "Manual"', 'ctl.get("mode") == "Nothing"'),
+         ('seek and (autoRunning or blocked or up or down)', 'seek and autoRunning'))
+    edit(S + "api/code.py", ('P.write({"Faults/%s" % n: bool(on)})', "pass"), ("max(0.25, min(10.0, v))", "v"),
+         ('P.write({"Safety/GuardsClosed": bool(closed)})', "pass"), ('P.write({tag: bool(on)})', "pass"),
+         ('P.write(dict((path, int(values[k])) for path, k, d in P.GEOMETRY))', "pass"))
+    edit(S + "cad/code.py", ("if not _isBinarySTL(data):", "if False:"), ("if not _isStep(data):", "if False:"),
+         ('return 84 + count * 50 == n', 'return True'), ("shutil.rmtree(d)\n", "pass\n"), ('if kind != "step":', "if False:"))
+    edit(S + "setup/code.py", ("system.tag.writeBlocking([\"[%s]%s\" % (PROVIDER, JOURNAL_NAME_TAG)],\n\t                         [journalName()])", "pass"))
+    edit(W + "admin/doGet.py", ("return refuse(405, {", "return refuse(200, {"))
+    edit(W + "admin/doPut.py", ("setStatus(405)", "setStatus(200)"))
+    edit(W + "lib/doGet.py", ("system.file.readFileAsString(path, 'UTF-8')", "system.file.readFileAsString(path, 'UTF-8') + ' '"))
+    edit(W + "cad/doGet.py", ("data = system.file.readFileAsBytes(path)", "data = system.file.readFileAsBytes(path)[1:]"))
+elif batch == "page":
+    page("cell3d",
+         ("want.r = p.r; want.theta = p.theta; want.phi = p.phi;", ""),                     # cameras
+         ("want.theta -= dx * 0.006;", ""), ("want.phi = Math.max(0.12, Math.min(1.52, want.phi - dy * 0.006));", ""),
+         ("want.r = Math.max(2.2, Math.min(24, want.r * (pinch / d)));", ""),               # pinch
+         ('urlParams.get("watermark") === "0"', "false"), ('var HD = LOOK && ', "var HD = false && "),
+         ("if (j.config && configKey(j.config) !== builtKey)", "if (false)"),               # geometry
+         ('els.banner.classList.add("show");', ""),                                          # fault banner
+         ("carriage.position.y -= baseYaw.position.y;", ""),                                 # arm height
+         ("racking.visible = camera.position.x > RACK_X + 0.4;", ""),
+         ("place(0, o.top - 4 - b.bottom);", ""), ("Math.max(6 - b.left, 0) + Math.min(window.innerWidth - 6 - b.right, 0)", "0"),
+         ("font-size: 11.5px; color: #c8d2d9;", "font-size: 9px; color: #c8d2d9;"),
+         ("toneMapped: HD });", "toneMapped: true });"),                                     # ring colour
+         ('open SETUP and press RUN SETUP', "wait"))
+    page("cadview",
+         ('document.getElementById("bFit").onclick = function () { fit(); };', ""), ("spin = !spin;", ""),
+         ("filter = selected;", ""), ("body: JSON.stringify(parts.map", "body: JSON.stringify([].map"))
+else:
+    sys.exit("break.py: no batch " + batch)

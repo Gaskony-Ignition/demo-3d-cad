@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const L = require('./lib.js');
+const { painting } = require('../verify/ready.js');
 const { until, tagIs, tagHolds, tag, comp, open, fresh, web } = L;
 
 const tests = [];
@@ -15,10 +16,8 @@ const press = (p, view, name, popup) => comp(p, view, name, popup).click();
 const frameOf = (p, part) => until('the ' + part + ' frame', async () => p.frames().find(f => f.url().includes('/' + part)));
 
 // ---- 3D cell ---------------------------------------------------------------
-// Without a graphics card a frame takes a quarter of a second, and the camera eases
-// frame by frame. What these tests look at does not need the picture, so once the page
-// has drawn, the cell is left undrawn while they work.
-const alive = async f => { await drawn(f); await f.evaluate(() => { window.__cellScene.visible = false; }); };
+// What these tests look at does not need the picture: see painting().
+const alive = async f => { await drawn(f); await painting(f, false); };
 const drawn = f => f.waitForFunction(() => window.__cellScene && document.getElementById('statepill').textContent.length > 1, null, { timeout: 60000 });
 async function cell(b, query, size = [900, 500]) {
   const p = await b.newPage({ viewport: { width: size[0], height: size[1] } });

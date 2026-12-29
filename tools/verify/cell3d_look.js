@@ -13,7 +13,7 @@
 //
 //   node tools/verify/cell3d_look.js <gateway-url> [--quality=sd|hd]
 const { chromium } = require('playwright');
-const { until } = require('./ready.js');
+const { until, painting } = require('./ready.js');
 
 const BASE = process.argv.slice(2).find(a => !a.startsWith('--')) || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -43,9 +43,7 @@ async function look(browser, quality, theme, [w, h]) {
   await p.waitForFunction(() => window.__cellScene && document.getElementById('statepill').textContent.length > 1, null, { timeout: 60000 });
   check(await p.evaluate(() => !!window.THREE_HD) === (quality === 'hd'), `${at}: the page is not in ${quality}`);
 
-  // Drawn whole once already, by now. Where things are does not depend on drawing
-  // them, and without a graphics card not drawing them is minutes quicker.
-  await p.evaluate(() => { window.__cellScene.visible = false; });
+  await painting(p, false);
   const rest = () => { let last = ''; return until('the arm and the camera to rest', async () => {
     const now = await p.evaluate(() => { const v = new THREE.Vector3(); window.__cellScene.getObjectByName('Wrist').getWorldPosition(v);
       return [...v.toArray(), ...window.__cellCamera.position.toArray()].map(x => x.toFixed(3)).join(); });
@@ -101,8 +99,9 @@ async function look(browser, quality, theme, [w, h]) {
   await p.mouse.move(w * 0.45, h * 0.6); await p.mouse.down(); await p.mouse.move(w * 0.45 + 500, h * 0.6, { steps: 4 }); await p.mouse.up(); await rest();
   const back = await p.evaluate(() => ({ x: window.__cellCamera.position.x, shown: window.__cellScene.getObjectByName('lookRacking').visible }));
   check(back.x < -5.2 && !back.shown, `${at}: from behind (x ${back.x.toFixed(1)}) the racking is ${back.shown ? 'in the way' : 'gone'}`);
-  // And drawn again from here before the console is read.
-  await p.evaluate(() => new Promise(done => { window.__cellScene.visible = true; requestAnimationFrame(() => requestAnimationFrame(done)); }));
+  // Painted again, from here, before the console is read.
+  await painting(p, true);
+  await p.evaluate(() => new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
   check(!errors.length, `${at}: ${errors.slice(0, 3).join(' | ')}`);
   await p.unrouteAll({ behavior: 'ignoreErrors' });
   await p.close();

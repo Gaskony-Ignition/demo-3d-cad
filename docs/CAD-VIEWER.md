@@ -50,8 +50,7 @@ updated export is the normal case.
 Docker image, `/usr/local/bin/ignition/data/machine-demo-cad/`. Outside the
 project, so an upload shows at once with no project scan, and a project export
 or import neither carries nor overwrites them. Back them up with the gateway's
-data directory; whether a gateway backup (`.gwbk`) includes them has not been
-checked.
+data directory: a gateway backup (`.gwbk`) does not hold them.
 
 Delete is in the same popup and takes two presses. The built-in model cannot be
 deleted from the screen; it is part of the project.

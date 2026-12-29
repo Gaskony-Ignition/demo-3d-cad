@@ -26,9 +26,12 @@ const tags = async paths => (await rig({ read: paths })).values;
 const tag = async p => (await tags([p]))[0];
 const setTags = write => rig({ write });
 
+// $WAIT_MS cuts every wait short, for runs that are meant to fail (gate/break.sh).
+const CAP = +process.env.WAIT_MS || Infinity;
 // True as soon as fn answers truthy (returned), or throws saying what never came.
 async function until(what, fn, ms = 20000, every = 100) {
   let last;
+  ms = Math.min(ms, CAP);
   for (const end = Date.now() + ms; ;) {
     try { last = await fn(); if (last) return last; } catch (e) { last = e.message; }
     if (Date.now() > end) throw new Error(`${what}: not within ${ms / 1000} s (last: ${JSON.stringify(last)})`);
@@ -71,12 +74,26 @@ function pathOf(view, names) {
 const comp = (page, view, names, popup) =>
   page.locator(`[data-component-path="${popup ? 'P' + popup : 'C'}.0:${pathOf(view, names)}"]`);
 
+const EDGE = process.env.EDITION === 'edge';
+let held = null;
 async function open(browser, route, size = [1366, 640]) {
-  const page = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
+  // Edge allows one Perspective session, and a closed browser holds it for a minute or
+  // more. So on Edge one page is kept for the whole run and moved from route to route.
+  let page = EDGE && held && !held.isClosed() ? held : null;
+  if (!page) {
+    page = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
+    page.on('pageerror', e => page.problems.push('page error: ' + e.message));
+    page.on('console', m => { if (m.type() === 'error') page.problems.push('console: ' + m.text()); });
+    if (EDGE) { held = page; page.close = async () => {}; }
+  }
   page.problems = [];
-  page.on('pageerror', e => page.problems.push('page error: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') page.problems.push('console: ' + m.text()); });
+  await page.setViewportSize({ width: size[0], height: size[1] });
   await page.goto(url(route));
+  if (EDGE) await until('the one Edge session', async () => {
+    const free = await page.waitForSelector('[data-component]', { timeout: 6000 }).catch(() => null);
+    if (!free) await page.reload();
+    return free;
+  }, 150000);
   await settled(page);
   return page;
 }
@@ -88,6 +105,7 @@ async function run(suite, tests, setup) {
   const out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
   const only = process.env.ONLY; let bad = 0, n = 0;
   const ctx = setup ? await setup(browser) : {};
+  if (CAP < Infinity) { const make = browser.newPage.bind(browser); browser.newPage = async o => { const p = await make(o); p.setDefaultTimeout(CAP); return p; }; }
   for (const [name, fn] of tests) {
     if (only && !name.includes(only)) continue;
     n++; const t0 = Date.now();
@@ -96,8 +114,14 @@ async function run(suite, tests, setup) {
       bad++; console.log(`FAIL  ${name}: ${e.message}`);
       for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: path.join(out, `${suite}-${n}.png`) }).catch(() => {});
     }
-    for (const c of browser.contexts()) await c.close();
+    // Page by page: a page that closes ends its Perspective session, a context that is
+    // dropped leaves it to time out, and Edge allows only one.
+    for (const c of browser.contexts()) {
+      for (const p of c.pages()) if (p !== held) await p.close().catch(() => {});
+      if (!c.pages().includes(held)) await c.close().catch(() => {});
+    }
   }
+  if (held) { await held.goto('about:blank').catch(() => {}); }
   await browser.close();
   console.log(`${suite}: ${n - bad} of ${n} passed`);
   if (!n) { console.log(`${suite}: no test ran`); bad = 1; }

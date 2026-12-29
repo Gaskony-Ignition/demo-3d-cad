@@ -22,6 +22,7 @@ project_name() { [ "$1" = edge ] && echo Edge || echo Machine_HMI_Demo; }
 load() {
   local edition=$1 zip=${2:-} src; src=$(mktemp -d)
   if [ -n "$zip" ]; then unzip -q "$zip" -d "$src"; else git ls-files -z project | xargs -0 cp --parents -t "$src" && mv "$src/project" "$src/p" && mv "$src/p/"* "$src/" && rm -r "$src/p"; fi
+  if [ "$edition" = edge ] && [ -z "$zip" ]; then tools/edge-build.sh "$src"; fi
   # A route the suites use to call the script library and set tags. It exists on
   # this gateway only: it is not under project/, so no package can hold it.
   cp -r tools/test/rig/testrig "$src/com.inductiveautomation.webdev/resources/testrig"
@@ -54,6 +55,14 @@ case "${1:-}" in
       -e ACCEPT_IGNITION_EULA=Y -e IGNITION_EDITION="$edition" -e DISABLE_QUICKSTART=true -e MALLOC_ARENA_MAX=2 \
       --memory 4g "$IMAGE" -n "machinehmi-test" -m 2048 >/dev/null
     wait_running
+    if [ "$edition" = edge ]; then
+      # Edge starts on Vision. What a person sets under Config, Platform, Ignition Edge,
+      # Visualization Module; docs/EDGE.md.
+      docker stop $NAME >/dev/null
+      docker run --rm -u 0 --entrypoint sed -v "$NAME-data:$DATA" "$IMAGE" -i 's/"visualizationName": "VISION"/"visualizationName": "PERSPECTIVE"/' \
+        "$DATA/config/resources/core/ignition/edge-system-properties/config.json"
+      docker start $NAME >/dev/null; wait_running
+    fi
     echo "http://localhost:$PORT" ;;
   deploy)
     docker stop $NAME >/dev/null; load "$(cat $STATE/edition)" "${2:-}"; docker start $NAME >/dev/null; wait_running ;;
