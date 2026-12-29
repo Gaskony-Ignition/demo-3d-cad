@@ -1838,7 +1838,7 @@
                             },
                             "position": {
                               "grow": 1,
-                              "shrink": 1,
+                              "shrink": 0,
                               "basis": "auto"
                             }
                           },
@@ -1854,12 +1854,16 @@
                                 "color": "var(--neutral-60, #8b98a3)",
                                 "fontFamily": "\"DejaVu Sans Mono\",\"Noto Sans Mono\",\"Liberation Mono\",monospace",
                                 "fontVariantNumeric": "tabular-nums",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "overflow": "hidden",
+                                "textOverflow": "ellipsis",
+                                "minWidth": "0px",
+                                "display": "block"
                               }
                             },
                             "position": {
                               "grow": 0,
-                              "shrink": 0,
+                              "shrink": 1,
                               "basis": "auto"
                             },
                             "propConfig": {
@@ -7859,7 +7863,7 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "paddingTop": "3px",
+                            "paddingTop": "1px",
                             "minWidth": "0px",
                             "minHeight": "0px"
                           }
@@ -7880,7 +7884,7 @@
                               "style": {
                                 "fontSize": "11.5px",
                                 "color": "var(--md-fault-ink, #ff8d92)",
-                                "lineHeight": "15px"
+                                "lineHeight": "13px"
                               }
                             },
                             "position": {
@@ -7899,7 +7903,17 @@
                               }
                             }
                           }
-                        ]
+                        ],
+                        "propConfig": {
+                          "position.basis": {
+                            "binding": {
+                              "type": "expr",
+                              "config": {
+                                "expression": "if(coalesce({[MachineDemo]Robot/Fault}, false), \"30px\", \"18px\")"
+                              }
+                            }
+                          }
+                        }
                       }
                     ]
                   }

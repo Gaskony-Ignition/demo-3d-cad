@@ -14,7 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { settled, watch } = require('./ready.js');
+const { settled, until, watch } = require('./ready.js');
 
 const BASE = process.argv[2] || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -87,7 +87,8 @@ function scan(scope) {
     out.push({ axis: (v ? 'y' : '') + (h ? 'x' : ''),
       path: el.getAttribute('data-component-path') || '',
       comp: el.getAttribute('data-component') || el.tagName.toLowerCase(),
-      cls: String(el.className && el.className.baseVal === undefined ? el.className : '').slice(0, 80),
+      // The grid of rows inside Ignition's alarm tables carries no class of its own.
+      cls: (el.closest('.ia_table__body') ? 'ia_table__body ' : '') + String(el.className && el.className.baseVal === undefined ? el.className : '').slice(0, 80),
       over: v ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth,
       txt: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40) });
   }
@@ -125,7 +126,7 @@ const faults = on => L.setTags(Object.fromEntries(FAULTS.map(f => ['Faults/' + f
 const STATES = [
   { name: 'all five faults standing', routes: ['/', '/cad', '/overview', '/manual', '/alarms', '/setup'], before: async () => {
     await faults(true); await until('five alarms', async () => (await L.json('admin?cmd=alarms')).alarms.filter(a => a.active).length >= 5); }, after: () => faults(false) },
-  { name: 'Geometry drawer open', routes: ['/'], open: async page => { await page.getByRole('button', { name: 'Geometry', exact: true }).click(); await page.getByText('Case width').first().waitFor(); } },
+  { name: 'Geometry drawer open', routes: ['/'], open: async page => { await page.getByRole('button', { name: 'Geometry', exact: true }).click(); await page.getByText('Case (mm)').first().waitFor(); } },
   { name: 'HISTORICAL tab', routes: ['/alarms'], open: async page => { await page.getByText('HISTORICAL', { exact: true }).click(); await page.locator('.alarmJournalTable').first().waitFor(); } },
 ];
 
@@ -172,7 +173,7 @@ const STATES = [
         await settle(page);
         if (st.open) { await st.open(page); await settled(page); }
         for (const f of page.frames()) {
-          const found = await f.evaluate(scan, null).catch(() => []);
+          const found = await f.evaluate(scan, null);
           report(`${w}x${hgt} ${route} ${st.name}${f === page.mainFrame() ? '' : ' [frame]'}`, f === page.mainFrame() ? pageConfig[route].viewPath : '', found);
         }
       }
