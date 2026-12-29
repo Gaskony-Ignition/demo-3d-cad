@@ -1,6 +1,6 @@
 # Breaks
 
-Commit `2dff14f`. Each test was run against that commit broken on purpose, and has to fail.
+Commit `2dff14f`, the Edge batches on `cbb4966`. Each test was run against that commit broken on purpose, and has to fail.
 `gate/break.py` holds the breaks, `gate/break.sh` runs one and `gate/break-all.sh` runs them all; `$WAIT_MS` cuts
 the waits short, so a failure takes seconds. Output is as printed, cut to 210 characters.
 
@@ -907,7 +907,7 @@ The Edge build: uploads go into a folder named for the time the gateway started.
 `ONLY='STEP file' node tools/test/suite-edge.js`
 
 ```text
-ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (5.3 s)
+ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (4.9 s)
 edge: 1 of 1 passed
 ```
 
@@ -925,7 +925,7 @@ The Edge build: uploads go into the project's own folder.
 `ONLY='STEP file' node tools/test/suite-edge.js`
 
 ```text
-ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (5.0 s)
+ok    a STEP file uploaded from the page is read, shown by part and stored unchanged (5.2 s)
 edge: 1 of 1 passed
 ```
 
