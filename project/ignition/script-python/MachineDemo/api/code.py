@@ -31,7 +31,9 @@ CONV = ["Conveyor/C1_Run", "Conveyor/C2_Run", "Conveyor/C3_Run",
         "Conveyor/ScanOK"]
 
 SAFETY = ["Safety/EStopOK", "Safety/GuardsClosed", "Safety/AirPressureOK",
-          "Safety/InterfacesOK"]
+          "Safety/InterfacesOK",
+          # Read for its timestamp alone: it is the one value that moves while the line is stopped.
+          "Safety/AirPressure_kPa"]
 
 FAULTS = ["Faults/%s" % n for n in
           ["WrapperFilmFeed", "ConveyorJam", "VacuumLow", "GuardOpen",
