@@ -322,6 +322,7 @@ def reset():
 	mapping["Robot/JogDown"] = False
 	mapping["Line/SimEnabled"] = True
 	mapping["Line/Mode"] = "Auto"
+	mapping.update(P.operatorRelease())
 	mapping["Robot/Fault"] = False
 	mapping["Robot/FaultText"] = ""
 	mapping["Safety/EStopOK"] = True

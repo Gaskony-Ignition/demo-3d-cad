@@ -5,10 +5,11 @@
 // handles bound by name in bindFromDocument - reaches them. A cell that is
 // structurally perfect and completely still would pass every check in that file.
 //
-// So this samples the live page twice, seconds apart, in BOTH modes, and asserts
+// So this samples the live page twice, a movement apart, in BOTH modes, and asserts
 // the same things move in each: the joints, the photo-eye colours, the carton
 // queue and the pallet stacks.
 const { chromium } = require('playwright');
+const { until } = require('./ready.js');
 
 // The project name differs between the two builds: the standard zip imports as
 // Machine_HMI_Demo, the Edge one lands in Edge's own single project. Override
@@ -22,7 +23,6 @@ const PROJECT = process.env.MHD_PROJECT || 'Machine_HMI_Demo';
 const GW = process.argv[2] || process.env.GW_URL;
 if (!GW) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
 const RES = process.env.PAGE_RES || 'cell3d';
-const GAP = 7000;
 
 const sample = `async () => {
   let st = null;
@@ -69,10 +69,15 @@ async function run(mode) {
   const url = GW + '/system/webdev/' + PROJECT + '/' + RES + '?scene=' + mode;
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await p.waitForFunction('window.__cellScene', null, { timeout: 30000 });
-  await p.waitForTimeout(3000);
-  const a = await p.evaluate('(' + sample + ')()');
-  await p.waitForTimeout(GAP);
-  const c = await p.evaluate('(' + sample + ')()');
+  // Live once the badge has a state from the gateway; then looked at again until
+  // two joints have moved, or for 30 s if they never do.
+  await p.waitForFunction(() => document.getElementById('statepill').textContent.length > 1, null, { timeout: 30000 });
+  await p.waitForFunction(() => document.body.dataset.infeed, null, { timeout: 30000 });
+  const look = () => p.evaluate('(' + sample + ')()');
+  const a = await look();
+  let c;
+  await until('two joints to move', async () => { c = await look();
+    return ['j1', 'lift', 'j2', 'j3'].filter(k => Math.abs(a[k] - c[k]) > 0.02).length >= 2; }).catch(() => {});
   await b.close();
   return { a, c, errs };
 }

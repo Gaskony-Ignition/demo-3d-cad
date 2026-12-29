@@ -659,6 +659,7 @@ def _simFix():
 	mapping = {"Line/SimEnabled": True, "Line/SimSpeed": 1.0,
 	           "Line/Mode": "Auto", "Safety/GuardsClosed": True,
 	           "Robot/JogUp": False, "Robot/JogDown": False}
+	mapping.update(P.operatorRelease())
 	for n in P.FAULTS:
 		mapping["Faults/%s" % n] = False
 	P.write(mapping)

@@ -21,7 +21,7 @@
 // Run from the verify-view tool directory (that is where playwright lives).
 const fs = require('fs');
 
-const PAGES = ['', 'cell3d', 'cad', 'manual', 'alarms', 'setup'];
+const PAGES = ['', 'cad', 'overview', 'manual', 'alarms', 'setup'];
 
 const PROBE = `(() => {
   const out = [];
@@ -118,6 +118,7 @@ function diff(aList, bList) {
 if (process.argv[2] === '--diff') { diff(process.argv[3], process.argv[4]); return; }
 
 const { chromium } = require('playwright');
+const { open } = require('./ready.js');
 
 // The project name differs between the two builds: the standard zip imports as
 // Machine_HMI_Demo, the Edge one lands in Edge's own single project. Override
@@ -161,10 +162,7 @@ async function mustBeTheProject(p, pg) {
   p.on('console', m => { if (m.type() === 'error') errors.push(`${current || '/'} console: ${m.text()}`); });
   for (const pg of PAGES) {
     current = pg;
-    await p.goto(`${BASE}/data/perspective/client/${PROJECT}/${pg}` +
-                 (THEME ? `?theme=${THEME}` : ''),
-                 { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
-    await p.waitForTimeout(3500);
+    await open(p, `${BASE}/data/perspective/client/${PROJECT}/${pg}` + (THEME ? `?theme=${THEME}` : ''));
     await mustBeTheProject(p, pg);
     all[pg] = await p.evaluate(PROBE);
   }

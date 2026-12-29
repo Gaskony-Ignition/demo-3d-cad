@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settled } = require('./ready.js');
 
 const BASE = process.argv[2] || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -90,17 +91,14 @@ function scan(scope) {
 }
 
 async function settle(page) {
-  const start = Date.now();
-  while (Date.now() - start < 20000) {
-    if (await page.evaluate(() => document.querySelectorAll('[data-component]').length) > 0) break;
-    await page.waitForTimeout(500);
-  }
-  await page.waitForTimeout(2500);
-  const body = await page.evaluate(() => document.body.innerText || '');
-  if (/Trial Expired/i.test(body)) {
-    console.error('scrollbar-sweep: the Perspective trial has expired - reset it and run again');
+  await settled(page).catch(async e => {
+    const body = await page.evaluate(() => document.body.innerText || '');
+    console.error('scrollbar-sweep: ' + (/Trial Expired/i.test(body) ? 'the Perspective trial has expired - reset it and run again' : e.message));
     process.exit(2);
-  }
+  });
+  // The 3D and CAD pages lay themselves out once their model is in.
+  for (const f of page.frames()) if (f !== page.mainFrame())
+    await f.waitForFunction(() => { const b = document.getElementById('boot'); return !b || getComputedStyle(b).display === 'none'; }, null, { timeout: 60000 });
 }
 
 let bad = 0;
@@ -122,7 +120,7 @@ function report(tag, view, found) {
     const page = await browser.newPage({ viewport: { width: w, height: hgt } });
     for (const [route, cfg] of Object.entries(pageConfig)) {
       const url = `${BASE}/data/perspective/client/${PROJECT}${route === '/' ? '' : route}`;
-      await page.goto(url, { waitUntil: 'networkidle' }).catch(() => {});
+      await page.goto(url, { waitUntil: 'load' });
       await settle(page);
       for (const f of page.frames()) {
         let found = [];
@@ -145,9 +143,9 @@ function report(tag, view, found) {
           console.log(`${w}x${hgt} ${route} popup "${pop.button}": did not open`);
           continue;
         }
-        await page.waitForTimeout(1500);
+        await settled(page);
         report(`${w}x${hgt} ${route} popup:${pop.id}`, pop.view, await page.evaluate(scan, `#popup-${pop.id}`));
-        await page.goto(url, { waitUntil: 'networkidle' }).catch(() => {});
+        await page.goto(url, { waitUntil: 'load' });
         await settle(page);
       }
     }

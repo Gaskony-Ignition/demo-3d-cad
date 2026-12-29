@@ -74,7 +74,7 @@ out:
 | --- | --- |
 | Default | 300 × 250 × 220 mm cases, 12 a layer, 5 layers, 1200 × 1000 pallet |
 | Euro, tall | 350 mm cases, 8 a layer (4 × 2), 4 layers, on a 1200 × 800 Euro pallet |
-| Small, dense | 200 × 200 × 150 mm cases, 30 a layer (6 × 5), 7 layers |
+| Small, dense | 200 × 200 × 150 mm cases, 30 a layer (6 × 5), 5 layers |
 
 There is no script behind the fields. Typing 350 into the case HEIGHT field
 and pressing Enter writes `Config/CaseH_mm`; the simulator re-derives on its next

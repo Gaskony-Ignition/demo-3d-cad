@@ -28,19 +28,7 @@
 //                  --success/--error - without a session or a designer. This
 //                  is the honest measurement; --light is the historical one.
 const { chromium } = require('playwright');
-
-// A fixed 3.2s after `networkidle` was long enough for one session on this
-// gateway and not for several - measured 18/09/2026 with other agents'
-// sessions competing for the same connect/sync step: `networkidle` itself
-// resolved in under 2s every time, but the component tree took 4-12s longer
-// to actually land. Poll instead of guessing a bigger constant.
-async function waitForComponents(p, capMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < capMs) {
-    if (await p.evaluate(() => document.querySelectorAll('[data-component]').length) > 0) return;
-    await p.waitForTimeout(500);
-  }
-}
+const { open, setTheme } = require('./ready.js');
 
 // The project name differs between the two builds: the standard zip imports as
 // Machine_HMI_Demo, the Edge one lands in Edge's own single project. Override
@@ -56,7 +44,7 @@ if (!BASE) { console.error('give the gateway URL as the first argument, or set $
 const LIGHT = process.argv.includes('--light');
 const ti = process.argv.indexOf('--theme');
 const THEME = ti > 0 ? process.argv[ti + 1] : null;
-const PAGES = ['', 'cell3d', 'cad', 'manual', 'alarms', 'setup'];
+const PAGES = ['', 'cad', 'overview', 'manual', 'alarms', 'setup'];
 // Ignition's light ramp is the dark one inverted.
 const RAMP = {'--neutral-10':'#FAFAFA','--neutral-20':'#F0F0F0','--neutral-30':'#E4E4E4',
   '--neutral-40':'#D0D0D0','--neutral-50':'#B0B0B0','--neutral-60':'#8A8A8A',
@@ -136,21 +124,11 @@ async function mustBeTheProject(p, pg) {
   let total = 0; const fails = [];
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
   for (const pg of PAGES) {
-    await p.goto(`${BASE}/data/perspective/client/${PROJECT}/${pg}`,
-                 { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
-    await waitForComponents(p);
-    await p.waitForTimeout(800);
+    await open(p, `${BASE}/data/perspective/client/${PROJECT}/${pg}`);
     await mustBeTheProject(p, pg);
-    if (THEME) {
-      await p.evaluate(t => {
-        const l = document.querySelector('link[href*="/data/perspective/themes/"]');
-        if (l) l.href = l.href.replace(/themes\/[^/]+\.css/, 'themes/' + t + '.css');
-      }, THEME);
-      await p.waitForTimeout(1500);
-    }
+    if (THEME) await setTheme(p, THEME);
     if (LIGHT) await p.evaluate(R => { for (const [k, v] of Object.entries(R))
       document.documentElement.style.setProperty(k, v); }, RAMP);
-    await p.waitForTimeout(900);
     const r = await p.evaluate(PROBE);
     total += r.length;
     for (const x of r) {

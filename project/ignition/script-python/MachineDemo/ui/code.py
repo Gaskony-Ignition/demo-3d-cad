@@ -182,103 +182,53 @@ def clearAllFaults():
 		pass
 
 
-def _holdTarget(view):
-	"""Set the Manual view's lift target to the lift's current position."""
-	try:
-		cur = float(system.tag.readBlocking(["[MachineDemo]Robot/Lift_mm"])[0].value)
-		view.custom.liftTarget = cur
-	except Throwable:
-		pass
+def startLine():
+	"""Release every stop the operator has set and put the line in Auto."""
+	mapping = MachineDemo.plant.operatorRelease()
+	mapping["Line/Mode"] = "Auto"
+	MachineDemo.plant.write(mapping)
 
 
-def _releaseJog():
-	"""Clear both jog bits."""
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/JogUp", "[MachineDemo]Robot/JogDown"], [False, False])
-	except Throwable:
-		pass
+def stopLine():
+	"""Stop the line until startLine()."""
+	MachineDemo.plant.write({"Operator/LineStopped": True})
 
 
-def manualStartup(view):
-	"""Start the Manual view with the lift target at the current position and no motion."""
-	_holdTarget(view)
-	view.custom.jog = 0
-	view.custom.seek = False
+def stopZone(zone, stopped):
+	"""Stop one zone ("Z1".."Z8"), or let it run again."""
+	MachineDemo.plant.write({"Operator/%sStopped" % zone: bool(stopped)})
 
 
-def stopMotion(view):
-	"""Stop jog and seek, hold the lift where it is and clear both jog bits."""
-	view.custom.jog = 0
-	view.custom.seek = False
-	_holdTarget(view)
-	_releaseJog()
+def setMotors(on):
+	"""Switch the robot's motors on or off."""
+	MachineDemo.plant.write({"Operator/MotorsOff": not on})
 
 
-def jogStart(view, direction):
+def ejectPallet(station):
+	"""Take the pallet on one station away and leave an empty one."""
+	MachineDemo.plant.write({"Operator/Eject%d" % station: True})
+
+
+def seekLift(target):
+	"""Move the lift to a position in mm; a jog, a stop or an open interlock cancels it."""
+	MachineDemo.plant.write({"Robot/JogUp": False, "Robot/JogDown": False,
+	                         "Operator/SeekTo_mm": float(target), "Operator/SeekLift": True})
+
+
+def stopMotion():
+	"""Stop the lift where it is."""
+	MachineDemo.plant.write({"Robot/JogUp": False, "Robot/JogDown": False, "Operator/SeekLift": False})
+
+
+def jogStart(direction):
 	"""Start a hold-to-run jog: direction 1 is up, -1 is down."""
-	view.custom.seek = False
-	view.custom.jog = direction
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Jog%s" % ("Up" if direction > 0 else "Down")], [True])
-	except Throwable:
-		pass
+	MachineDemo.plant.write({"Operator/SeekLift": False,
+	                         "Robot/Jog%s" % ("Up" if direction > 0 else "Down"): True})
 
 
-def jogStop(view):
-	"""End a hold-to-run jog and clear both jog bits."""
-	view.custom.jog = 0
-	_releaseJog()
-
-
-def homeLift(view):
-	"""Seek the lift to 0 mm and set Robot/Homed."""
-	view.custom.seek = True
-	view.custom.jog = 0
-	view.custom.liftTarget = 0.0
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Homed"], [True])
-	except Throwable:
-		pass
-
-
-def liftStep(view):
-	"""Move the lift one tick of the Manual view's jog or seek (16 or 26 mm, within 0..1200); return ""."""
-	try:
-		j = int(view.custom.jog)
-	except Throwable:
-		j = 0
-	try:
-		cur = float(system.tag.readBlocking(["[MachineDemo]Robot/Lift_mm"])[0].value)
-	except Throwable:
-		return ""
-	try:
-		tgt = float(view.custom.liftTarget)
-	except Throwable:
-		tgt = cur
-	nxt = cur
-	if j != 0:
-		nxt = cur + (j * 16.0)
-		if nxt < 0.0:
-			nxt = 0.0
-		if nxt > 1200.0:
-			nxt = 1200.0
-		view.custom.liftTarget = nxt
-	elif view.custom.seek:
-		d = tgt - cur
-		if abs(d) <= 26.0:
-			nxt = tgt
-			view.custom.seek = False
-		elif d > 0:
-			nxt = cur + 26.0
-		else:
-			nxt = cur - 26.0
-	else:
-		return ""
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Lift_mm"], [nxt])
-	except Throwable:
-		pass
-	return ""
+def jogStop():
+	"""End a hold-to-run jog."""
+	MachineDemo.plant.write({"Robot/JogUp": False, "Robot/JogDown": False})
 
 
 def alarmMessages(evts):

@@ -177,6 +177,14 @@ def writePaths(paths, values):
 		return 0
 
 
+def operatorRelease():
+	"""The Operator tags that let the line run, as {path: value}: nothing stopped, no lift move."""
+	out = {"Operator/LineStopped": False, "Operator/MotorsOff": False, "Operator/SeekLift": False}
+	for zid in ZONE_IDS:
+		out["Operator/%sStopped" % zid] = False
+	return out
+
+
 def liveAlarms():
 	"""Return this provider's standing alarms as dicts: active first, then unacked, then by label."""
 	try:

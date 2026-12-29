@@ -5,9 +5,6 @@
     "canMove": false,
     "permit": false,
     "blockReason": "",
-    "liftTarget": 0.0,
-    "jog": 0,
-    "seek": false,
     "msgs": [
       {
         "time": "",
@@ -3519,7 +3516,7 @@
                                     "binding": {
                                       "type": "expr",
                                       "config": {
-                                        "expression": "numberFormat(coalesce({view.custom.liftTarget}, 0), \"0.0\") + \" mm\""
+                                        "expression": "numberFormat(coalesce({[MachineDemo]Robot/LiftTarget_mm}, 0), \"0.0\") + \" mm\""
                                       }
                                     }
                                   }
@@ -3593,7 +3590,7 @@
                                     "binding": {
                                       "type": "expr",
                                       "config": {
-                                        "expression": "if({view.custom.jog} > 0, \"JOGGING UP\", if({view.custom.jog} < 0, \"JOGGING DOWN\", if({view.custom.seek}, \"MOVING\", \"STOPPED\")))"
+                                        "expression": "if(coalesce({[MachineDemo]Robot/JogUp}, false), \"JOGGING UP\", if(coalesce({[MachineDemo]Robot/JogDown}, false), \"JOGGING DOWN\", if(coalesce({[MachineDemo]Operator/SeekLift}, false), \"MOVING\", \"STOPPED\")))"
                                       }
                                     }
                                   },
@@ -3601,7 +3598,7 @@
                                     "binding": {
                                       "type": "expr",
                                       "config": {
-                                        "expression": "if({view.custom.jog} != 0 || {view.custom.seek}, \"var(--md-run, #46d07c)\", \"var(--md-ink-quiet, #8b98a3)\")"
+                                        "expression": "if(coalesce({[MachineDemo]Robot/JogUp}, false) || coalesce({[MachineDemo]Robot/JogDown}, false) || coalesce({[MachineDemo]Operator/SeekLift}, false), \"var(--md-run, #46d07c)\", \"var(--md-ink-quiet, #8b98a3)\")"
                                       }
                                     }
                                   }
@@ -3744,35 +3741,35 @@
                               "dom": {
                                 "onMouseDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(self.view, -1)"
+                                    "script": "\tMachineDemo.ui.jogStart(-1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onTouchEnd": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -3837,35 +3834,35 @@
                               "dom": {
                                 "onMouseDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(self.view, 1)"
+                                    "script": "\tMachineDemo.ui.jogStart(1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onTouchEnd": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop()"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -3945,7 +3942,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.stopMotion(self.view)"
+                                    "script": "\tMachineDemo.ui.stopMotion()"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4197,7 +4194,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.homeLift(self.view)"
+                                    "script": "\tMachineDemo.ui.seekLift(0)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4262,7 +4259,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tself.view.custom.seek = True\n\tself.view.custom.jog = 0\n\tself.view.custom.liftTarget = 900.0\n"
+                                    "script": "\tMachineDemo.ui.seekLift(900)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4349,7 +4346,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/MotorsOn\"], [True])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMotors(True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4415,7 +4412,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/MotorsOn\"], [False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMotors(False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -8258,7 +8255,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Pallet/Station1/CasesPlaced\", \"[MachineDemo]Pallet/Station1/Layer\", \"[MachineDemo]Pallet/Station1/Complete\"], [0, 0, False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.ejectPallet(1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -8540,7 +8537,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Pallet/Station2/CasesPlaced\", \"[MachineDemo]Pallet/Station2/Layer\", \"[MachineDemo]Pallet/Station2/Complete\"], [0, 0, False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.ejectPallet(2)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -9283,41 +9280,6 @@
                 }
               }
             }
-          },
-          {
-            "type": "ia.display.label",
-            "meta": {
-              "name": "Engine"
-            },
-            "props": {
-              "text": "",
-              "style": {
-                "width": "0px",
-                "maxWidth": "0px",
-                "overflow": "hidden"
-              }
-            },
-            "position": {
-              "grow": 0,
-              "shrink": 0,
-              "basis": "0px"
-            },
-            "propConfig": {
-              "props.text": {
-                "binding": {
-                  "type": "expr",
-                  "config": {
-                    "expression": "toStr(now(250))"
-                  },
-                  "transforms": [
-                    {
-                      "type": "script",
-                      "code": "\treturn MachineDemo.ui.liftStep(self.view)"
-                    }
-                  ]
-                }
-              }
-            }
           }
         ],
         "propConfig": {
@@ -9339,18 +9301,7 @@
           }
         }
       }
-    ],
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tMachineDemo.ui.manualStartup(self.view)"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    }
+    ]
   },
   "propConfig": {
     "custom.mayOperate": {
@@ -9381,7 +9332,7 @@
       "binding": {
         "type": "expr",
         "config": {
-          "expression": "if(!(coalesce({[MachineDemo]Safety/EStopOK}, false)), \"E-stop circuit is open - release and reset the E-stop, then press Reset axis\",\nif(!(coalesce({[MachineDemo]Safety/GuardsClosed}, false)), \"Guard circuit is open - close the cell gate, or hold the two-hand enable, before any motion\",\nif(!(coalesce({[MachineDemo]Safety/AirPressureOK}, false)), \"Air pressure is below minimum - check the supply at the cell FRL\",\nif(!(coalesce({[MachineDemo]Safety/InterfacesOK}, false)), \"Upstream / downstream interface not ready - clear the handshake before moving the robot\",\nif(!(coalesce({[MachineDemo]Robot/MotorsOn}, false)), \"Robot motors are off - press MOTORS ON\",\nif(coalesce({[MachineDemo]Robot/Fault}, false), \"Robot fault: \" + coalesce({[MachineDemo]Robot/FaultText}, \"unknown\") + \" - press RESET AXIS once the cause is cleared\",\nif(!(coalesce({[MachineDemo]Robot/Healthy}, false)), \"A drive reports unhealthy - check the drive fault log\",\nif(!(coalesce({[MachineDemo]Robot/Homed}, false)), \"Axes are not homed - run MOVE TO HOME first\",\nif(!(coalesce({[MachineDemo]Line/Mode}, \"Auto\") = \"Manual\"), \"Line is in AUTO - press TAKE MANUAL to take control of this cell\",\nif(!({view.custom.mayOperate}), \"Your access level is view-only - manual motion needs the Maintenance role\",\n\"Motion permitted - hold a jog button to move the lift axis\"))))))))))"
+          "expression": "if(!(coalesce({[MachineDemo]Safety/EStopOK}, false)), \"E-stop circuit is open - release and reset the E-stop, then press Reset axis\",\nif(!(coalesce({[MachineDemo]Safety/GuardsClosed}, false)), \"Guard circuit is open - close the cell gate, or hold the two-hand enable, before any motion\",\nif(!(coalesce({[MachineDemo]Safety/AirPressureOK}, false)), \"Air pressure is below minimum - check the supply at the cell FRL\",\nif(!(coalesce({[MachineDemo]Safety/InterfacesOK}, false)), \"Upstream / downstream interface not ready - clear the handshake before moving the robot\",\nif(coalesce({[MachineDemo]Robot/Fault}, false), \"Robot fault: \" + coalesce({[MachineDemo]Robot/FaultText}, \"unknown\") + \" - press RESET AXIS once the cause is cleared\",\nif(!(coalesce({[MachineDemo]Robot/MotorsOn}, false)), \"Robot motors are off - press MOTORS ON\",\nif(!(coalesce({[MachineDemo]Robot/Healthy}, false)), \"A drive reports unhealthy - check the drive fault log\",\nif(!(coalesce({[MachineDemo]Robot/Homed}, false)), \"Axes are not homed - run MOVE TO HOME first\",\nif(!(coalesce({[MachineDemo]Line/Mode}, \"Auto\") = \"Manual\"), \"Line is in AUTO - press TAKE MANUAL to take control of this cell\",\nif(!({view.custom.mayOperate}), \"Your access level is view-only - manual motion needs the Maintenance role\",\n\"Motion permitted - hold a jog button to move the lift axis\"))))))))))"
         }
       }
     },

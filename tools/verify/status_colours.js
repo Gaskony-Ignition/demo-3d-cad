@@ -16,6 +16,7 @@
 //   3D cell    the page's own badge, lamps, layer bars and reach value, by pixel
 //              and computed, running, stopped, faulted and with stale data, in
 //              all six themes; the photo-eye beams by pixel, clear and blocked,
+//              and the ring round the robot's base, running, stopped and in fault,
 //              in SD and in HD.
 //   CAD        the alarm panel's reds and amber, computed; the red put on a part
 //              in alarm, by pixel.
@@ -32,6 +33,10 @@ const { chromium } = require('playwright');
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const RECORD = process.argv.includes('--record');
+// --part=overview|hud|scene|hd checks one part alone, so the four can run side by side.
+const PART = (process.argv.find(a => a.startsWith('--part=')) || '').slice(7);
+if (RECORD && PART) { console.error('--record records everything; drop --part'); process.exit(2); }
+if (PART && !['overview', 'hud', 'scene', 'hd'].includes(PART)) { console.error('unknown part ' + PART); process.exit(2); }
 const BASE = args[0] || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
 const PROJECT = process.env.MHD_PROJECT || 'Machine_HMI_Demo';
@@ -113,7 +118,7 @@ async function until(fn, ms = 20000, every = 250) {
 }
 const gatewayState = async () => (await fetch(DOC('admin?cmd=state'))).json();
 
-const got = { bindings, vars: {}, size: {}, hud: {}, beam: {}, cad: {} };
+const got = { bindings, vars: {}, size: {}, hud: {}, beam: {}, ring: {}, cad: {} };
 const live = [];       // findings that need no reference
 const say = m => live.push(m);
 
@@ -123,7 +128,7 @@ const boxes = (p, paths) => p.evaluate(l => l.map(d => {
 }), paths);
 
 async function openOverview(p) {
-  await p.goto(`${BASE}/data/perspective/client/${PROJECT}`);
+  await p.goto(`${BASE}/data/perspective/client/${PROJECT}/overview`);
   const paths = LAMPS.concat(BUTTONS.map(b => Object.keys(byName).find(k => k.endsWith('/' + b)))).map(k => byName[k]);
   if (!await until(async () => (await boxes(p, paths)).every(Boolean), 40000)) say('overview: a lamp or a zone button never appeared');
 }
@@ -317,6 +322,35 @@ async function beams(browser, quality) {
   await p.close();
 }
 
+// The ring says what the badge says, so its three colours are locked as well.
+async function rings(browser, quality) {
+  const p = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+  let told = 'running';
+  await p.route(/admin\?cmd=state/, async r => {
+    const a = await r.fetch(), j = await a.json();
+    for (const k of Object.keys(j.faults)) j.faults[k] = false;
+    j.robot.fault = false; j.quality = { ok: true, stale: false, bad: [], worst: '' };
+    j.line.running = told !== 'stopped';
+    if (told === 'fault') j.faults.WrapperFilmFeed = true;   // one that tints no part of the robot
+    await r.fulfill({ response: a, json: j });
+  });
+  await p.goto(DOC(`cell3d?theme=dark-cool&camera=robot&hud=0&quality=${quality}`));
+  await p.waitForFunction(() => window.__cellScene && window.__cellScene.getObjectByName('statusRing'), null, { timeout: 60000 });
+  // What stands in front of the ring from this camera comes away.
+  await p.evaluate(() => window.__cellScene.traverse(o => { if (/^(fenceRun|InfeedConveyor|Gripper)/.test(o.name)) o.visible = false; }));
+  for (const state of ['running', 'stopped', 'fault']) {
+    told = state;
+    await until(() => p.evaluate(c => document.getElementById('statepill').classList.contains(c), { running: 'run', stopped: 'idle', fault: 'flt' }[state]), 60000);
+    const want = RECORD ? { running: '#46d07c', stopped: '#8b98a3', fault: '#f0565e' }[state] : ref.ring[state];
+    let n = 0;
+    await until(async () => (n = await pixels(p, countHex, want)) >= 100, quality === 'hd' ? 40000 : 15000);
+    if (n < 100) say(`3D ${quality}: the ${state} ring should be drawn ${want}; ${n} pixels are`);
+    got.ring[state] = want;
+  }
+  await p.unrouteAll({ behavior: 'ignoreErrors' });
+  await p.close();
+}
+
 async function cad(browser) {
   const p = await browser.newPage({ viewport: { width: 1000, height: 560 } });
   await p.route(/cad\?f=alarms/, async r => {
@@ -349,17 +383,18 @@ const ref = RECORD ? null : JSON.parse(fs.readFileSync(REF, 'utf8'));
 
 (async () => {
   const browser = await chromium.launch();
-  await overview(browser);
-  await Promise.all([0, 1].map(async k => { for (const t of THEMES.filter((_, i) => i % 2 === k)) await hud(browser, t); }));
-  await beams(browser, 'sd');
-  await cad(browser);
-  if (!RECORD) await beams(browser, 'hd');
+  if (!PART || PART === 'overview') await overview(browser);
+  if (!PART || PART === 'hud') await Promise.all([0, 1].map(async k => { for (const t of THEMES.filter((_, i) => i % 2 === k)) await hud(browser, t); }));
+  if (!PART || PART === 'scene') { await beams(browser, 'sd'); await rings(browser, 'sd'); await cad(browser); }
+  if (!RECORD && (!PART || PART === 'hd')) { await beams(browser, 'hd'); await rings(browser, 'hd'); }
   await browser.close();
   if (RECORD) {
     fs.writeFileSync(REF, JSON.stringify(got, null, 1) + '\n');
     console.log(`recorded from ${PROJECT}` + (live.length ? ' WITH FINDINGS:\n' + live.join('\n') : ''));
     process.exit(live.length ? 1 : 0);
   }
+  const KEYS = { overview: ['bindings', 'vars', 'size'], hud: ['hud'], scene: ['beam', 'ring', 'cad'], hd: ['beam', 'ring'] }[PART];
+  const only = o => KEYS ? Object.fromEntries(KEYS.map(k => [k, o[k]])) : o;
   let checked = 0;
   (function same(want, have, at) {
     for (const k of new Set([...Object.keys(want), ...Object.keys(have || {})])) {
@@ -369,7 +404,7 @@ const ref = RECORD ? null : JSON.parse(fs.readFileSync(REF, 'utf8'));
       if (here.startsWith('size')) { if (!(h >= w - 0.01)) say(`${here}: ${h} px, recorded ${w}`); }
       else if (w !== h) say(`${here}: ${h}, recorded ${w}`);
     }
-  })(ref, got, '');
+  })(only(ref), only(got), '');
   for (const m of live) console.log(m);
   console.log(live.length ? `status-colours: ${live.length} difference(s)` : `status-colours: ${checked} values as recorded`);
   process.exit(live.length ? 1 : 0);

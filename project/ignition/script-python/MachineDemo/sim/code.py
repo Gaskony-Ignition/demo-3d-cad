@@ -368,6 +368,8 @@ def _blank():
 		"jogTarget": homeLift,
 		"jogHeld": 0.0,
 		"guardWasHeld": False,
+		"stopped": [],
+		"motorsOff": False,
 		"st": dict((n, {"present": True, "cases": 0, "complete": False,
 		                "disch": 0.0}) for n in P.STATIONS),
 	}
@@ -571,7 +573,15 @@ def _tick():
 		"jogUp": "Robot/JogUp",
 		"jogDown": "Robot/JogDown",
 		"guards": "Safety/GuardsClosed",
+		"lineStopped": "Operator/LineStopped",
+		"motorsOff": "Operator/MotorsOff",
+		"seek": "Operator/SeekLift",
+		"seekTo": "Operator/SeekTo_mm",
 	}
+	for n in P.STATIONS:
+		want["eject%d" % n] = "Operator/Eject%d" % n
+	for zid in P.ZONE_IDS:
+		want["stop%s" % zid] = "Operator/%sStopped" % zid
 	for path, key, default in P.GEOMETRY:
 		want[key] = path
 	ctl = P.readDict(want)
@@ -596,9 +606,14 @@ def _tick():
 	robotFault = f["RobotAxisFault"] or f["VacuumLow"]
 	blocked = held or robotFault
 
-	if not ctl.get("enabled"):
-		# The auto cycle stops; manual jog of the lift still runs.
-		_jog(s, dt, dtr, ctl, blocked, False, None)
+	s["stopped"] = [zid for zid in P.ZONE_IDS if ctl.get("stop%s" % zid)]
+	s["motorsOff"] = bool(ctl.get("motorsOff"))
+	_eject(s, ctl)
+
+	if (not ctl.get("enabled") or ctl.get("mode") == "Manual"
+			or ctl.get("lineStopped") or s["motorsOff"]):
+		# The auto cycle stops where it is; manual moves of the lift still run.
+		_jog(s, dt, dtr, ctl, blocked or s["motorsOff"], False, None)
 		_writeStopped(s, f, blocked, robotFault, held)
 		return
 
@@ -606,6 +621,24 @@ def _tick():
 	_material(s, dt, f, held)
 	_stations(s, dt, f)
 	_write(s, dt, dtr, f, ctl, state, blocked, robotFault, held)
+
+
+def _eject(s, ctl):
+	"""Empty each station the operator has asked to eject, and take the request down."""
+	for n in P.STATIONS:
+		if ctl.get("eject%d" % n):
+			s["st"][n].update({"present": True, "cases": 0, "complete": False, "disch": 0.0})
+			paths, vals = _stationTags(s, n)
+			P.writePaths(paths + ["Operator/Eject%d" % n], vals + [False])
+
+
+def _stationTags(s, n):
+	"""(paths, values) of one pallet station."""
+	g = _geo()
+	st = s["st"][n]
+	return (["Pallet/Station%d/%s" % (n, k) for k in ("Present", "CasesPlaced", "Layer", "Complete")],
+	        [bool(st["present"]), int(st["cases"]),
+	         int(min(g["layers"], st["cases"] // g["perLayer"])), bool(st["complete"])])
 
 
 def _motion(s, dt, f, blocked, robotFault, held):
@@ -704,7 +737,8 @@ def _availableStation(s):
 def _startCycle(s, f):
 	"""Begin a pick, if there is product staged and a pallet to build on."""
 	g = _geo()
-	if s["buf"] < g["pick"]:
+	# A stopped robot zone finishes the cases it is carrying, then waits.
+	if s["buf"] < g["pick"] or "Z1" in s["stopped"]:
 		return False
 	n = _availableStation(s)
 	if n is None:
@@ -726,7 +760,7 @@ def _startCycle(s, f):
 
 def _material(s, dt, f, held):
 	"""Cartons arriving on the infeed, and the photo-eyes they break."""
-	s["c1"] = (not f["ConveyorJam"]) and (not held)
+	s["c1"] = (not f["ConveyorJam"]) and (not held) and "Z8" not in s["stopped"]
 	s["c2"] = not held
 	if not s["c1"]:
 		return
@@ -777,13 +811,14 @@ def _eyes(s, f):
 
 
 def _stations(s, dt, f):
-	"""Discharge a finished pallet and put an empty one in its place, unless WrapperFilmFeed blocks it."""
+	"""Discharge a finished pallet and put an empty one in its place, unless the wrapper or outfeed is down."""
+	down = f["WrapperFilmFeed"] or "Z5" in s["stopped"] or "Z7" in s["stopped"]
 	for n in P.STATIONS:
 		st = s["st"][n]
 		if not st["complete"]:
 			st["disch"] = 0.0
 			continue
-		if f["WrapperFilmFeed"]:
+		if down:
 			continue
 		st["disch"] += dt
 		if st["disch"] >= DISCHARGE_TOTAL_S:
@@ -820,7 +855,7 @@ def _grip(s, state, f):
 
 
 def _jog(s, dt, dtr, ctl, blocked, autoRunning, solvedLift):
-	"""Hold-to-run jog on the lift axis. Returns (Lift_mm, LiftTarget_mm)."""
+	"""Manual moves of the lift: hold-to-run jog, or a seek to a position. Returns (Lift_mm, LiftTarget_mm)."""
 	# Interlocks are checked here even though the screen greys the button:
 	# the panel and the controller are separate safeguards.
 	up = bool(ctl.get("jogUp"))
@@ -838,6 +873,12 @@ def _jog(s, dt, dtr, ctl, blocked, autoRunning, solvedLift):
 		         % JOG_WATCHDOG_S)
 		s["jogHeld"] = 0.0
 		up = down = False
+
+	seek = bool(ctl.get("seek"))
+	if seek and (autoRunning or blocked or up or down):
+		# Taken down, not paused: closing a guard must never restart a move.
+		P.write({"Operator/SeekLift": False})
+		seek = False
 
 	if autoRunning:
 		# Auto owns the axis; track it so a drop into manual starts where the column is.
@@ -858,7 +899,13 @@ def _jog(s, dt, dtr, ctl, blocked, autoRunning, solvedLift):
 		direction = 0
 
 	target = s["jogTarget"]
-	if direction:
+	if seek:
+		goal = _clamp(float(ctl.get("seekTo") or 0.0), 0.0, LIFT_MAX_MM)
+		step = JOG_RATE_MM_S * dt
+		target += _clamp(goal - target, -step, step)
+		if target == goal and abs(s["jogLift"] - goal) < 1.0:
+			P.write({"Operator/SeekLift": False})
+	elif direction:
 		target = _clamp(target + direction * JOG_RATE_MM_S * dt,
 		                0.0, LIFT_MAX_MM)
 	lift = s["jogLift"]
@@ -868,9 +915,11 @@ def _jog(s, dt, dtr, ctl, blocked, autoRunning, solvedLift):
 	return lift, target
 
 
-def _zoneRow(state, running, fault):
+def _zoneRow(state, running, fault, stopped=False):
 	if fault:
 		return "Fault"
+	if stopped:
+		return "Stopped"
 	if state == "held":
 		return "Held"
 	return "Running" if running else "Idle"
@@ -882,18 +931,28 @@ def _writeStopped(s, f, blocked, robotFault, held):
 	paths = ["Line/Running", "Line/CasesPerMin", "Robot/State",
 	         "Robot/Lift_mm", "Robot/LiftTarget_mm",
 	         "Robot/MotorsOn", "Robot/Ready", "Robot/Fault",
+	         "Robot/FaultText", "Robot/Healthy", "Robot/Homed",
 	         "Conveyor/C1_Run", "Conveyor/C2_Run", "Conveyor/C3_Run",
 	         "Conveyor/C1_Speed_mpm", "Conveyor/C2_Speed_mpm",
 	         "Conveyor/C3_Speed_mpm"]
 	vals = [False, 0.0, state,
 	        round(s["jogLift"], 0), round(s["jogTarget"], 0),
-	        (not blocked), False, bool(robotFault),
+	        (not blocked) and not s["motorsOff"], False, bool(robotFault),
+	        _faultText(f), (not robotFault), (not blocked),
 	        False, False, False, 0.0, 0.0, 0.0]
 	paths, vals = _guardWrite(s, f, held, paths, vals)
 	for zid in P.ZONE_IDS:
 		paths += ["Zones/%s/State" % zid, "Zones/%s/Running" % zid]
-		vals += ["Idle", False]
+		vals += ["Stopped" if zid in s["stopped"] else "Idle", False]
 	P.writePaths(paths, vals)
+
+
+def _faultText(f):
+	"""The robot controller's message for the fault that stands, or ""."""
+	for name in ("RobotAxisFault", "VacuumLow"):
+		if f[name]:
+			return P.ROBOT_FAULT_TEXT[name]
+	return ""
 
 
 def _guardWrite(s, f, held, paths, vals):
@@ -930,12 +989,6 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 	d2 = _discharging(s, 2)
 	c3 = d1 or d2
 
-	faultText = ""
-	if f["RobotAxisFault"]:
-		faultText = P.ROBOT_FAULT_TEXT["RobotAxisFault"]
-	elif f["VacuumLow"]:
-		faultText = P.ROBOT_FAULT_TEXT["VacuumLow"]
-
 	paths = [
 		"Line/Running", "Line/CasesPerMin", "Line/CycleTime_s",
 		"Line/CasesTotal", "Line/ShiftIndex",
@@ -967,7 +1020,7 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 		(not blocked) and s["homing"] <= 0.0,
 		(not robotFault) and airOK, int(s["cycleCount"]),
 		round(s["cycleTime"], 2),
-		bool(robotFault), faultText,
+		bool(robotFault), _faultText(f),
 		round(liftTarget, 0),
 		True, bool(airOK), (not f["WrapperFilmFeed"]),
 		round(air, 0),
@@ -988,14 +1041,9 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 		vals.append(bool(eyes[key]))
 
 	for n in P.STATIONS:
-		st = s["st"][n]
-		paths += ["Pallet/Station%d/Present" % n,
-		          "Pallet/Station%d/CasesPlaced" % n,
-		          "Pallet/Station%d/Layer" % n,
-		          "Pallet/Station%d/Complete" % n]
-		vals += [bool(st["present"]), int(st["cases"]),
-		         int(min(g["layers"], st["cases"] // g["perLayer"])),
-		         bool(st["complete"])]
+		p, v = _stationTags(s, n)
+		paths += p
+		vals += v
 
 	# Only Robot 1 is modelled; the other zones are animated so their rows move.
 	zst = "held" if held else ""
@@ -1021,8 +1069,10 @@ def _write(s, dt, dtr, f, ctl, state, blocked, robotFault, held):
 
 	for zid in P.ZONE_IDS:
 		running, fault = zone[zid]
+		stopped = zid in s["stopped"]
+		running = running and not stopped
 		paths += ["Zones/%s/State" % zid, "Zones/%s/Running" % zid,
 		          "Zones/%s/Fault" % zid]
-		vals += [_zoneRow(zst, running, fault), bool(running), bool(fault)]
+		vals += [_zoneRow(zst, running, fault, stopped), bool(running), bool(fault)]
 
 	P.writePaths(paths, vals)

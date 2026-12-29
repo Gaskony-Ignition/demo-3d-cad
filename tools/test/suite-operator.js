@@ -1,0 +1,212 @@
+// Every button on the Overview, Manual, Alarms and Setup pages that acts on the cell,
+// pressed on the real page and checked where the press lands: the tag, the alarm or
+// the journal. "Holds" means the value outlasted two more
+// ticks of the simulator, which writes most of these tags itself.
+//
+//   node tools/test/suite-operator.js http://localhost:8588
+const L = require('./lib.js');
+const { until, tagIs, tagHolds, tag, call, comp, open, fresh } = L;
+
+const press = (p, view, name, popup) => comp(p, view, name, popup).click();
+const text = async (p, view, name, popup) => (await comp(p, view, name, popup).innerText()).trim();
+const textIs = (p, view, name, want, popup) => until(`${name} to say ${want}`, async () => {
+  const t = await text(p, view, name, popup); if (!t.includes(want)) throw new Error(`it says "${t}"`); return true; });
+const enabled = (p, view, name) => until(`${name} to be enabled`, () => comp(p, view, name).isEnabled());
+
+const tests = [];
+const test = (name, fn) => tests.push([name, async b => { await fresh(); await fn(b); }]);
+
+// ---- Overview --------------------------------------------------------------
+test('STOP LINE and START LINE', async b => {
+  const p = await open(b, '/overview');
+  await press(p, 'Overview', 'Body/Rail/LineBtns/StopLine');
+  await tagHolds('Line/Running', false);
+  await textIs(p, 'Overview', 'TopBar/Chips/Run', 'LINE STOPPED');
+  await press(p, 'Overview', 'Body/Rail/LineBtns/StartLine');
+  await tagIs('Operator/LineStopped', false);
+  await until('the robot at work', async () => ['Picking', 'Placing'].includes(await tag('Robot/State')));
+  await textIs(p, 'Overview', 'TopBar/Chips/Run', 'LINE RUNNING');
+});
+test('START LINE takes the line back from Manual', async b => {
+  const p = await open(b, '/overview');
+  await L.setTags({ 'Line/Mode': 'Manual' }); await tagHolds('Line/Running', false);
+  await press(p, 'Overview', 'Body/Rail/LineBtns/StartLine');
+  await tagIs('Line/Mode', 'Auto'); await tagIs('Line/Running', true);
+});
+test('zone STOP and START, all eight', async b => {
+  const p = await open(b, '/overview');
+  for (let z = 1; z <= 8; z++) await press(p, 'Overview', `Body/Rail/Zones/CardZ${z}/Btns/Stop`);
+  for (let z = 1; z <= 8; z++) { await tagHolds(`Zones/Z${z}/State`, 'Stopped'); await tagIs(`Zones/Z${z}/Running`, false); }
+  await tagHolds('Conveyor/C1_Run', false);                      // zone 8 is the infeed
+  await tagIs('Robot/State', 'Idle', 30000);                     // zone 1 finishes its cycle, then waits
+  for (let z = 1; z <= 8; z++) await press(p, 'Overview', `Body/Rail/Zones/CardZ${z}/Btns/Start`);
+  for (let z = 1; z <= 8; z++) await until(`zone ${z} let go`, async () => await tag(`Zones/Z${z}/State`) !== 'Stopped');
+  await tagIs('Conveyor/C1_Run', true); await tagIs('Zones/Z6/Running', true);
+  await until('the robot at work', async () => ['Picking', 'Placing'].includes(await tag('Robot/State')));
+});
+// ---- Manual ----------------------------------------------------------------
+const LIFT = 'Body/Mid/Lift/Body/', SERVICE = 'Body/Mid/Service/Body/', GRIP = 'Body/Left/Gripper/Body/', ST = 'Body/Right/Stations/Body/';
+async function manual(b) {
+  const p = await open(b, '/manual');
+  await press(p, 'Manual', 'Banner/Sim/SimMt'); await enabled(p, 'Manual', SERVICE + 'R2/TakeManual');
+  await press(p, 'Manual', SERVICE + 'R2/TakeManual');
+  await tagHolds('Line/Mode', 'Manual'); await tagHolds('Line/Running', false);
+  await textIs(p, 'Manual', 'Footer/S', 'MOTION PERMITTED');
+  return p;
+}
+test('access: operator is read-only, maintenance is live, own role', async b => {
+  const p = await open(b, '/manual');
+  await L.setTags({ 'Line/Mode': 'Manual' });
+  const live = [LIFT + 'Jogs/JogUp', SERVICE + 'R1/Home', GRIP + 'R1/CupsDn', ST + 'S1/E1'];
+  await press(p, 'Manual', 'Banner/Sim/SimMt'); for (const c of live) await enabled(p, 'Manual', c);
+  await press(p, 'Manual', 'Banner/Sim/SimOp'); await textIs(p, 'Manual', 'Banner/V', 'OPERATOR (simulated)');
+  for (const c of live) await until(c + ' off', () => comp(p, 'Manual', c).isDisabled());
+  await press(p, 'Manual', 'Banner/Sim/SimReal'); await until('own role', async () => !(await text(p, 'Manual', 'Banner/V')).includes('simulated'));
+});
+test('TAKE MANUAL stops the pattern and BACK TO AUTO resumes it', async b => {
+  const p = await manual(b); await tagHolds('Robot/State', 'Idle');
+  await press(p, 'Manual', SERVICE + 'R2/ToAuto'); await tagHolds('Line/Mode', 'Auto'); await tagIs('Line/Running', true);
+});
+test('jog: held it moves, let go it stops, both ways', async b => {
+  const p = await manual(b);
+  for (const [name, bit, sign] of [['JogDown', 'Robot/JogDown', -1], ['JogUp', 'Robot/JogUp', 1]]) {
+    const from = await tag('Robot/Lift_mm');
+    await comp(p, 'Manual', LIFT + 'Jogs/' + name).hover(); await p.mouse.down();
+    await tagIs(bit, true);
+    await until('the lift to move', async () => sign * (await tag('Robot/Lift_mm') - from) > 40);
+    await textIs(p, 'Manual', LIFT + 'Vals/JogInd/V', sign > 0 ? 'JOGGING UP' : 'JOGGING DOWN');
+    await p.mouse.up(); await tagIs(bit, false);
+    const n = await call('sim.ticks'); await until('the lag to run out', async () => await call('sim.ticks') >= n + 4);
+    await tagHolds('Robot/Lift_mm', await tag('Robot/Lift_mm'));
+  }
+  // Sliding off the button is letting go too.
+  await comp(p, 'Manual', LIFT + 'Jogs/JogDown').hover(); await p.mouse.down(); await tagIs('Robot/JogDown', true);
+  await p.mouse.move(5, 5); await tagIs('Robot/JogDown', false); await p.mouse.up();
+});
+test('MOVE TO SERVICE POS, MOVE TO HOME and STOP MOTION', async b => {
+  await L.call('api.setSpeed', 5);
+  const p = await manual(b);
+  await press(p, 'Manual', SERVICE + 'R1/Service'); await textIs(p, 'Manual', LIFT + 'Vals/JogInd/V', 'MOVING'); await tagHolds('Robot/Lift_mm', 900);
+  await tagIs('Operator/SeekLift', false);
+  await L.call('api.setSpeed', 1);
+  await press(p, 'Manual', SERVICE + 'R1/Home');
+  await until('the lift on its way', async () => await tag('Robot/Lift_mm') < 860);
+  await press(p, 'Manual', LIFT + 'Row3/StopMotion'); await tagIs('Operator/SeekLift', false);
+  const n = await call('sim.ticks'); await until('the lag to run out', async () => await call('sim.ticks') >= n + 4);
+  const held = await tag('Robot/Lift_mm'); if (!(held > 100)) throw new Error(`STOP MOTION left the lift at ${held}`);
+  await tagHolds('Robot/Lift_mm', held);
+  await L.call('api.setSpeed', 5);
+  await press(p, 'Manual', SERVICE + 'R1/Home'); await tagHolds('Robot/Lift_mm', 0);
+});
+test('an open guard cancels a move, and closing it does not restart one', async b => {
+  const p = await manual(b);
+  await press(p, 'Manual', SERVICE + 'R1/Home'); await tagIs('Operator/SeekLift', true);
+  await L.call('api.setGuards', false); await tagIs('Operator/SeekLift', false);
+  await textIs(p, 'Manual', 'Footer/R', 'Guard circuit is open');
+  await until('the jog button locked', () => comp(p, 'Manual', LIFT + 'Jogs/JogUp').isDisabled());
+  await L.call('api.setGuards', true); await tagHolds('Operator/SeekLift', false);
+  const n = await call('sim.ticks'); await until('the lag to run out', async () => await call('sim.ticks') >= n + 4);
+  await tagHolds('Robot/Lift_mm', await tag('Robot/Lift_mm'));
+});
+test('gripper: cups and vacuum', async b => {
+  const p = await manual(b);
+  await press(p, 'Manual', GRIP + 'R1/CupsUp'); await tagHolds('Robot/GripperClosed', false);
+  await press(p, 'Manual', GRIP + 'R1/CupsDn'); await tagHolds('Robot/GripperClosed', true);
+  await press(p, 'Manual', GRIP + 'R2/VacOff'); await tagHolds('Robot/Vacuum_kPa', 0); await tagIs('Robot/GripperClosed', false);
+  await press(p, 'Manual', GRIP + 'R2/VacOn'); await tagHolds('Robot/Vacuum_kPa', -62.4); await tagIs('Robot/GripperClosed', true);
+});
+test('MOTORS OFF inhibits motion, MOTORS ON gives it back', async b => {
+  const p = await manual(b);
+  await press(p, 'Manual', SERVICE + 'R2/MOff'); await tagHolds('Robot/MotorsOn', false);
+  await textIs(p, 'Manual', 'Footer/R', 'motors are off');
+  await press(p, 'Manual', SERVICE + 'R2/MOn'); await tagHolds('Robot/MotorsOn', true); await textIs(p, 'Manual', 'Footer/S', 'MOTION PERMITTED');
+});
+test('RESET AXIS clears an axis fault, and motion comes back in Manual', async b => {
+  const p = await manual(b);
+  await L.call('api.setFault', 'RobotAxisFault', true); await tagIs('Robot/Fault', true); await textIs(p, 'Manual', 'Footer/R', 'Robot fault');
+  await press(p, 'Manual', LIFT + 'Row3/ResetAxis');
+  await tagHolds('Faults/RobotAxisFault', false); await tagHolds('Robot/Fault', false); await textIs(p, 'Manual', 'Footer/S', 'MOTION PERMITTED');
+});
+test('EJECT PALLET 1 and 2, stopped and running', async b => {
+  await L.call('api.setSpeed', 10);
+  await until('cases on station 1 or 2', async () => await tag('Pallet/Station1/CasesPlaced') + await tag('Pallet/Station2/CasesPlaced') > 5, 60000);
+  await L.call('api.setSpeed', 1);
+  const p = await manual(b);
+  for (const n of [1, 2]) {
+    await press(p, 'Manual', `${ST}S${n}/E${n}`);
+    await tagHolds(`Pallet/Station${n}/CasesPlaced`, 0); await tagIs(`Operator/Eject${n}`, false);
+  }
+  await press(p, 'Manual', SERVICE + 'R2/ToAuto'); await tagIs('Line/Running', true);
+  await until('a first pick placed', async () => await tag('Pallet/Station1/CasesPlaced') + await tag('Pallet/Station2/CasesPlaced') >= 3, 40000);
+  for (const n of [1, 2]) await press(p, 'Manual', `${ST}S${n}/E${n}`);
+  await until('both emptied', async () => await tag('Pallet/Station1/CasesPlaced') + await tag('Pallet/Station2/CasesPlaced') === 0, 5000);
+});
+// ---- Alarms ----------------------------------------------------------------
+const alarms = () => L.json('admin?cmd=alarms').then(j => j.alarms);
+const jam = a => a.find(x => /Carton Jam/.test(x.name));
+test('acknowledge and shelve on the status table, history in the journal', async b => {
+  await L.call('api.setFault', 'ConveyorJam', true);
+  await until('the jam alarm', async () => jam(await alarms()));
+  const p = await open(b, '/alarms');
+  const table = comp(p, 'Alarms', 'Body/Live/Body/Status'), row = table.locator('[role="row"], .tr, .ia_table__body__rowGroup').filter({ hasText: 'Carton Jam' }).first();
+  await row.waitFor({ timeout: 20000 }); await row.locator('label, input[type=checkbox], [data-column-id="select"]').first().click();
+  await p.getByRole('button', { name: 'Acknowledge', exact: true }).click();
+  await until('the jam acknowledged', async () => jam(await alarms()).acked);
+  const tabs = p.getByText('HISTORICAL', { exact: true }); await tabs.click();
+  await until('the event in the journal', async () => /Carton Jam/.test(await comp(p, 'Alarms', 'Body/Hist/Body/Journal').innerText()), 40000, 500);
+  await p.getByText('ACTIVE', { exact: true }).first().click(); await table.waitFor();
+  await L.call('api.setFault', 'GuardOpen', true);
+  const guard = table.locator('[role="row"], .tr, .ia_table__body__rowGroup').filter({ hasText: 'Guard' }).first();
+  await guard.waitFor({ timeout: 20000 }); await guard.locator('label, input[type=checkbox], [data-column-id="select"]').first().click();
+  await p.getByRole('button', { name: 'Shelve', exact: true }).click();
+  await p.getByText(/^(5|15|30) min/i).first().click();
+  await until('the guard alarm shelved', async () => (await L.rig({ shelved: true })).result.some(a => a.includes('GuardsClosed') || a.includes('GuardOpen')));
+});
+
+// ---- Setup -----------------------------------------------------------------
+const INSTALL = 'Body/Left/Install/Body/R/';
+test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
+  const p = await open(b, '/setup');
+  for (const [btn, says] of [['Status', 'status -> OK'], ['Check', 'check -> OK'], ['Setup', 'setup -> OK']]) {
+    await press(p, 'Setup', INSTALL + btn); await until(says, async () => (await p.locator('body').innerText()).includes(says)); }
+});
+test('RUN SETUP puts back what is missing', async b => {
+  const p = await open(b, '/setup');
+  await L.call('api.setMode', 'Auto'); await L.setTags({ 'Line/JournalName': 'nothing' });
+  if ((await L.json('admin?cmd=check')).check.ok) throw new Error('the check passed with a wrong journal name');
+  await press(p, 'Setup', INSTALL + 'Setup');
+  await until('every row green', async () => (await L.json('admin?cmd=check')).check.ok, 40000, 1000);
+});
+test('RESET DEMO clears faults, stops and simulated alarms', async b => {
+  const p = await open(b, '/setup');
+  await L.setTags({ 'Faults/ConveyorJam': true, 'Operator/LineStopped': true, 'Operator/Z6Stopped': true, 'Line/Mode': 'Manual', 'CadSim/Sim1/Active': true });
+  await press(p, 'Setup', INSTALL + 'Reset');
+  for (const [t, v] of [['Faults/ConveyorJam', false], ['Operator/LineStopped', false], ['Operator/Z6Stopped', false], ['Line/Mode', 'Auto'], ['CadSim/Sim1/Active', false]]) await tagHolds(t, v);
+  await tagIs('Line/Running', true);
+});
+test('simulation speed, on and off', async b => {
+  const p = await open(b, '/setup');
+  for (const [s, v] of [['S5', 5], ['S20', 20], ['S60', 60], ['S1', 1]]) { await press(p, 'Setup', 'Body/Side/Speed/Body/Speeds/' + s); await tagHolds('Line/SimSpeed', v); }
+  await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOff'); await tagHolds('Line/SimEnabled', false); await tagIs('Line/Running', false);
+  await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOn'); await tagHolds('Line/SimEnabled', true); await tagIs('Line/Running', true);
+});
+const FAULTS = { WrapperFilmFeed: 'Film Feed', ConveyorJam: 'Carton Jam', VacuumLow: 'Vacuum Low', GuardOpen: 'Guard', RobotAxisFault: 'Axis' };
+test('each fault: INJECT raises its alarm, CLEAR clears it', async b => {
+  const p = await open(b, '/setup');
+  for (const [f, alarm] of Object.entries(FAULTS)) {
+    await press(p, 'Setup', `Body/Right/Faults/Body/Fault${f}/B/Inj`); await tagHolds('Faults/' + f, true);
+    await until(`the ${alarm} alarm`, async () => (await alarms()).some(a => a.name.includes(alarm) && a.active));
+    await press(p, 'Setup', `Body/Right/Faults/Body/Fault${f}/B/Clr`); await tagHolds('Faults/' + f, false);
+    await until(`the ${alarm} alarm gone`, async () => !(await alarms()).some(a => a.name.includes(alarm) && a.active));
+  }
+});
+test('CLEAR ALL FAULTS', async b => {
+  const p = await open(b, '/setup');
+  for (const f of Object.keys(FAULTS)) await L.setTags({ ['Faults/' + f]: true });
+  await tagIs('Robot/Fault', true);
+  await press(p, 'Setup', 'Body/Right/Faults/Body/ClearAll');
+  for (const f of Object.keys(FAULTS)) await tagHolds('Faults/' + f, false);
+  await tagIs('Robot/Fault', false);
+});
+
+L.run('operator', tests);

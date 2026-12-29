@@ -1,0 +1,23 @@
+def doPost(request, session):
+	"""Test gateway only, never packaged: call a MachineDemo function, or read or write the demo's tags."""
+	import traceback
+	from java.lang import Throwable
+	body = request.get('postData') or {}
+	try:
+		if body.get('fn'):
+			target = MachineDemo
+			for name in body['fn'].split('.'):
+				target = getattr(target, name)
+			return {'json': {'ok': True, 'result': target(*(body.get('args') or []))}}
+		if body.get('shelved'):
+			return {'json': {'ok': True, 'result': [unicode(a.getPath()) for a in system.alarm.getShelvedPaths()]}}
+		P = MachineDemo.plant
+		if body.get('ackAll'):
+			ids = [str(e.getId()) for e in system.alarm.queryStatus(source=['prov:%s:/tag:*' % P.PROVIDER], state=['ActiveUnacked', 'ClearUnacked'])]
+			if ids:
+				system.alarm.acknowledge(ids, 'test gateway', 'test')
+		if body.get('write'):
+			P.write(body['write'])
+		return {'json': {'ok': True, 'values': P.read(list(body.get('read') or []))}}
+	except (Exception, Throwable):
+		return {'json': {'ok': False, 'error': traceback.format_exc()}}

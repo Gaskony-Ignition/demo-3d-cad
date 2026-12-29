@@ -2762,13 +2762,16 @@
     return false;
   }
   function updateLabels(s) {
-    for (var i = 0; i < labelDefs.length; i++) {
+    var placed = [];
+    // Last first: the gripper's label moves with the arm, so it is the one that gives way.
+    for (var i = labelDefs.length - 1; i >= 0; i--) {
       var d = labelDefs[i];
       proj.copy(d.anchor()).project(camera);
       var behind = proj.z > 1;
       var px = (proj.x * 0.5 + 0.5) * window.innerWidth;
       var py = (-proj.y * 0.5 + 0.5) * window.innerHeight;
-      if (behind) { d.node.style.display = "none"; continue; }
+      // Nothing to point at: the thing it names is behind the camera or off the page.
+      if (behind || px < 0 || py < 0 || px > window.innerWidth || py > window.innerHeight) { d.node.style.display = "none"; continue; }
       // Written, positioned, THEN measured - the text decides the width, and
       // the width is most of what decides whether it clears a card.
       d.node.style.display = "block";
@@ -2776,7 +2779,21 @@
       d.node.style.top = py + "px";
       d.node.innerHTML = d.text(s);
       d.node.className = "tag3d" + (d.side ? " side" : "") + (d.bad && d.bad(s) ? " bad" : "");
-      if (coveredRect(d.node.getBoundingClientRect())) d.node.style.display = "none";
+      // Moved in from an edge, and up off a label already placed, so that none is
+      // cut off part-way and no two cover each other.
+      var b = d.node.getBoundingClientRect(), dx = 0, dy = 0;
+      var place = function (x, y) {
+        dx += x; dy += y;
+        d.node.style.left = px + dx + "px"; d.node.style.top = py + dy + "px";
+        b = d.node.getBoundingClientRect();
+      };
+      place(Math.max(6 - b.left, 0) + Math.min(window.innerWidth - 6 - b.right, 0),
+            Math.max(6 - b.top, 0) + Math.min(window.innerHeight - 6 - b.bottom, 0));
+      for (var k = 0; k < 2 * placed.length; k++) {
+        var o = placed[k % placed.length];
+        if (b.left < o.right + 3 && b.right > o.left - 3 && b.top < o.bottom + 3 && b.bottom > o.top - 3) place(0, o.top - 4 - b.bottom);
+      }
+      if (coveredRect(b)) d.node.style.display = "none"; else placed.push(b);
     }
   }
 
@@ -2830,6 +2847,7 @@
   // Diagnostic only, and the same shape as document.body.dataset.infeed above:
   // nothing in the page reads it, and removing it changes no behaviour.
   window.__cellScene = scene;
+  window.__cellCamera = camera;
 
   window.addEventListener("resize", function () {
     camera.aspect = window.innerWidth / window.innerHeight;

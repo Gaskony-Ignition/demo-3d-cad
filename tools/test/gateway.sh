@@ -22,6 +22,9 @@ project_name() { [ "$1" = edge ] && echo Edge || echo Machine_HMI_Demo; }
 load() {
   local edition=$1 zip=${2:-} src; src=$(mktemp -d)
   if [ -n "$zip" ]; then unzip -q "$zip" -d "$src"; else git ls-files -z project | xargs -0 cp --parents -t "$src" && mv "$src/project" "$src/p" && mv "$src/p/"* "$src/" && rm -r "$src/p"; fi
+  # A route the suites use to call the script library and set tags. It exists on
+  # this gateway only: it is not under project/, so no package can hold it.
+  cp -r tools/test/rig/testrig "$src/com.inductiveautomation.webdev/resources/testrig"
   chmod -R a+rX "$src"
   local p; p=$(project_name "$edition")
   docker run --rm -u 0 --entrypoint bash -v "$NAME-data:$DATA" -v "$src:/src:ro" "$IMAGE" -c "

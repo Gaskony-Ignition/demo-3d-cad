@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { open, setTheme } = require('./ready.js');
 
 // The project name differs between the two builds: the standard zip imports as
 // Machine_HMI_Demo, the Edge one lands in Edge's own single project. Override
@@ -40,9 +41,7 @@ const NORM = `(s => {
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
-  await p.goto(`${BASE}/data/perspective/client/${PROJECT}/`,
-               { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
-  await p.waitForTimeout(3000);
+  await open(p, `${BASE}/data/perspective/client/${PROJECT}/overview`);
 
   // Every --md-* the project stylesheet declares, and the literal each one
   // carries as its fallback - which is the value it must keep in the dark.
@@ -71,11 +70,7 @@ const NORM = `(s => {
 
   const table = {};
   for (const theme of DARK.concat(LIGHT)) {
-    await p.evaluate(t => {
-      const l = document.querySelector('link[href*="/data/perspective/themes/"]');
-      if (l) l.href = l.href.replace(/themes\/[^/]+\.css/, 'themes/' + t + '.css');
-    }, theme);
-    await p.waitForTimeout(1200);
+    await setTheme(p, theme);
     table[theme] = await p.evaluate(([ks, normSrc]) => {
       const norm = eval(normSrc);
       const probe = document.createElement('span');

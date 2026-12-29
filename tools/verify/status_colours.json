@@ -1422,6 +1422,11 @@
   "clear": "#46d07c",
   "blocked": "#f0565e"
  },
+ "ring": {
+  "running": "#46d07c",
+  "stopped": "#8b98a3",
+  "fault": "#f0565e"
+ },
  "cad": {
   "count": "#f0565e",
   "critical": "#f0565e",

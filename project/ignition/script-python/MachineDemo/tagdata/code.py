@@ -372,11 +372,23 @@ def _cadSim():
 	               "Simulated part alarms, raised and cleared from the CAD screen.")
 
 
+def _operator():
+	"""What the operator has asked for. The screens write it and the simulator obeys, so a press outlasts the next tick."""
+	return _folder("Operator", [
+		_bool("LineStopped", False),
+		_bool("MotorsOff", False),
+		_bool("SeekLift", False),
+		_float("SeekTo_mm", 0.0, "mm", 0.0, 1200.0, "#,##0"),
+	] + [_bool("Eject%d" % n, False) for n in P.STATIONS]
+	  + [_bool("%sStopped" % zid, False) for zid in P.ZONE_IDS],
+	               "Requests from the screens. On a real cell these are the bits the PLC reads.")
+
+
 def tags():
 	"""The demo's top-level nodes, as system.tag.configure() expects them."""
 	# Write types() into _types_ first, or the Robot instance has no definition.
 	return [_config(), _line(), _safety(), _robot(), _pallet(), _conveyor(),
-	        _zones(), _faults(), _cadSim()]
+	        _zones(), _operator(), _faults(), _cadSim()]
 
 
 def _members(node):

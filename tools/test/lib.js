@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settled } = require('../verify/ready.js');
 
 const BASE = process.argv.slice(2).find(a => /^https?:/.test(a)) || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -13,8 +14,17 @@ const url = route => `${BASE}/data/perspective/client/${PROJECT}${route === '/' 
 const web = r => `${BASE}/system/webdev/${PROJECT}/${r}`;
 const json = async r => (await fetch(web(r))).json();
 const state = () => json('admin?cmd=state');
-// Any tag of the demo, as text: the alarmcheck route reads one by path.
-const tag = async p => (await json('admin?cmd=alarmcheck&tag=' + encodeURIComponent(p))).value;
+// The test gateway's own route (tools/test/rig): the script library and the tags.
+async function rig(body) {
+  const r = await fetch(web('testrig'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!j.ok) throw new Error('testrig: ' + String(j.error).trim().split('\n').pop());
+  return j;
+}
+const call = async (fn, ...args) => (await rig({ fn, args })).result;
+const tags = async paths => (await rig({ read: paths })).values;
+const tag = async p => (await tags([p]))[0];
+const setTags = write => rig({ write });
 
 // True as soon as fn answers truthy (returned), or throws saying what never came.
 async function until(what, fn, ms = 20000, every = 100) {
@@ -26,7 +36,23 @@ async function until(what, fn, ms = 20000, every = 100) {
   }
 }
 const tagIs = (p, want, ms) => until(`tag ${p} = ${want}`, async () => {
-  const v = await tag(p); if (v !== String(want)) throw new Error(`${p} is ${v}`); return true; }, ms);
+  const v = await tag(p); if (v !== want) throw new Error(`${p} is ${v}`); return true; }, ms);
+// A tag that reads `want` and still does after the simulator has run twice more. A
+// press the simulator overwrites on its next tick is not a press that worked.
+async function tagHolds(p, want, ms) {
+  await tagIs(p, want, ms);
+  const n = await call('sim.ticks');
+  await until('two more simulator ticks', async () => {
+    const v = await tag(p);
+    if (v !== want) throw new Error(`${p} went back to ${v}`);
+    return await call('sim.ticks') >= n + 2;
+  });
+}
+// Everything back to a running line, for the start of a test.
+async function fresh() {
+  await call('api.reset'); await call('api.setSpeed', 1); await call('api.setGeometry', 'default');
+  await rig({ ackAll: true });
+}
 const stateIs = (what, fn, ms) => until(what, async () => fn(await state()), ms);
 
 // A component by the names it has in the Designer: comp(page, 'Setup', 'Body/Left/Install/Body/R/Setup').
@@ -51,7 +77,7 @@ async function open(browser, route, size = [1366, 640]) {
   page.on('pageerror', e => page.problems.push('page error: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') page.problems.push('console: ' + m.text()); });
   await page.goto(url(route));
-  await page.locator('[data-component]').first().waitFor({ timeout: 40000 });
+  await settled(page);
   return page;
 }
 
@@ -77,4 +103,4 @@ async function run(suite, tests, setup) {
   if (!n) { console.log(`${suite}: no test ran`); bad = 1; }
   process.exitCode = bad ? 1 : 0;
 }
-module.exports = { BASE, PROJECT, url, web, json, state, tag, until, tagIs, stateIs, comp, pathOf, open, run };
+module.exports = { BASE, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run };
