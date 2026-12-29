@@ -25,6 +25,10 @@ async function shownParts(b) {
 }
 const stored = async () => { const got = Buffer.from(await (await fetch(web('cad?model=bracket&f=model'))).arrayBuffer()); if (!got.equals(STEP)) throw new Error('the stored STEP file is not the one uploaded'); };
 
+// This script stands still while the gateway restarts, so its first request afterwards can go out on
+// a connection that died with the old one.
+const back = () => until('the gateway back', async () => (await json('admin?cmd=version')).ok, 120000, 1000);
+
 L.run('edge', [
   ['this is Edge, with no database and its own journal', async () => {
     const items = (await json('admin?cmd=check')).check.items, d = k => items.find(i => i.key === k).detail;
@@ -41,12 +45,11 @@ L.run('edge', [
     if (!inGateway('ls', 'data/machine-demo-cad/bracket').includes('model.step')) throw new Error('it is not in data/machine-demo-cad');
   }],
   ['it is still there after a restart of the gateway', async b => {
-    execFileSync('docker', ['restart', 'machinehmi-test']);
-    await until('the gateway back', async () => (await json('admin?cmd=version')).ok, 120000, 1000);
+    await L.leave(); execFileSync('docker', ['restart', 'machinehmi-test']); await back();
     await stored(); await shownParts(b);
   }],
   ['it is still there after the project folder is replaced, as an upgrade does', async b => {
-    execFileSync(path.join(ROOT, 'tools/test/gateway.sh'), ['deploy'], { cwd: ROOT });
+    await L.leave(); execFileSync(path.join(ROOT, 'tools/test/gateway.sh'), ['deploy'], { cwd: ROOT }); await back();
     await stored(); await shownParts(b);
   }],
   ['a gateway backup does not carry it', async () => {

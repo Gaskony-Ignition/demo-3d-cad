@@ -108,6 +108,9 @@ async function open(browser, route, size = [1366, 640]) {
   return page;
 }
 
+// Before a test takes the gateway away: no page is left open to lose it.
+const leave = async () => { if (held && !held.isClosed()) await held.goto('about:blank'); };
+
 // Runs the tests in order, or only those whose name holds $ONLY. One failure
 // does not stop the rest; any failure is exit 1, and so is any error in the browser that
 // the test did not say it would cause (expectError).
@@ -140,4 +143,4 @@ async function run(suite, tests, setup) {
   if (!n) { console.log(`${suite}: no test ran`); bad = 1; }
   process.exitCode = bad ? 1 : 0;
 }
-module.exports = { BASE, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits };
+module.exports = { BASE, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits, leave };
