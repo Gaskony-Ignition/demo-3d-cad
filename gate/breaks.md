@@ -47,7 +47,7 @@ FAIL  gripper: cups and vacuum: Body/Mid/Service/Body/R2/TakeManual to be enable
 FAIL  MOTORS OFF inhibits motion, MOTORS ON gives it back: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
 FAIL  RESET AXIS clears an axis fault, and motion comes back in Manual: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
 FAIL  EJECT PALLET 1 and 2, stopped and running: Body/Mid/Service/Body/R2/TakeManual to be enabled: not within 8 s (last: false)
-FAIL  acknowledge and shelve on the status table, history in the journal: locator.click: Timeout 8000ms exceeded.
+FAIL  acknowledge and shelve on the status table, history in the journal: Carton Jam ticked and Acknowledge pressed: not within 8 s (last: "locator.click: Timeout 1500ms exceeded.\nCall log:\n\u001b[2m  - waiti
 FAIL  CHECK, STATUS and RUN SETUP reply on the page: status -> OK: not within 8 s (last: false)
 FAIL  RUN SETUP puts back what is missing: every row green: not within 8 s (last: false)
 FAIL  RESET DEMO clears faults, stops and simulated alarms: tag Faults/ConveyorJam = false: not within 8 s (last: "Faults/ConveyorJam is true")

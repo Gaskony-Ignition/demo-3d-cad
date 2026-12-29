@@ -54,7 +54,7 @@ async function tagHolds(p, want, ms) {
 // Everything back to a running line, for the start of a test.
 async function fresh() {
   await call('api.reset'); await call('api.setSpeed', 1); await call('api.setGeometry', 'default');
-  await rig({ ackAll: true });
+  await rig({ unshelve: true, ackAll: true });
 }
 const stateIs = (what, fn, ms) => until(what, async () => fn(await state()), ms);
 

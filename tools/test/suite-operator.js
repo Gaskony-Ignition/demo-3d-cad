@@ -151,17 +151,26 @@ test('acknowledge and shelve on the status table, history in the journal', async
   await L.call('api.setFault', 'ConveyorJam', true);
   await until('the jam alarm', async () => jam(await alarms()));
   const p = await open(b, '/alarms');
-  const table = comp(p, 'Alarms', 'Body/Live/Body/Status'), row = table.locator('[role="row"], .tr, .ia_table__body__rowGroup').filter({ hasText: 'Carton Jam' }).first();
-  await row.waitFor({ timeout: 20000 }); await row.locator('label, input[type=checkbox], [data-column-id="select"]').first().click();
-  await p.getByRole('button', { name: 'Acknowledge', exact: true }).click();
+  const table = comp(p, 'Alarms', 'Body/Live/Body/Status');
+  const row = name => table.locator('[role="row"], .tr, .ia_table__body__rowGroup').filter({ hasText: name }).first();
+  // Tick a row and press a toolbar button. The stock table clears its ticks whenever rows
+  // arrive, its own first load included, and the toolbar goes with them; so the row is ticked
+  // when it is not ticked, as a person would, until the button takes the press.
+  const tickAndPress = async (name, button) => {
+    await row(name).waitFor({ timeout: 20000 });
+    const b = p.getByRole('button', { name: button, exact: true });
+    await until(`${name} ticked and ${button} pressed`, async () => {
+      if (!await row(name).locator('[data-state="checked"]').count()) await row(name).locator('label').first().click({ timeout: 2000 });
+      await b.click({ timeout: 1500 }); return true; }, 30000);
+  };
+  await tickAndPress('Carton Jam', 'Acknowledge');
   await until('the jam acknowledged', async () => jam(await alarms()).acked);
   const tabs = p.getByText('HISTORICAL', { exact: true }); await tabs.click();
   await until('the event in the journal', async () => /Carton Jam/.test(await comp(p, 'Alarms', 'Body/Hist/Body/Journal').innerText()), 40000, 500);
   await p.getByText('ACTIVE', { exact: true }).first().click(); await table.waitFor();
   await L.call('api.setFault', 'GuardOpen', true);
-  const guard = table.locator('[role="row"], .tr, .ia_table__body__rowGroup').filter({ hasText: 'Guard' }).first();
-  await guard.waitFor({ timeout: 20000 }); await guard.locator('label, input[type=checkbox], [data-column-id="select"]').first().click();
-  await p.getByRole('button', { name: 'Shelve', exact: true }).click();
+  await row('Guard Circuit Open').waitFor({ timeout: 20000 });       // an open guard raises two, a tick apart
+  await tickAndPress('Guard Door Open', 'Shelve');
   await p.getByText(/^(5|15|30) min/i).first().click();
   await until('the guard alarm shelved', async () => (await L.rig({ shelved: true })).result.some(a => a.includes('GuardsClosed') || a.includes('GuardOpen')));
 });
