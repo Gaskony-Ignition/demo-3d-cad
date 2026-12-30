@@ -134,6 +134,7 @@ elif batch == "box":
         for x in names.split("/"):
             n = [c for c in n["children"] if c["meta"]["name"] == x][0]
         n["props"].setdefault("style", {}).update({"overflow": "auto", "maxHeight": "24px"})
+        n["children"][0]["position"].update({"basis": "90px", "shrink": 0})
         json.dump(d, open(f, "w", encoding="utf-8"))
     for name in ("RebuildTags", "NotDone", "Account"):
         f = V + name + "/view.json"
@@ -166,7 +167,11 @@ elif batch == "simoff":
          ("	if _resource(\"alarm-journal\", JOURNAL) is not None:\n		return", "	if False:\n		return"),
          ("		return ok, why or (u\"profile '%s' was changed to a '%s' journal; left as it is\" % (JOURNAL, flavour))\n	try:", "		return False, u\"not DATASOURCE\"\n	try:"))
     edit(V + "Overview/view.json", ("START LINE - simulation is off", "START LINE"))
-elif batch == "claims":
+elif batch == "plc-import":
+    # The simulator runs whether or not Line/SimEnabled is there, and an operator's press is refused while it is off.
+    edit(S + "sim/code.py", ("	if not P.simOn():\n", "	if False:\n"), ("	mine = set(P.ours(paths))\n", "	mine = set(paths)\n"))
+    edit(S + "plant/code.py", (" is False and len(ours(paths)) == len(paths)", " is not True"))
+elif batch in ("claims", "claims-new"):
     # A refused write, a missing tag and a simulation that is off are not told to anybody.
     edit(S + "plant/code.py", ("raise NotDone(", "LOG.info("))
 elif batch == "fixes":

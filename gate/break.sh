@@ -14,8 +14,8 @@ python3 gate/break.py "$batch" "$tmp/project"
 (cd "$tmp/project" && zip -qr ../broken.zip .)
 case $batch in
   # The first run needs a gateway that has never been set up, the upgrade one with the published version.
-  setup) tools/test/gateway.sh down; tools/test/gateway.sh up standard "$tmp/broken.zip" ;;
-  upgrade|plc) tools/test/gateway.sh down; tools/test/gateway.sh up standard "$(tools/test/gateway.sh published 1.19.3 standard)"; export NEW_ZIP=$tmp/broken.zip ;;
+  setup|claims-new) tools/test/gateway.sh down; tools/test/gateway.sh up standard "$tmp/broken.zip" ;;
+  upgrade|plc|plc-import) tools/test/gateway.sh down; tools/test/gateway.sh up standard "$(tools/test/gateway.sh published 1.19.3 standard)"; export NEW_ZIP=$tmp/broken.zip ;;
   *) # The others one that is set up: with the sound project, which is then replaced.
     if ! docker inspect machinehmi-test >/dev/null 2>&1; then tools/test/gateway.sh up $edition; MHD_PROJECT=$(cat tools/test/.gateway/project) WAIT_MS= node tools/test/suite-setup.js; fi
     tools/test/gateway.sh deploy "$tmp/broken.zip" ;;

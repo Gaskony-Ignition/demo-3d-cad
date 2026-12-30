@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # What is in the release zips: gate/zip-diff.sh <standard.zip> <edge.zip>
 #
-# 1. The standard zip holds project/ of this commit, byte for byte, and nothing else.
+# 1. The standard zip holds project/ of this commit, byte for byte, less .gaskony (PKG_EXCLUDE in
+#    tools/package.sh: a note of the container images, for the release tooling only).
 # 2. The Edge zip is that with the tag provider's name and the title swapped (tools/edge-build.sh): every
 #    line that differs is printed, and each file is checked to be nothing but the swap.
 # Exit 1 if either is not so.
@@ -9,10 +10,10 @@ set -euo pipefail
 std=$(realpath "$1"); edge=$(realpath "$2"); cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [ -z "$(git status --porcelain)" ] || { echo "zip-diff: the tree is not clean" >&2; exit 1; }
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT; mkdir "$t/tree" "$t/std" "$t/edge" "$t/swap"; bad=0
-git archive HEAD project | tar x -C "$t/tree" --strip-components=1; unzip -q "$std" -d "$t/std"; unzip -q "$edge" -d "$t/edge"
+git archive HEAD project | tar x -C "$t/tree" --strip-components=1; rm -rf "$t/tree/.gaskony"; unzip -q "$std" -d "$t/std"; unzip -q "$edge" -d "$t/edge"
 echo "commit $(git rev-parse HEAD), tree clean"
 sha256sum "$std" "$edge" | sed "s# .*/#  #"
-if d=$(diff -r "$t/tree" "$t/std"); then echo "standard zip = project/ of the commit: $(find "$t/std" -type f | wc -l) files, no difference"
+if d=$(diff -r "$t/tree" "$t/std"); then echo "standard zip = project/ of the commit, less .gaskony: $(find "$t/std" -type f | wc -l) files, no difference"
 else echo "standard zip differs from project/:"; echo "$d" | cut -c1-200 | sed "s#$t/##g"; bad=1; fi
 cp -r "$t/std/." "$t/swap"; tools/edge-build.sh "$t/swap"
 if d=$(diff -r "$t/swap" "$t/edge"); then echo "Edge zip = the standard zip after tools/edge-build.sh: $(find "$t/edge" -type f | wc -l) files, no difference"
