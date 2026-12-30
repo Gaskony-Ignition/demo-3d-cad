@@ -308,8 +308,10 @@ test('every button whose tag refuses says so', async b => {
       if (route === '/manual') { await press(p, 'Manual', 'Banner/Sim/SimMt'); await enabled(p, 'Manual', SERVICE + 'R2/TakeManual'); await press(p, 'Manual', SERVICE + 'R2/TakeManual'); await tagIs('Line/Mode', 'Manual'); } }
     const i = t.lastIndexOf('/'), lock = on => L.rig({ configure: { parent: t.slice(0, i), tags: [{ name: t.slice(i + 1), readOnly: on }] } });
     await lock(true);
-    try { await press(p, view, name); await pop.getByText('did not accept it').waitFor().catch(e => { throw new Error(`${name} said nothing`); }); }
-    finally { await lock(false); }
+    // JOG is held: a press and its release at once may start nothing, and then there is nothing to say.
+    const jog = /Jogs/.test(name);
+    try { if (jog) { await enabled(p, view, name); await comp(p, view, name).hover(); await p.mouse.down(); } else await press(p, view, name); await pop.getByText('did not accept it').waitFor().catch(e => { throw new Error(`${name} said nothing`); }); }
+    finally { await lock(false); if (jog) await p.mouse.up(); }
     await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' });
   }
   if (await tag('Line/Mode') !== 'Manual' && at === '/manual') throw new Error('the mode moved');

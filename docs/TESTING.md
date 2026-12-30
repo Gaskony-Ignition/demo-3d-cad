@@ -120,5 +120,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 - **Editing the parts list in the Designer and pressing Save.** The Designer is a desktop program
   that needs a screen and a person. What is tested is the step after Save: the file is changed on the
   gateway, and an open page rebuilds the cell from it.
+- **JOG held by a finger.** The buttons listen for a mouse. A finger held on one starts nothing, so on a touch panel JOG needs
+  a mouse.
 - **A real graphics card and a real touch panel.** Frame rate and touch feel are judged on the
   hardware.
