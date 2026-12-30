@@ -3742,6 +3742,10 @@
                                   "config": {
                                     "expression": "{view.custom.canMove}"
                                   }
+                                },
+                                "onChange": {
+                                  "enabled": null,
+                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.jog.lost(self)"
                                 }
                               },
                               "props.style.opacity": {
@@ -3765,35 +3769,35 @@
                               "dom": {
                                 "onMouseDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(-1)"
+                                    "script": "\tMachineDemo.ui.jogStart(self, -1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onTouchEnd": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -3835,6 +3839,10 @@
                                   "config": {
                                     "expression": "{view.custom.canMove}"
                                   }
+                                },
+                                "onChange": {
+                                  "enabled": null,
+                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.jog.lost(self)"
                                 }
                               },
                               "props.style.opacity": {
@@ -3858,35 +3866,35 @@
                               "dom": {
                                 "onMouseDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(1)"
+                                    "script": "\tMachineDemo.ui.jogStart(self, 1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onTouchEnd": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop()"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -9335,7 +9343,18 @@
           }
         }
       }
-    ]
+    ],
+    "events": {
+      "system": {
+        "onShutdown": {
+          "type": "script",
+          "scope": "G",
+          "config": {
+            "script": "\tMachineDemo.jog.lost(self)"
+          }
+        }
+      }
+    }
   },
   "propConfig": {
     "custom.mayOperate": {

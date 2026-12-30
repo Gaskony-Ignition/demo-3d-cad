@@ -5,7 +5,7 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "plc", "simoff", "claims", "refused", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
+"stopped", "jog", "jog-lost", "plc", "simoff", "claims", "refused", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
 their colours, "a11y" a header control; "racking" and "scenery" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
@@ -152,12 +152,23 @@ elif batch == "stopped":
          ("custom.reply = MachineDemo.setup.rebuildTags()", 'custom.reply = u""'))
     page("cell3d", ("if (rev === builtSceneRev || sceneReloading) return;", "return;"))
     edit(W + "admin/doGet.py", ("				'star': len(", "				'gatewayWideSources': [unicode(e.getSource()) for e in system.alarm.queryStatus()],\n				'star': len("))
+elif batch == "jog":
+    # As 1.20.2 did: letting go writes only if a bit reads on, and a press and its release may overtake each other.
+    edit(S + "jog/code.py", ("		under_way = _held().containsKey(key)\n", "		under_way = _held().containsKey(key)\n		if not any(P.read(BITS)):\n			_held().remove(key)\n			return\n"),
+         ("		if pressed - (_store(\"released\").get(key) or 0) < AFTER_RELEASE_MS:\n", "		if False:\n"))
+elif batch == "jog-lost":
+    # Only the release itself ends a jog, and it is tried once.
+    edit(S + "jog/code.py", ("	if _held().containsKey(_key(component)):\n		stop(component)\n", "	pass\n"), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))
 elif batch == "refused":
+    edit(S + "ui/code.py", ("	if result.get(\"errors\") or result.get(\"ok\") is False:\n", "	if False:\n"))
+    edit(S + "setup/code.py", ("	if _simEnabled() is None:\n		raise Exception(SIM_UNREADABLE)\n", ""))
     edit(S + "setup/code.py", ("		if said.isGood():\n			return\n		JThread.sleep(250)\n", "		return\n"))
 elif batch == "plc":
     # As 1.20.1 did: Setup brings the simulation back switched on, and it writes whatever a tag is pointed at.
     edit(S + "setup/code.py", ("_tree(sim=new)", "_tree()"))
     edit(S + "sim/code.py", ("	mine = set(P.ours(paths))\n", "	mine = set(paths)\n"))
+    edit(S + "api/code.py", ("	if len(mine) < len(paths):\n", "	if False:\n"), ("	if left:\n", "	if False:\n"))
+    edit(V + "Cell3D/view.json", ('.valueSource}, \\"memory\\") = \\"memory\\"', '.valueSource}, \\"memory\\") != \\"\\"'))
     edit(S + "plant/code.py", ("	mine = ours(paths)\n", "	mine = paths\n"), ("	if not simOn():\n		raise NotDone(SIM_OFF)\n", ""))
 elif batch == "simoff":
     # Switched off, the simulator goes on as if stopped, and nobody says that it is off.

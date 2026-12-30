@@ -849,7 +849,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"check\", MachineDemo.setup.check, 8, True)"
+                                    "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"check\", MachineDemo.setup.check)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -5474,7 +5474,7 @@
       "system": {
         "onStartup": {
           "config": {
-            "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"check\", MachineDemo.setup.check, 8, True)"
+            "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"check\", MachineDemo.setup.check)"
           },
           "scope": "G",
           "type": "script"

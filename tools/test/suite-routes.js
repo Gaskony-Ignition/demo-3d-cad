@@ -118,6 +118,18 @@ test('setup keeps at a write the gateway refuses, and says so if it stays refuse
   } finally { await name({ readOnly: false }); }
   await tagIs('Line/JournalName', 'MachineDemo'); await rowIs('journal', true);
 });
+test('a simulation switch that cannot be read: RUN SETUP changes nothing and says so', async () => {
+  const sw = on => L.rig({ configure: { parent: 'Line', tags: [{ name: 'SimEnabled', enabled: on }] } });
+  await call('sim.switchOff'); await L.setTags({ 'Faults/ConveyorJam': true, 'Operator/LineStopped': true });
+  const kept = async () => { if (await tag('Faults/ConveyorJam') !== true || await tag('Operator/LineStopped') !== true) throw new Error('the fault or the operator\'s stop was cleared'); };
+  await sw(false);
+  const r = await call('setup.run'); if (r.ok || !(r.errors || []).some(e => /^Cell simulation.*cannot be read/.test(e))) throw new Error('RUN SETUP said ' + JSON.stringify([r.ok, r.errors]));
+  await kept();
+  // It comes back while Setup is looking at it: it is off, and stays off.
+  const running = call('setup.run'); await new Promise(r => setTimeout(r, 1500)); await sw(true); await running;
+  await tagHolds('Line/SimEnabled', false); await kept();
+  await L.fresh();
+});
 test('RUN SETUP leaves a journal its user changed to another type alone', async () => {
   await L.rig({ journalType: 'LOCAL' });
   await call('setup.run'); await call('setup.fix', 'journal'); await rowIs('journal', true);

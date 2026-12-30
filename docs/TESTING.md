@@ -28,6 +28,13 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | The same upgrade by replacing the project folder | Edge | `tools/test/suite-upgrade.js` | upgrade-edge |
 | A gateway changed over to a PLC (`docs/REAL-DATA.md`): the import, RUN SETUP, 30 s after it, and the simulation's buttons write nothing to it | standard gateway | `tools/test/suite-plc.js` | plc |
 | The same on Edge | Edge | `tools/test/suite-plc.js` | plc-edge |
+| Jog on a PLC's bits that read late, badly or right: let go, slide off, twelve quick presses | Manual | `tools/test/suite-plc.js` "jog, on a tag" | plc |
+| Jog ended by a permissive, the mode, 30 s, a page left, a page crashed, a refused write | Manual | `tools/test/suite-plc.js` "jog ends", "a release the PLC" | plc |
+| Geometry drawer and presets with the size set by a PLC | 3D cell | `tools/test/suite-plc.js` "the machine's size" | plc |
+| Restart of a gateway on a PLC | standard gateway, Edge | `tools/test/suite-plc.js` "a restart" | plc |
+| RESET DEMO and CLEAR ALL FAULTS with a fault tag pointed elsewhere | Setup | `tools/test/suite-plc.js` "even with" | plc |
+| RUN SETUP with a step that fails | Setup | `tools/test/suite-operator.js` "a step that fails" | operator |
+| RUN SETUP while `Line/SimEnabled` cannot be read | Setup | `tools/test/suite-routes.js` "a simulation switch" | routes |
 | REBUILD TAGS: the warning, Close, Rebuild all tags | Setup | `tools/test/suite-operator.js` "REBUILD TAGS" | operator |
 | A press the gateway cannot carry out: the popup, Open Setup, Close | every button that writes | `tools/test/suite-operator.js` "cannot be carried out", "every button whose tag refuses" | operator |
 | Any of it before RUN SETUP has ever been run | Setup, Script Console | `tools/test/suite-setup.js` "before RUN SETUP" | operator |

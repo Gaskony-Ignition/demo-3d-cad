@@ -277,6 +277,7 @@ is still a plain folder and carries values passes the `udt` row and is left as i
 
 `setup.run()` and `setup.fix()` create what does not exist and change nothing that does: not a value,
 a source, a UDT, an alarm's settings, a database connection, a journal of any type, or a simulation switched off.
+A `Line/SimEnabled` that cannot be read is no answer: Setup changes nothing about the simulation and reports the row as failed.
 On a tree that is already there a missing `Line/SimEnabled` is made `False`; only a new tree starts the simulation.
 An alarm is added only where its tag has none of that name. That makes RUN SETUP the step after an
 upgrade. Until it is pressed, a button that needs a tag the gateway does not have yet opens a popup
@@ -288,10 +289,11 @@ else calls it.
 
 ### Who writes, and what a refused write does
 
-The simulator writes only while `Line/SimEnabled` is true, and only tags whose `valueSource` is `memory`. The one other
-writer on the timer is `ui.publishAlarms()`, for the three `Line/Alarm*` tags. `api.*` and `cad.sim*` raise
+The simulator writes only while `Line/SimEnabled` is true, and only tags whose `valueSource` is `memory`. Two
+others run on the timer: `ui.publishAlarms()`, for the three `Line/Alarm*` tags, and `jog.watch()`, which writes the two jog bits off
+when a jog started on a screen has lost its page, and not otherwise. `api.*` and `cad.sim*` raise
 `plant.NotDone` when a tag is missing or refuses its value, and when the simulation they need is off. The screens show that
-message in `Machine/NotDone`; the Setup console shows it as FAILED.
+message in `Machine/NotDone`; the Setup console shows FAILED and the names of the rows that are not right.
 
 ### Setup items
 

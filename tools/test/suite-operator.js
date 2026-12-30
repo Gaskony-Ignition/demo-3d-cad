@@ -314,6 +314,20 @@ test('every button whose tag refuses says so', async b => {
   }
   if (await tag('Line/Mode') !== 'Manual' && at === '/manual') throw new Error('the mode moved');
 });
+test('RUN SETUP with a step that fails: the page says FAILED and which, over all eight rows', async b => {
+  const lock = on => L.rig({ configure: { parent: 'Line', tags: [{ name: 'JournalName', readOnly: on }] } });
+  await L.setTags({ 'Line/JournalName': '' }); await lock(true);
+  const p = await open(b, '/setup'), said = async re => re.test((await comp(p, 'Setup', 'Body/Left/Status/Body').innerText()).replace(/\s+/g, ' '));
+  const lamp = i => comp(p, 'Setup', `Body/Left/Status/Body/R${i}/L`).evaluate(e => getComputedStyle(e).backgroundColor);
+  try {
+    await press(p, 'Setup', INSTALL + 'Setup'); await until('FAILED, and the row by name', () => said(/setup -> FAILED: Alarm journal/), 60000);
+    const names = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(i => comp(p, 'Setup', `Body/Left/Status/Body/R${i}/N`).innerText()));
+    if (names.join() !== 'Tag provider,Cell tags,Robot UDT,Machine geometry,Alarm definitions,Database connection,Alarm journal,Cell simulation') throw new Error('the rows are ' + names.join());
+    if (await lamp(6) === await lamp(5)) throw new Error('the journal\'s lamp is as green as the others');
+    if (!await said(/JournalName was not written/)) throw new Error('the reason is not on the page');
+  } finally { await lock(false); }
+  await press(p, 'Setup', INSTALL + 'Setup'); await until('setup -> OK', () => said(/setup -> OK/), 60000); if (await lamp(6) !== await lamp(5)) throw new Error('the journal\'s lamp is still not green');
+});
 test('REBUILD TAGS warns first, then puts every tag back to the default', async b => {
   await L.rig({ configure: { parent: 'Config', tags: [{ name: 'Layers', value: 4 }] } }); await tagIs('Config/Layers', 4);
   const p = await open(b, '/setup');

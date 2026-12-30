@@ -897,6 +897,16 @@
                         "textOverflow": "ellipsis",
                         "lineHeight": "15px"
                       }
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if((if(coalesce({[MachineDemo]Config/CaseW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CasesPerLayer.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Layers.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvHeight_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvLength_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvWidth_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1)) > 0, \"Shown, not edited: \" + toStr(if(coalesce({[MachineDemo]Config/CaseW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CasesPerLayer.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Layers.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvHeight_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvLength_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvWidth_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1)) + \" of the 15 tags are pointed at something else, which sets them.\", \"[MachineDemo]Config \u2014 15 tags. Edit one and the cell, the pattern and the arm follow.\")"
+                          }
+                        }
+                      }
                     }
                   },
                   {
@@ -1173,6 +1183,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CaseW_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1251,6 +1269,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CaseD_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1327,6 +1353,14 @@
                                         "tagPath": "[MachineDemo]Config/CaseH_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CaseH_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -1472,6 +1506,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/PalletW_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1550,6 +1592,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/PalletD_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1626,6 +1676,14 @@
                                         "tagPath": "[MachineDemo]Config/PalletH_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/PalletH_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -1771,6 +1829,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CasesPerLayer.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1847,6 +1913,14 @@
                                         "tagPath": "[MachineDemo]Config/Layers",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Layers.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -1992,6 +2066,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/ConvHeight_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -2070,6 +2152,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/ConvLength_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -2146,6 +2236,14 @@
                                         "tagPath": "[MachineDemo]Config/ConvWidth_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/ConvWidth_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -2291,6 +2389,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station1_X_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -2367,6 +2473,14 @@
                                         "tagPath": "[MachineDemo]Config/Station1_Z_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station1_Z_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -2447,6 +2561,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station2_X_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -2523,6 +2645,14 @@
                                         "tagPath": "[MachineDemo]Config/Station2_Z_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station2_Z_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }

@@ -14,7 +14,7 @@ const version = async () => (await json('admin?cmd=version')).version;
 const press = async (p, view, name) => { const c = comp(p, view, name); await until(`${name} to be enabled`, () => c.isEnabled()); await c.click(); };
 
 // What this user changed. Values first, then where two tags read from.
-const VALUES = { 'Config/Layers': 4, 'Config/CaseH_mm': 260, 'Line/SimSpeed': 2 };
+const VALUES = { 'Line/SimEnabled': false, 'Config/Layers': 4, 'Config/CaseH_mm': 260, 'Line/SimSpeed': 2 };
 const POINTED = {
   'Config/PalletW_mm': { tagType: 'AtomicTag', valueSource: 'reference', dataType: 'Int4', sourceTagPath: '[~]MyPlc/PalletWidth' },
   'Pallet/Station1/PatternName': { tagType: 'AtomicTag', valueSource: 'expr', dataType: 'String', expression: '"Olives " + "2.5 kg"' },
@@ -31,6 +31,8 @@ const kept = async () => {
   if (await tag('Line/MyOwnNote') !== 'keep me') throw new Error('the user\'s own tag is gone');
 };
 const mine = {};
+// This user had the simulation switched off; it has to stay so but for the tests that need it.
+const on = async v => { await L.setTags({ 'Line/SimEnabled': v }); };
 
 // Buttons that write a tag 1.19.3 did not have, and what each should leave behind.
 const BUTTONS = [['/overview', 'Overview', 'Body/Rail/LineBtns/StopLine', { 'Operator/LineStopped': true, 'Line/Running': false }],
@@ -77,7 +79,7 @@ L.run('upgrade', [
   }],
   ['before RUN SETUP every button that needs a new tag says that Setup must be run', async b => {
     if ((await json('admin?cmd=check')).check.ok) throw new Error('Setup says nothing is missing');
-    const p = await open(b, '/overview');
+    await on(true); const p = await open(b, '/overview');
     await buttons(p, async (p, view, name) => {
       await press(p, view, name); await said(p).getByText('press RUN SETUP once').waitFor();
       await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await said(p).waitFor({ state: 'detached' });
@@ -89,7 +91,7 @@ L.run('upgrade', [
     // What was there before still works: the line runs, and a fault shows and clears.
     await tagHolds('Line/Running', true);
     await L.setTags({ 'Faults/ConveyorJam': true }); await tagIs('Zones/Z8/Fault', true); await L.setTags({ 'Faults/ConveyorJam': false }); await tagIs('Zones/Z8/Fault', false);
-    await kept();
+    await L.call('sim.switchOff'); await kept();
   }],
   ['RUN SETUP adds what is missing, turns every row green and leaves the rest alone', async b => {
     const p = await open(b, '/setup');
@@ -104,12 +106,12 @@ L.run('upgrade', [
     if (JSON.stringify((await rig({ configured: 'Config', deep: true })).result) !== before) throw new Error('Config was written again');
   }],
   ['after it the buttons work, and the line fills a pallet to the user\'s four layers', async b => {
-    const p = await open(b, '/overview');
+    await on(true); const p = await open(b, '/overview');
     await buttons(p, async (p, view, name, want) => { await press(p, view, name); for (const [t, v] of Object.entries(want)) await tagHolds(t, v); });
     const want = 4 * await tag('Config/CasesPerLayer');
     await L.call('api.setSpeed', 10);
     await until(`a station full at ${want} cases`, async () => { for (const n of [1, 2]) { const [c, full] = await L.tags([`Pallet/Station${n}/CasesPlaced`, `Pallet/Station${n}/Complete`]);
       if (c > want) throw new Error(`${c} cases on a pallet of ${want}`); if (full && c === want) return true; } }, 150000, 200);
-    await L.call('api.setSpeed', 2); await kept();
+    await L.call('api.setSpeed', 2); await L.call('sim.switchOff'); await kept();
   }],
 ]);

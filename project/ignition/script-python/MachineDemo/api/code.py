@@ -330,10 +330,17 @@ def reset():
 	mapping["Safety/GuardsClosed"] = True
 	for i in range(1, MachineDemo.tagdata.CAD_SIM_SLOTS + 1):
 		mapping["CadSim/Sim%d/Active" % i] = False
-	P.simWrite(mapping)
+	left = P.simWrite(mapping)
 	MachineDemo.sim.clearInternals()
 	LOG.info("reset to steady state")
-	return {"cleared": list(P.FAULTS), "running": _comesTrue("Line/Running")}
+	running = _comesTrue("Line/Running")
+	notes = []
+	if left:
+		notes.append(u"left alone, pointed elsewhere: %s" % u", ".join(left))
+	if not running:
+		notes.append(u"the line is not running")
+	return {"cleared": [n for n in P.FAULTS if "Faults/%s" % n not in left], "leftAlone": left,
+	        "running": running, "note": u"; ".join(notes)}
 
 
 def _comesTrue(path, seconds=4):
@@ -362,6 +369,11 @@ def setGeometry(preset="default"):
 	name, label, detail, over = match[0]
 	values = dict(P.GEOMETRY_DEFAULT)
 	values.update(over)
+	paths = [path for path, _k, _d in P.GEOMETRY if system.tag.exists(P.tag(path))]
+	mine = P.ours(paths)
+	if len(mine) < len(paths):
+		raise P.NotDone("Not set: the machine's size comes from somewhere else here (%s)."
+		                % ", ".join([p for p in paths if p not in mine][:4]))
 	P.mustWrite(dict((path, int(values[k])) for path, k, d in P.GEOMETRY))
 	LOG.info("geometry set to preset '%s' (%s)" % (name, detail))
 	return {"preset": name, "label": label, "values": values}

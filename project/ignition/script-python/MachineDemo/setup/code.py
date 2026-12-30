@@ -752,15 +752,32 @@ def _writeAccepted(path, value, seconds=5):
 	raise Exception(u"%s was not written: the gateway answered %s" % (path, said))
 
 
+SIM_UNREADABLE = (u"Line/SimEnabled cannot be read, so there is no telling whether the simulation "
+                  u"may run. Nothing was changed: see what is wrong with that tag first")
+
+
+def _simEnabled(seconds=5):
+	"""Line/SimEnabled, given a few seconds to read Good; None if it does not."""
+	from java.lang import Thread as JThread
+	for i in range(int(seconds * 4)):
+		v = P.readOne("Line/SimEnabled")
+		if v is not None:
+			return bool(v)
+		if i and not system.tag.exists(P.tag("Line/SimEnabled")):
+			break
+		JThread.sleep(250)
+	return None
+
+
 def _simCheck():
 	"""(ok, detail): the sim is enabled and the robot and air-pressure tags change over 1.4 s."""
 	# A tick counter in MachineDemo.sim is not visible unless both share a script manager.
 	from java.lang import Thread as JThread
-	v = P.readDict({"enabled": "Line/SimEnabled", "speed": "Line/SimSpeed",
-	                "state": "Robot/State"})
-	if v.get("enabled") is None:
-		return False, u"the simulation tags are not readable - write the tags first"
-	if not v.get("enabled"):
+	enabled = _simEnabled()
+	v = P.readDict({"speed": "Line/SimSpeed", "state": "Robot/State"})
+	if enabled is None:
+		return False, SIM_UNREADABLE
+	if not enabled:
 		# By hand, or because a PLC drives the tags.
 		return True, (u"OFF, and left off: the buttons that need it say so. "
 		              u"SIMULATION ON starts it, unless a PLC drives these tags")
@@ -781,6 +798,8 @@ def _simCheck():
 
 
 def _simFix():
+	if _simEnabled() is None:
+		raise Exception(SIM_UNREADABLE)
 	mapping = {"Line/Mode": "Auto", "Safety/GuardsClosed": True,
 	           "Robot/JogUp": False, "Robot/JogDown": False}
 	mapping.update(P.operatorRelease())
@@ -790,7 +809,9 @@ def _simFix():
 	P.write(dict((p, v) for p, v in mapping.items() if p in mine))
 	_writeAccepted("Line/SimEnabled", True)
 	MachineDemo.sim.clearInternals()
-	return u"simulation enabled with every fault cleared"
+	left = sorted(set(mapping) - mine)
+	said = u"simulation enabled with every fault cleared"
+	return u"%s, except what is pointed elsewhere: %s" % (said, u", ".join(left)) if left else said
 
 
 def _items():
@@ -916,7 +937,7 @@ def run():
 		except:
 			import traceback
 			failed.append("%s: %s"
-			              % (key,
+			              % (_title,
 			                 traceback.format_exc().strip().split("\n")[-1]))
 			LOG.warn("setup step %s failed: %s"
 			         % (key, traceback.format_exc()))

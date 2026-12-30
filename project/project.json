@@ -1,6 +1,6 @@
 {
-  "title": "3D and CAD Demo v1.20.2",
-  "description": "A robot palletising cell in live 3D and your own CAD (STL, STEP) on a Perspective screen, with alarms on the parts, plus the operator screens of the machine. One zip, one Setup button, no module and no internet. · v1.20.2",
+  "title": "3D and CAD Demo v1.20.3",
+  "description": "A robot palletising cell in live 3D and your own CAD (STL, STEP) on a Perspective screen, with alarms on the parts, plus the operator screens of the machine. One zip, one Setup button, no module and no internet. · v1.20.3",
   "enabled": true,
   "inheritable": false
 }

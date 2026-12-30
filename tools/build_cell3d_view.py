@@ -80,6 +80,11 @@ def tag_binding(path, bidirectional=False):
     return {"type": "tag", "config": cfg}
 
 
+def ours(path):
+    """Expression: true while the tag is a plain memory tag, or is not there yet."""
+    return 'coalesce({[%s]%s.valueSource}, "memory") = "memory"' % (PROVIDER, path)
+
+
 def expr_binding(expression):
     return {"type": "expr", "config": {"expression": expression}}
 
@@ -376,7 +381,9 @@ def field(tag, caption):
                               "minWidth": "0px"},
                 },
                 "propConfig": {
-                    "props.value": {"binding": tag_binding("Config/" + tag, True)}
+                    "props.value": {"binding": tag_binding("Config/" + tag, True)},
+                    # A tag pointed at a PLC is the machine's to set: shown, not edited.
+                    "props.enabled": {"binding": expr_binding(ours("Config/" + tag))},
                 },
             },
         ],
@@ -512,6 +519,24 @@ geom_body = {
         },
     ],
 }
+
+def config_paths(node):
+    """Every Config tag a field below node is bound to."""
+    out = []
+    cfg = ((node.get("propConfig") or {}).get("props.value") or {}).get("binding", {}).get("config", {})
+    if "tagPath" in cfg:
+        out.append(cfg["tagPath"].split("]", 1)[1])
+    for c in node.get("children", []):
+        out += config_paths(c)
+    return out
+
+
+_paths = config_paths(geom_body)
+_away = " + ".join("if(%s, 0, 1)" % ours(p) for p in _paths)
+_note = geom_body["children"][1]
+_note["propConfig"] = {"props.text": {"binding": expr_binding(
+    'if((%s) > 0, "Shown, not edited: " + toStr(%s) + " of the %d tags are pointed at something else, which sets them.", "%s")'
+    % (_away, _away, len(_paths), _note["props"]["text"]))}}
 
 geom_panel = {
     "type": "ia.container.flex",

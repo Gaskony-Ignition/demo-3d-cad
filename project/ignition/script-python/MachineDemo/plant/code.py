@@ -3,7 +3,7 @@ The palletising cell's names, tag paths, default geometry, faults and tag/alarm
 helpers - the one place the provider name and machine constants are spelled out.
 """
 
-VERSION = "1.20.2"
+VERSION = "1.20.3"
 
 PROVIDER = "MachineDemo"
 
@@ -209,7 +209,7 @@ def act(mapping):
 
 
 def simWrite(mapping):
-	"""mustWrite() for the simulation's own inputs: only while it is on, only to memory tags."""
+	"""mustWrite() for the simulation's own inputs, while it is on; return the paths left alone, which are not memory tags."""
 	if not system.tag.exists(tag("Line/SimEnabled")):
 		raise NotDone(NEEDS_SETUP)
 	if not simOn():
@@ -221,6 +221,7 @@ def simWrite(mapping):
 	if not mine:
 		raise NotDone("%s is not a tag of the simulation here: it reads from somewhere else." % paths[0])
 	mustWrite(dict((p, mapping[p]) for p in mine))
+	return sorted(set(paths) - set(mine))
 
 
 def operatorRelease():

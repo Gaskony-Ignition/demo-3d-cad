@@ -115,21 +115,30 @@ def _rowify(d):
 	return _flatten(d)
 
 
-def consoleResult(key, call, rows=6, noteOverflow=False):
+def _verdict(key, result):
+	"""The console's one line: OK, or FAILED and the names of the rows that are not right."""
+	if not _isDict(result):
+		return "%s -> OK" % key
+	names = [i["title"] for i in (result.get("items") or []) if not i.get("ok")]
+	if result.get("errors") or result.get("ok") is False:
+		return "%s -> FAILED: %s" % (key, ", ".join(names) or "; ".join(result.get("errors") or []))
+	note = result.get("note")
+	return "%s -> OK; %s" % (key, note) if note else "%s -> OK" % key
+
+
+def consoleResult(key, call, rows=8, noteOverflow=True):
 	"""Run a Setup console command in-process; return the {msg, raw, rows} its panel shows, padded to rows."""
 	out = {"msg": "", "raw": "", "rows": []}
 	try:
 		# The JSON round trip hands _rowify() the same object the HTTP route returns.
 		data = system.util.jsonDecode(system.util.jsonEncode({"ok": True, key: call()}))
-		out["msg"] = "%s -> OK" % key
-		note = data[key].get("note") if _isDict(data) and _isDict(data.get(key)) else None
-		if note:
-			out["msg"] = "%s; %s" % (out["msg"], note)
+		out["msg"] = _verdict(key, data.get(key))
 		if data is None:
 			out["raw"] = ""
 		else:
 			try:
-				out["raw"] = system.util.jsonEncode(data, 1)[:1400]
+				errors = data[key].get("errors") if _isDict(data.get(key)) else None
+				out["raw"] = (u"".join([u"%s\n" % e for e in errors or []]) + system.util.jsonEncode(data, 1))[:1400]
 			except:
 				out["raw"] = str(data)[:1400]
 			out["rows"] = _rowify(data)
@@ -188,7 +197,13 @@ def clearAllFaults():
 	"""Clear every injected fault and the robot's fault bit and text."""
 	mapping = dict(("Faults/%s" % n, False) for n in MachineDemo.plant.FAULTS)
 	mapping.update({"Robot/Fault": False, "Robot/FaultText": ""})
-	_do(MachineDemo.plant.simWrite, mapping)
+	_do(_clearFaults, mapping)
+
+
+def _clearFaults(mapping):
+	left = MachineDemo.plant.simWrite(mapping)
+	if left:
+		raise MachineDemo.plant.NotDone("Cleared, except what is pointed at something else: %s" % ", ".join(left))
 
 
 def setGeometry(preset):
@@ -198,7 +213,10 @@ def setGeometry(preset):
 
 def setMode(mode):
 	"""TAKE MANUAL and BACK TO AUTO."""
-	_request({"Line/Mode": mode})
+	mapping = {"Line/Mode": mode}
+	if mode == "Auto":
+		mapping.update({"Robot/JogUp": False, "Robot/JogDown": False})
+	_request(mapping)
 
 
 def resetAxis():
@@ -255,19 +273,28 @@ def seekLift(target):
 
 def stopMotion():
 	"""Stop the lift where it is."""
-	_request({"Robot/JogUp": False, "Robot/JogDown": False, "Operator/SeekLift": False})
+	_do(_stopMotion)
 
 
-def jogStart(direction):
+def _stopMotion():
+	# Each bit by itself: one that is missing or refuses must not keep the others from being cleared.
+	P = MachineDemo.plant
+	paths = ["Robot/JogUp", "Robot/JogDown", "Operator/SeekLift"]
+	quals = system.tag.writeBlocking([P.tag(p) for p in paths], [False] * len(paths))
+	bad = ["%s: %s" % (p, q) for p, q in zip(paths, quals) if not q.isGood() and system.tag.exists(P.tag(p))]
+	if bad:
+		raise P.NotDone("Not everything was stopped. %s" % "; ".join(bad))
+	P.act(dict((p, False) for p in paths))
+
+
+def jogStart(component, direction):
 	"""Start a hold-to-run jog: direction 1 is up, -1 is down."""
-	_request({"Operator/SeekLift": False, "Robot/Jog%s" % ("Up" if direction > 0 else "Down"): True})
+	_do(MachineDemo.jog.start, component, direction)
 
 
-def jogStop():
-	"""End a hold-to-run jog."""
-	# Also runs when the pointer only passes over the button, so it speaks up only about a jog under way.
-	if any(MachineDemo.plant.read(["Robot/JogUp", "Robot/JogDown"])):
-		_do(MachineDemo.plant.mustWrite, {"Robot/JogUp": False, "Robot/JogDown": False})
+def jogStop(component):
+	"""The jog button was let go, or the pointer left it."""
+	_do(MachineDemo.jog.stop, component)
 
 
 def alarmMessages(evts):

@@ -47,9 +47,29 @@ a four-robot cell is four instances.
   the timer script does not last: importing a new version brings the script back.
 - **REBUILD TAGS is not for a real machine.** It turns every tag back into a memory tag and starts the simulation.
 
-The operator's buttons, RESET AXIS among them, do write to the PLC, because that is their job: whatever `Operator/*`, `Robot/JogUp`, `Robot/JogDown`,
-`Line/Mode` and the gripper tags are pointed at. Point `Operator/*` at the bits the PLC reads; while they are memory tags and the
-simulation is off, those buttons say that nothing would act on them.
+### What does write to the PLC
+
+A person's press, and nothing else. Whatever these tags are pointed at is written when somebody uses the control:
+
+| Control | Tags |
+| --- | --- |
+| START LINE, STOP LINE, zone START and STOP, MOTORS ON and OFF, EJECT PALLET, MOVE TO | `Operator/*` |
+| TAKE MANUAL, BACK TO AUTO | `Line/Mode`; BACK TO AUTO also clears `Robot/JogUp` and `Robot/JogDown` |
+| JOG, STOP MOTION | `Robot/JogUp`, `Robot/JogDown`, `Operator/SeekLift` |
+| CUPS, VACUUM | `Robot/GripperClosed`, `Robot/Vacuum_kPa` |
+| RESET AXIS | `Robot/Fault`, `Robot/FaultText`, `Faults/RobotAxisFault` |
+
+Point `Operator/*` at the bits the PLC reads. While they are memory tags and the simulation is off, those buttons say that nothing
+would act on them.
+
+**The machine's size.** The fifteen `Config/*` tags can come from the PLC. One that is pointed elsewhere is shown in the
+Geometry drawer and cannot be edited there, and the presets refuse as long as any of the fifteen is.
+
+**Jog.** Letting go writes both jog bits off every time, whatever the tags read at that moment. The jog also ends when the
+pointer leaves the button, the button is greyed out, the page is closed or loses its connection, or 30 s have passed. A
+write the PLC refuses is tried again twice a second, and the operator is told. A press within a quarter of a second of a release
+does not start a jog. None of this can help if the gateway itself stops while a button is held, so **the PLC needs its own
+time-out on the jog bits**.
 
 `tools/test/run.sh plc` upgrades a gateway changed over like this and counts what reaches the PLC.
 
@@ -100,9 +120,7 @@ Both already work the way a real machine works, which was deliberate.
   there with no change.
 - **Manual movement** already has the correct split. The HMI sets a momentary
   bit (`Robot/JogUp`) and something else owns the motion. Today that is the
-  simulator; on a real cell it is the PLC. The screen does not change at all. The
-  watchdog that clears a jog bit when the session that set it disappears is
-  the simulator's, so **the PLC needs one of its own**.
+  simulator; on a real cell it is the PLC. The screen does not change at all.
 
 This matters in the meeting: the demo is not pretending about the control
 model. A screen that moved an axis itself would carry on moving it after the
