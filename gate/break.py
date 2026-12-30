@@ -155,10 +155,10 @@ elif batch == "stopped":
 elif batch == "jog":
     # As 1.20.2 did: letting go writes only if a bit reads on, and a press and its release may overtake each other.
     edit(S + "jog/code.py", ("		under_way = _held().containsKey(key)\n", "		under_way = _held().containsKey(key)\n		if not any(P.read(BITS)):\n			_held().remove(key)\n			return\n"),
-         ("		if pressed - (_store(\"released\").get(key) or 0) < AFTER_RELEASE_MS:\n", "		if False:\n"))
+         ("		if pressed - (_store(\"released\").get(_button(component)) or 0) < AFTER_RELEASE_MS:\n", "		if False:\n"))
 elif batch == "jog-lost":
     # Only the release itself ends a jog, and it is tried once.
-    edit(S + "jog/code.py", ("	if _held().containsKey(_key(component)):\n		stop(component)\n", "	pass\n"), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))
+    edit(S + "jog/code.py", ("	if _held().containsKey(key):\n		_stop(key, ", "	if False:\n		_stop(key, "), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))
 elif batch == "refused":
     edit(S + "ui/code.py", ("	if result.get(\"errors\") or result.get(\"ok\") is False:\n", "	if False:\n"))
     edit(S + "setup/code.py", ("	if _simEnabled() is None:\n		raise Exception(SIM_UNREADABLE)\n", ""))

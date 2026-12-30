@@ -297,6 +297,11 @@ def jogStop(component):
 	_do(MachineDemo.jog.stop, component)
 
 
+def jogLost(component):
+	"""The jog button was greyed out while it may have been held."""
+	_do(MachineDemo.jog.lost, component)
+
+
 def alarmMessages(evts):
 	"""The Manual view's 20 message rows from liveAlarms() rows: standing alarms, else one "Cell healthy" row, padded with blanks."""
 	rows = []

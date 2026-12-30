@@ -68,7 +68,7 @@ Geometry drawer and cannot be edited there, and the presets refuse as long as an
 **Jog.** Letting go writes both jog bits off every time, whatever the tags read at that moment. The jog also ends when the
 pointer leaves the button, the button is greyed out, the page is closed or loses its connection, or 30 s have passed. A
 write the PLC refuses is tried again twice a second, and the operator is told. A press within a quarter of a second of a release
-does not start a jog. None of this can help if the gateway itself stops while a button is held, so **the PLC needs its own
+of the same button does not start a jog. None of this can help if the gateway itself stops while a button is held, so **the PLC needs its own
 time-out on the jog bits**.
 
 `tools/test/run.sh plc` upgrades a gateway changed over like this and counts what reaches the PLC.

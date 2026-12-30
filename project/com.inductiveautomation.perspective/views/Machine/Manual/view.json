@@ -3745,7 +3745,7 @@
                                 },
                                 "onChange": {
                                   "enabled": null,
-                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.jog.lost(self)"
+                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.ui.jogLost(self)"
                                 }
                               },
                               "props.style.opacity": {
@@ -3842,7 +3842,7 @@
                                 },
                                 "onChange": {
                                   "enabled": null,
-                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.jog.lost(self)"
+                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.ui.jogLost(self)"
                                 }
                               },
                               "props.style.opacity": {

@@ -18,7 +18,7 @@ BITS = ["Robot/JogUp", "Robot/JogDown"]
 # The longest one press may last, s.
 HOLD_MAX_S = 30.0
 
-# A press that arrives this soon after a release does not start a jog, ms. Perspective runs the
+# A press that arrives this soon after a release of the same button does not start a jog, ms. Perspective runs the
 # scripts of a quick press and its release side by side, in either order: when it cannot be known
 # which came last, the lift stays still.
 AFTER_RELEASE_MS = 250
@@ -48,6 +48,11 @@ def _key(component):
 	return "%s %s" % (component.session.props.id, component.page.props.pageId)
 
 
+def _button(component):
+	# By button: on a touch panel, going from one to the other leaves the first as the second is pressed.
+	return "%s %s" % (_key(component), component.meta.name)
+
+
 def _clear():
 	"""Write both bits False without reading them first; return what was refused, as text."""
 	# A PLC tag reads its old value until the next poll, so what it reads now decides nothing.
@@ -61,7 +66,7 @@ def start(component, direction):
 	pressed = JSystem.currentTimeMillis()
 	_lock(key).lock()
 	try:
-		if pressed - (_store("released").get(key) or 0) < AFTER_RELEASE_MS:
+		if pressed - (_store("released").get(_button(component)) or 0) < AFTER_RELEASE_MS:
 			return
 		# Noted before the bit is written, so there is no moment when it is on and nobody knows.
 		_held().put(key, {"since": pressed, "ending": ""})
@@ -77,11 +82,15 @@ def start(component, direction):
 def stop(component):
 	"""End the jog. Clears both bits every time; raise NotDone if they refuse and a jog was under way."""
 	key = _key(component)
-	_store("released").put(key, JSystem.currentTimeMillis())
+	_store("released").put(_button(component), JSystem.currentTimeMillis())
+	_stop(key, "the button was let go")
+
+
+def _stop(key, why):
 	_lock(key).lock()
 	try:
 		under_way = _held().containsKey(key)
-		bad = _end(key, "the button was let go")
+		bad = _end(key, why)
 	finally:
 		_lock(key).unlock()
 	if bad and under_way:
@@ -91,8 +100,9 @@ def stop(component):
 
 def lost(component):
 	"""End the jog if this page has one: its button was greyed out, or its view was closed."""
-	if _held().containsKey(_key(component)):
-		stop(component)
+	key = _key(component)
+	if _held().containsKey(key):
+		_stop(key, "its button was greyed out, or its view was closed")
 
 
 def _end(key, why):
@@ -133,9 +143,10 @@ def watch():
 def _forget():
 	"""Drop the notes of pages that have not touched a jog button for an hour."""
 	old = JSystem.currentTimeMillis() - 3600000
-	for key in list(_store("released").keySet()):
-		if _store("released").get(key) < old and not _held().containsKey(key):
-			_store("released").remove(key)
+	for button in list(_store("released").keySet()):
+		key = button.rsplit(" ", 1)[0]
+		if _store("released").get(button) < old and not _held().containsKey(key):
+			_store("released").remove(button)
 			_store("locks").remove(key)
 
 
