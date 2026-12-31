@@ -246,19 +246,21 @@ test('acknowledge and shelve on the status table, history in the journal', async
 });
 
 // ---- Setup -----------------------------------------------------------------
+// The journal's name is put back whatever the test finds, so that the next one starts from a sound gateway.
+const journalNamed = fn => async b => { const name = await tag('Line/JournalName'); try { await fn(b); } finally { await L.setTags({ 'Line/JournalName': name }); } };
 const INSTALL = 'Body/Left/Install/Body/R/';
 test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
   const p = await open(b, '/setup');
   for (const [btn, says] of [['Status', 'status -> OK'], ['Check', 'check -> OK'], ['Setup', 'setup -> OK']]) {
     await press(p, 'Setup', INSTALL + btn); await until(says, async () => (await p.locator('body').innerText()).includes(says)); }
 });
-test('RUN SETUP puts back what is missing', async b => {
+test('RUN SETUP puts back what is missing', journalNamed(async b => {
   const p = await open(b, '/setup');
   await L.call('api.setMode', 'Auto'); await L.setTags({ 'Line/JournalName': 'nothing' });
   if ((await L.json('admin?cmd=check')).check.ok) throw new Error('the check passed with a wrong journal name');
   await press(p, 'Setup', INSTALL + 'Setup');
   await until('every row green', async () => (await L.json('admin?cmd=check')).check.ok, 40000, 1000);
-});
+}));
 // What an operator has set, by itself: the tags as they are set, and what the simulator makes of them.
 const HELD = {
   'the line stopped': { 'Operator/LineStopped': true },
@@ -370,7 +372,7 @@ test('every button whose tag refuses says so', async b => {
   }
   if (await tag('Line/Mode') !== 'Manual' && at === '/manual') throw new Error('the mode moved');
 });
-test('RUN SETUP with a step that fails: the page says FAILED and which, over all eight rows', async b => {
+test('RUN SETUP with a step that fails: the page says FAILED and which, over all eight rows', journalNamed(async b => {
   const lock = on => L.rig({ configure: { parent: 'Line', tags: [{ name: 'JournalName', readOnly: on }] } });
   await L.setTags({ 'Line/JournalName': '' }); await lock(true);
   const p = await open(b, '/setup'), said = async re => re.test((await comp(p, 'Setup', 'Body/Left/Status/Body').innerText()).replace(/\s+/g, ' '));
@@ -383,7 +385,7 @@ test('RUN SETUP with a step that fails: the page says FAILED and which, over all
     if (!await said(/JournalName was not written/)) throw new Error('the reason is not on the page');
   } finally { await lock(false); }
   await press(p, 'Setup', INSTALL + 'Setup'); await until('setup -> OK', () => said(/setup -> OK/), 60000); if (await lamp(6) !== await lamp(5)) throw new Error('the journal\'s lamp is still not green');
-});
+}));
 test('REBUILD TAGS warns first, then puts every tag back to the default', async b => {
   await L.rig({ configure: { parent: 'Config', tags: [{ name: 'Layers', value: 4 }] } }); await tagIs('Config/Layers', 4);
   const p = await open(b, '/setup');

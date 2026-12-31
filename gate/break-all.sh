@@ -20,10 +20,11 @@ b refused "ONLY='keeps at a write' $R" "ONLY='a simulation switch' $R"
 b refused-page "ONLY='a step that fails' $O"
 b setup-undoes "ONLY='RUN SETUP twenty times' $O" "ONLY='whose timer is stopped' WAIT_MS=60000 $O"
 b setup-blind "ONLY='whose timer is stopped' WAIT_MS=60000 $O"
+b jog-pause "ONLY='straight after' $O"
+# Last on this gateway: it can end without its tags.
 rows=(); for r in simulation tags udt config alarms journal database tagProvider; do rows+=("WAIT_MS= node gate/mend.js; ONLY='repairs the $r row' $R"); done
 rows[0]="ONLY='starts a simulation' $R"
 b fixes "${rows[@]}"
-b jog-pause "ONLY='straight after' $O"
 tools/test/gateway.sh down
 b signin "ONLY=ign $N"
 b account "ONLY='sign in, see' $N"
