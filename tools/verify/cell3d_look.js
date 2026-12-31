@@ -8,6 +8,7 @@
 //   scenery   racking, fence caps, floor paint, hoses and ring are there, on the
 //             screen from the Overview camera; the racking steps aside when it
 //             would stand between the camera and the cell
+//   paint     the yellow lines on the floor are the same yellow in standard and HD
 //   arm       the wrist is drawn where the simulator solves it, so a case rides
 //             level with the belt it came from and the layer it goes to
 //
@@ -111,11 +112,34 @@ async function look(browser, quality, theme, [w, h]) {
   await p.close();
 }
 
+// The floor paint, as drawn: the middle one of all yellow pixels round Station 2. Without the fence, whose mesh is in front of it.
+async function paint(browser, quality) {
+  const p = await browser.newPage({ viewport: { width: 1000, height: 600 } });
+  await p.goto(`${BASE}/system/webdev/${PROJECT}/cell3d?theme=dark-cool&camera=pallet2&hud=0&quality=${quality}`);
+  await p.waitForFunction(() => window.__cellScene && window.__cellScene.getObjectByName('lookFloor'), null, { timeout: 60000 });
+  const yellow = async () => {
+    await p.evaluate(async () => { window.__cellScene.traverse(o => { if (/^fenceRun/.test(o.name)) o.visible = false; });
+      for (let i = 0; i < 3; i++) await new Promise(done => requestAnimationFrame(done)); });
+    return p.evaluate(async src => { const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data, seen = [];
+      for (let i = 0; i < d.length; i += 4) { const [r, gr, b] = [d[i], d[i + 1], d[i + 2]], hue = 60 * (gr - b) / (r - b || 1);
+        if (r > 120 && r > gr && gr > b && r > b * 1.35 && hue > 38 && hue < 56) seen.push({ sum: r + gr + b, hue, sat: (r - b) / r, rgb: [r, gr, b].join() }); }
+      seen.sort((a, b) => a.sum - b.sum); return { n: seen.length, ...seen[seen.length >> 1] }; }, (await p.screenshot({ timeout: 120000 })).toString('base64'));
+  };
+  const y = await until('the paint to be drawn', async () => { const x = await yellow(); return x.n > 1000 && x; }, 60000).catch(() => null);
+  if (!y) { check(false, `${quality}: no floor paint in view`); return p.close(); }
+  // Standard is 45 degrees and 0.76. Lit by the room as well it is 49 and 0.46: a pale lemon.
+  check(y.hue > 40 && y.hue < 50 && y.sat > 0.6, `${quality}: the floor paint is drawn ${y.rgb}: hue ${y.hue.toFixed(0)}, saturation ${y.sat.toFixed(2)}, wanted 40 to 50 and over 0.6`);
+  await p.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const q of ONE ? [ONE] : ['sd', 'hd'])
     for (const size of [[1366, 640], [1920, 1080]])
       await Promise.all(['dark-cool', 'light-cool'].map(theme => look(browser, q, theme, size)));
+  for (const q of ONE ? [ONE] : ['sd', 'hd']) await paint(browser, q);
   await browser.close();
   for (const b of bad) console.log(b);
   console.log(bad.length ? `cell3d-look: ${bad.length} of ${checks} checks failed` : `cell3d-look: ${checks} checks passed`);

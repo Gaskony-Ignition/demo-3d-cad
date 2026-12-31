@@ -956,10 +956,9 @@
     };
     LK.blob   = new THREE.MeshBasicMaterial({ color: 0x000000, map: TEX.blob, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     LK.yellow = std(0xf2b705, 0.0, 0.6);
-    // Floor paint. Lit by the room in HD, and by a little light of its own in the
-    // standard view, so that it stays yellow where a shadow crosses it.
-    var paint = { color: 0xf2b705, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 };
-    LK.mark   = HD ? new THREE.MeshStandardMaterial(paint) : new THREE.MeshLambertMaterial(paint);
+    // Floor paint, with a little light of its own so that it stays yellow where a shadow crosses it. The
+    // same material in both views: lit by the room as well, it came out a pale lemon in HD.
+    LK.mark   = new THREE.MeshLambertMaterial({ color: 0xf2b705, transparent: true, opacity: HD ? 0.93 : 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     LK.mark.emissive.setHex(0x3a2c00);
     LK.line   = new THREE.MeshLambertMaterial({ color: 0xc4cbd0, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   }

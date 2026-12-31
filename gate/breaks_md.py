@@ -30,6 +30,7 @@ WHAT = [
     ("errors", "Nothing looks wrong, but the 3D and CAD pages log one console error."),
     ("racking", "The racking stays when the camera goes behind it."),
     ("scenery", "No racking, fence caps, floor paint, ring name or forearm hose."),
+    ("paint", "The yellow paint on the floor is a pale lemon in HD."),
     ("labels", "The 3D page's labels are not moved clear of the window's edge and of each other."),
     ("sweeps", "Secondary text nearly the colour of its panel; Manual's SETUP tab renamed; the arm does not move; `/cell3d` is gone; `?watermark=0` ignored; a stopped line writes no air pressure."),
     ("parity", "The robot's column is 50 mm too high in the parts list."),

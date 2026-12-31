@@ -7,7 +7,7 @@ control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
 "stopped", "jog", "jog-pause", "jog-lost", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
-their colours, "a11y" a header control; "racking", "scenery" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
+their colours, "a11y" a header control; "racking", "scenery", "paint" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
 """
 import glob, json, os, re, sys
@@ -194,6 +194,9 @@ elif batch == "simoff":
          ("		return ok, why or (u\"profile '%s' was changed to a '%s' journal; left as it is\" % (JOURNAL, flavour))\n	try:", "		return False, u\"not DATASOURCE\"\n	try:"))
 elif batch == "simoff-label":
     edit(V + "Overview/view.json", ("START LINE - simulation is off", "START LINE"))
+elif batch == "paint":
+    # The floor paint is lit by the room as well in HD, and so another colour there.
+    page("cell3d", ("LK.mark   = new THREE.MeshLambertMaterial({ color: 0xf2b705,", "LK.mark   = new THREE[HD ? \"MeshStandardMaterial\" : \"MeshLambertMaterial\"]({ color: 0xf2b705,"))
 elif batch == "labels":
     # The labels of the 3D page are drawn at their size, and not moved clear of the edge and of each other.
     page("cell3d", ("place(0, o.top - 4 - b.bottom);", ";"), ("Math.max(6 - b.left, 0) + Math.min(window.innerWidth - 6 - b.right, 0)", "0"))

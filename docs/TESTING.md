@@ -96,7 +96,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | The parts list as shipped builds the cell the page was drawn from, and runs | 3D cell | `tools/verify/scene_parity.js`, `tools/verify/scene_document_mode.js` | scene |
 | `Machine/Scene` changed on the gateway: an open page rebuilds the cell | 3D cell | `tools/test/suite-models.js` "3d a parts list" | models |
 | Status colours in six themes, SD and HD | every page | `tools/verify/status_colours.js` | colours |
-| Labels, fit, scenery and arm height of the 3D cell, SD and HD | 3D cell | `tools/verify/cell3d_look.js` | look |
+| Labels, fit, scenery, floor paint and arm height of the 3D cell, SD and HD | 3D cell | `tools/verify/cell3d_look.js` | look |
 | Every page and popup without a stray scroll bar, 1366x640 to 1920x1080; also with five faults standing, the Geometry drawer open and the HISTORICAL tab | every page | `tools/verify/scrollbar_sweep.js` | scroll |
 | Use by keyboard and screen reader, WCAG 2.1 AA | every page | `a11y.json` and the checker in `$A11Y_CHECK` | a11y |
 
