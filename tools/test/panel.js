@@ -22,7 +22,7 @@ function mixed({ msg, raw, rows }) {
   const m = /^(\w+) -> (OK|FAILED)(?:([:;]) (.*))?$/.exec(msg); if (!m) return `no answer in "${msg}"`;
   const [, key, verdict, mark, more] = m, start = raw.search(/^\{/m), names = rows.map(r => r.name).join();
   if (start < 0) return verdict === 'FAILED' && !mark && rows.every(r => r.led === 'blank' && !r.name) ? '' : `"${msg}" over the raw reply "${raw.slice(0, 60)}" and the rows ${names}`;
-  const errors = raw.slice(0, start).split('\n').filter(Boolean), of = (/^\{\s*"(\w+)"/.exec(raw.slice(start)) || [])[1];
+  const errors = raw.slice(0, start).split('\n').filter(Boolean), of = [...raw.slice(start).matchAll(/^ "(\w+)":/gm)].map(k => k[1]).find(k => k !== 'ok');
   if (of !== key) return `"${msg}" over the raw reply to ${of}`;
   if (key !== 'check' && key !== 'setup') return rows.some(r => TITLES.includes(r.name)) ? `"${msg}" over the rows ${names}` : '';
   if (names !== TITLES.join()) return `"${msg}" over the rows ${names}`;
