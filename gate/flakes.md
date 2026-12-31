@@ -12,6 +12,17 @@ the arm was doing; moving the ring 2 mm gives 93, and 10 mm gives 66. The camera
 the same millimetre each time. The check now makes the ring a band six times as deep, as it already did with the
 light beams, which gives 686 to 1410, and wants 300. `breaks.md` on the candidate branch, "page", shows it failing on a wrong colour.
 
+**The camera was looked at in mid-swing**, once, in the `look` suite on commit `31ea087`:
+
+```text
+hd dark-cool 1366x640: from behind (x -1.2) the racking is in the way
+```
+
+The swing ends at x -7. The check took the camera for parked when two looks 0.4 s apart agreed, and on a busy machine without a graphics
+card the page can draw no frame in that time. Shown by withholding the page's frames for a second during the swing: the old check then
+failed on three pages of four (x -5.0, -5.0 and -4.5), the new one passed. It now wants ten frames that were drawn, and the 0.4 s as well.
+"racking" in `breaks.md` on the candidate branch shows the check failing on a racking that does stay.
+
 **RUN SETUP left the alarm journal's name empty**, about once in twenty first runs on a new gateway, in 1.19.3 and
 1.20.0. The cause is found and fixed.
 

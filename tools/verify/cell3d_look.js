@@ -44,10 +44,14 @@ async function look(browser, quality, theme, [w, h]) {
   check(await p.evaluate(() => !!window.THREE_HD) === (quality === 'hd'), `${at}: the page is not in ${quality}`);
 
   await painting(p, false);
-  const rest = () => { let last = ''; return until('the arm and the camera to rest', async () => {
-    const now = await p.evaluate(() => { const v = new THREE.Vector3(); window.__cellScene.getObjectByName('Wrist').getWorldPosition(v);
-      return [...v.toArray(), ...window.__cellCamera.position.toArray()].map(x => x.toFixed(3)).join(); });
-    const same = now === last; last = now; return same; }, 90000, 400); };
+  // At rest when nothing moved over ten frames that the page did draw, and 400 ms. Time alone does not say it: a page
+  // that stands still for half a second on a busy machine has a camera that seems to.
+  const rest = () => until('the arm and the camera to rest', () => p.evaluate(async () => {
+    const at = () => { const v = new THREE.Vector3(); window.__cellScene.getObjectByName('Wrist').getWorldPosition(v);
+      return [...v.toArray(), ...window.__cellCamera.position.toArray()].map(x => x.toFixed(3)).join(); };
+    const first = at(), t = performance.now();
+    for (let i = 0; i < 10 || performance.now() - t < 400; i++) { await new Promise(done => requestAnimationFrame(done)); if (at() !== first) return false; }
+    return true; }), 90000, 100);
 
   for (const camera of ['Overview', 'Robot']) {
     await p.getByRole('button', { name: camera, exact: true }).click();
