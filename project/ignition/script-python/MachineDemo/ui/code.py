@@ -120,7 +120,8 @@ def _verdict(key, result):
 	if not _isDict(result):
 		return "%s -> OK" % key
 	names = [i["title"] for i in (result.get("items") or []) if not i.get("ok")]
-	if result.get("errors") or result.get("ok") is False:
+	# Decoded from JSON, a false is not Python's own False.
+	if result.get("errors") or (result.get("ok") is not None and not result.get("ok")):
 		return "%s -> FAILED: %s" % (key, ", ".join(names) or "; ".join(result.get("errors") or []))
 	note = result.get("note")
 	return "%s -> OK; %s" % (key, note) if note else "%s -> OK" % key

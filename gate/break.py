@@ -162,7 +162,7 @@ elif batch == "jog-lost":
     # Only the release itself ends a jog, and it is tried once.
     edit(S + "jog/code.py", ("	if _held().containsKey(key):\n		_stop(key, ", "	if False:\n		_stop(key, "), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))
 elif batch == "refused-page":
-    edit(S + "ui/code.py", ("	if result.get(\"errors\") or result.get(\"ok\") is False:\n", "	if False:\n"))
+    edit(S + "ui/code.py", ("	if result.get(\"errors\") or (result.get(\"ok\") is not None and not result.get(\"ok\")):\n", "	if False:\n"))
 elif batch == "setup-undoes":
     # As 1.20.3 did: the simulation counts as dead when five tags read the same twice, and is then started from a clean state.
     edit(S + "setup/code.py", ("	before = MachineDemo.sim.beat()\n	for _i in range(SIM_WAIT_S * 10):\n		JThread.sleep(100)\n		if MachineDemo.sim.beat() != before:\n			return True\n	return False\n",
