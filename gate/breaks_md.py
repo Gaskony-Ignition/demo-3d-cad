@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Write gate/breaks.md from what gate/break-all.sh printed: breaks_md.py <folder of logs> <commit>."""
+"""Write gate/breaks.md from what gate/break-all.sh printed: breaks_md.py <folder of logs> <commit> [<folder> <commit>]...
+
+A batch that is in more than one folder is taken from the last, and each says the commit it was run on."""
 import re, sys
 
-logs, commit = sys.argv[1:3]
+import os
+RUNS = list(zip(sys.argv[1::2], sys.argv[2::2]))
+def run_of(name):
+    return [(d, c) for d, c in RUNS if os.path.exists("%s/%s.log" % (d, name))][-1]
 WHAT = [
     ("controls", "Every button, link, menu and bound field in every view does nothing."),
     ("inner", "Only the controls reached through another one do nothing (Manual after TAKE MANUAL, the CAD popups, the Geometry fields)."),
@@ -12,6 +17,9 @@ WHAT = [
     ("plc", "As 1.20.1: RUN SETUP brings `Line/SimEnabled` back switched on, the simulator writes a tag wherever it is pointed, and the simulation's buttons do not look whether it is on. The second command starts from the new version instead of 1.19.3."),
     ("plc-import", "The simulator runs whether or not `Line/SimEnabled` is there, and an operator's press is refused while the simulation is off, wherever its tag is pointed."),
     ("answers", "On Setup, whichever command ends last writes the panel, not the one asked last."),
+    ("mixed-rows", "On Setup the message is that of the new answer, and the rows stay those of the answer before."),
+    ("mixed-lamps", "The same with the lamps."),
+    ("mixed-raw", "The same with the raw reply."),
     ("simoff", "Switched off, the simulator goes on writing as for a stopped line, and Setup does not say that it is off. RUN SETUP replaces a journal of another type."),
     ("simoff-label", "START LINE does not say that the simulation is off."),
     ("claims", "A missing tag, a refused write and a simulation that is off are logged, and the caller is told that it worked."),
@@ -46,14 +54,16 @@ WHAT = [
 KEEP = re.compile(r"(ok  |FAIL|\w+: \d+ of|sd |hd |hud |ring |beam |3D |CAD|cad |overview |cell3d-look|status-colours|scrollbar|dark-theme|a11y|/\w+ |\d+x\d+ |"
                   r"\d{3,4} +/|ramp=|   \{|  FAIL|  - |  \w+: |.*MOVED IN|.*failing width|.*checks failed|.*[Ff]inding|.*broken on purpose|.*DIFF|.*differ|.*mismatch)")
 out = ["# Breaks", "",
-       "Commit `%s`. Each test was run against that commit broken on purpose, and has to fail." % commit,
+       "Each test was run against a commit broken on purpose, and has to fail. Each batch names its commit:",
+       "; ".join("`%s`, %d batches" % (c, sum(run_of(n)[1] == c for n, _ in WHAT)) for _, c in RUNS) + ".",
        "`gate/break.py` holds the breaks, `gate/break.sh` runs one and `gate/break-all.sh` runs them all; `$WAIT_MS` cuts",
        "the waits short, so a failure takes seconds. Output is as printed, cut to 210 characters.", "",
        "A test that says `ok` in a batch looks at something that batch does not break; the list at the end",
        "names any test that never failed.", ""]
 ok, failed, silent = set(), set(), []
 for name, what in WHAT:
-    out += ["## " + name, "", what, ""]
+    logs, commit = run_of(name)
+    out += ["## " + name, "", what, "", "Commit `%s`." % commit, ""]
     parts, cur = [], None
     for l in open("%s/%s.log" % (logs, name), encoding="utf-8", errors="replace").read().split("\n"):
         l = re.sub(r"\x1b\[\d+m", "", l).rstrip()

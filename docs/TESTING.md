@@ -15,6 +15,9 @@ few frames a second, so the 3D suites take minutes.
 A test counts when it fails on a broken demo. `gate/break.py` holds the breaks, `gate/break-all.sh` runs them, and each release
 candidate carries the output for its own commit in `gate/breaks.md`.
 
+Setup's reply panel is read whole (`tools/test/panel.js`): its message, rows, lamps and raw reply are bound one by one, and for about a
+tenth of a second a browser can show parts of two answers. A test gives the panel two seconds to show one answer, and fails if it does not.
+
 The test gateway has one route the release does not, `testrig` (`tools/test/rig/`): it calls a
 `MachineDemo` function and reads tags, as the Designer's Script Console would.
 

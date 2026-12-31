@@ -1,0 +1,52 @@
+// The reply panel of Setup, read as one thing. Its message, its eight rows with their lamps and the raw reply
+// are bound one by one, and for about a tenth of a second a browser can show parts of two answers. So a test
+// waits for the message, and then until everything on the panel belongs to it: two seconds at most, and a
+// panel that is still mixed is a failure.
+const L = require('./lib.js');
+const TITLES = ['Tag provider', 'Cell tags', 'Robot UDT', 'Machine geometry', 'Alarm definitions', 'Database connection', 'Alarm journal', 'Cell simulation'];
+const SETTLE_MS = 2000;
+const id = name => 'C.0:' + L.pathOf('Setup', 'Body/Left/Status/Body/' + name);
+
+// Everything in one look: { msg, raw, rows: [{ name, state, led }] }, led being ok, bad, na or blank.
+const look = p => p.evaluate(ids => {
+  const el = i => document.querySelector(`[data-component-path="${i}"]`), said = i => { const e = el(i); return e ? e.textContent.trim() : ''; };
+  const probe = document.body.appendChild(document.createElement('span'));
+  const drawn = c => { probe.style.backgroundColor = c; return getComputedStyle(probe).backgroundColor; };
+  const led = { [drawn('var(--md-ink-dim, #74808a)')]: 'na', [drawn('var(--md-run, #46d07c)')]: 'ok', [drawn('var(--md-fault, #f0565e)')]: 'bad' }; probe.remove();
+  return { msg: said(ids.msg), raw: said(ids.raw), rows: ids.rows.map(r => { const s = el(r.L) && getComputedStyle(el(r.L));
+    return { name: said(r.N), state: said(r.S), led: !s || +s.opacity === 0 ? 'blank' : led[s.backgroundColor] || s.backgroundColor }; }) };
+}, { msg: id('Msg'), raw: id('RawBox/Raw'), rows: TITLES.map((_, i) => ({ L: id(`R${i}/L`), N: id(`R${i}/N`), S: id(`R${i}/S`) })) });
+
+// What on the panel does not belong to its message, or '' if all of it does.
+function mixed({ msg, raw, rows }) {
+  const m = /^(\w+) -> (OK|FAILED)(?:([:;]) (.*))?$/.exec(msg); if (!m) return `no answer in "${msg}"`;
+  const [, key, verdict, mark, more] = m, start = raw.search(/^\{/m), names = rows.map(r => r.name).join();
+  if (start < 0) return verdict === 'FAILED' && !mark && rows.every(r => r.led === 'blank' && !r.name) ? '' : `"${msg}" over the raw reply "${raw.slice(0, 60)}" and the rows ${names}`;
+  const errors = raw.slice(0, start).split('\n').filter(Boolean), of = (/^\{\s*"(\w+)"/.exec(raw.slice(start)) || [])[1];
+  if (of !== key) return `"${msg}" over the raw reply to ${of}`;
+  if (key !== 'check' && key !== 'setup') return rows.some(r => TITLES.includes(r.name)) ? `"${msg}" over the rows ${names}` : '';
+  if (names !== TITLES.join()) return `"${msg}" over the rows ${names}`;
+  const red = verdict === 'FAILED' ? more.split(', ') : [], off = mark === ';' && /simulation is OFF/.test(more);
+  for (const r of rows) { const want = red.includes(r.name) ? 'bad' : off && r.name === 'Cell simulation' ? 'na' : 'ok'; if (r.led !== want) return `"${msg}" over a lamp for ${r.name} that is ${r.led}, not ${want}`; }
+  // The raw reply is cut short: as many rows as it still holds.
+  const details = [...raw.slice(start).matchAll(/"detail": ("(?:[^"\\]|\\.)*")/g)].map(d => JSON.parse(d[1]).trim());
+  if (!details.length) return `"${msg}" over a raw reply without a row`;
+  const i = details.findIndex((d, k) => d !== rows[k].state); if (i >= 0) return `the row ${rows[i].name} says "${rows[i].state}", the raw reply "${details[i]}"`;
+  if (key === 'setup' && errors.map(e => e.split(':')[0]).join() !== red.join()) return `"${msg}" over the errors ${errors.join(' | ') || 'none'}`;
+  return '';
+}
+
+// The panel once all of it belongs to one answer.
+async function settled(p) {
+  for (const end = Date.now() + SETTLE_MS; ;) {
+    const a = await look(p), why = mixed(a); if (!why) return a;
+    if (Date.now() > end) throw new Error(`the panel shows parts of two answers after ${SETTLE_MS / 1000} s: ${why}`);
+    await new Promise(r => setTimeout(r, 25));
+  }
+}
+// The answer whose message fits re, whole.
+async function answer(p, re, ms) {
+  await L.until(`the panel to say ${re}`, async () => { const { msg } = await look(p); if (!re.test(msg)) throw new Error(`it says "${msg}"`); return true; }, ms);
+  const a = await settled(p); if (!re.test(a.msg)) throw new Error(`the panel said ${re}, and then "${a.msg}"`); return a;
+}
+module.exports = { TITLES, look, mixed, settled, answer };

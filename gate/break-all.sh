@@ -21,6 +21,7 @@ b refused-page "ONLY='a step that fails' $O"
 b setup-undoes "ONLY='RUN SETUP twenty times' $O" "ONLY='whose timer is stopped' WAIT_MS=60000 $O"
 b setup-blind "ONLY='whose timer is stopped' WAIT_MS=60000 $O"
 b answers "ONLY='Setup shows the answer' WAIT_MS=60000 $O"
+for m in rows lamps raw; do b mixed-$m "ONLY='reply on the page' $O" "ONLY='a step that fails' $O" "ONLY='with the line stopped changes' $O"; done
 b jog-pause "ONLY='straight after' $O"
 # Last on this gateway: it can end without its tags.
 rows=(); for r in simulation tags udt config alarms journal database tagProvider; do rows+=("WAIT_MS= node gate/mend.js; ONLY='repairs the $r row' $R"); done

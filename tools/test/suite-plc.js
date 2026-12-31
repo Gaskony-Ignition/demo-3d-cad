@@ -10,6 +10,7 @@
 // simulator would not write to a healthy cell, running or stopped.
 const { execFileSync } = require('child_process');
 const L = require('./lib.js');
+const panel = require('./panel.js');
 const over = require('./over.js');
 const { until, comp, open, tag, tagIs, rig, json } = L;
 const EDGE = process.env.EDITION === 'edge';
@@ -77,7 +78,7 @@ L.run('plc', [
   }],
   ['the buttons of the simulation refuse, and do not touch the PLC', async b => {
     const p = await open(b, '/setup'), before = (await rig({ stamps: PLC })).result.join();
-    await comp(p, 'Setup', 'Body/Left/Install/Body/R/Reset').click(); await until('RESET DEMO refused', async () => /reset -> FAILED/.test(await comp(p, 'Setup', 'Body').innerText()));
+    await comp(p, 'Setup', 'Body/Left/Install/Body/R/Reset').click(); await panel.answer(p, /^reset -> FAILED/);
     await comp(p, 'Setup', 'Body/Right/Faults/Body/FaultGuardOpen/B/Inj').click(); await p.locator('#popup-notDone').getByText('The simulation is off').waitFor();
     if ((await rig({ stamps: PLC })).result.join() !== before) throw new Error('a write arrived at the PLC');
   }],
@@ -146,7 +147,7 @@ L.run('plc', [
     await point(['Faults/ConveyorJam'], () => 'Boolean').catch(() => {}); await inPlc([['Faults/ConveyorJam', 'Boolean', true]]); await point(['Faults/ConveyorJam'], () => 'Boolean');
     const r = await L.call('api.reset'); if (r.cleared.includes('ConveyorJam') || !r.leftAlone.includes('Faults/ConveyorJam')) throw new Error('reset says it cleared the PLC\'s fault: ' + JSON.stringify(r));
     const p = await open(b, '/setup'); await comp(p, 'Setup', 'Body/Left/Install/Body/R/Reset').click();
-    await until('RESET DEMO to name it', async () => /reset -> OK; left alone, pointed elsewhere: .*Faults\/ConveyorJam/.test(await comp(p, 'Setup', 'Body').innerText()));
+    await panel.answer(p, /^reset -> OK; left alone, pointed elsewhere: .*Faults\/ConveyorJam/);
     await comp(p, 'Setup', 'Body/Right/Faults/Body/ClearAll').click(); await p.locator('#popup-notDone').getByText('Faults/ConveyorJam').waitFor();
     if (await tag(plc('Faults/ConveyorJam')) !== true) throw new Error('the PLC\'s fault was written');
   }],

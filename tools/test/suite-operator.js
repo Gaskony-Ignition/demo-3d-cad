@@ -6,6 +6,7 @@
 //   node tools/test/suite-operator.js http://localhost:8588
 const { execFileSync } = require('child_process');
 const L = require('./lib.js');
+const panel = require('./panel.js');
 const { until, tagIs, tagHolds, tag, call, comp, open, fresh } = L;
 
 const press = (p, view, name, popup) => comp(p, view, name, popup).click();
@@ -251,10 +252,11 @@ const journalNamed = fn => async b => { const name = await tag('Line/JournalName
 const INSTALL = 'Body/Left/Install/Body/R/';
 test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
   const p = await open(b, '/setup');
-  for (const [btn, says] of [['Status', 'status -> OK'], ['Check', 'check -> OK'], ['Setup', 'setup -> OK']]) {
-    await press(p, 'Setup', INSTALL + btn); await until(says, async () => (await p.locator('body').innerText()).includes(says)); }
+  for (const [btn, says] of [['Status', /^status -> OK/], ['Check', /^check -> OK/], ['Setup', /^setup -> OK/]]) { await press(p, 'Setup', INSTALL + btn); await panel.answer(p, says); }
 });
-const setupSaid = async (p, re) => re.test(await text(p, 'Setup', 'Body')), rest = ms => new Promise(r => setTimeout(r, ms));
+// The panel still shows this answer, and the whole of it.
+const stays = async (p, re, or) => { const a = await panel.settled(p); if (!re.test(a.msg)) throw new Error(or); };
+const rest = ms => new Promise(r => setTimeout(r, ms));
 // The gateway timer that runs the simulation, really stopped or started.
 async function simTimer(on) {
   execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`]); await L.rig({ scan: true });
@@ -268,12 +270,12 @@ test('Setup shows the answer to a press, not that of the check the page runs whe
     // With the timer stopped the check looks for a tick for five seconds, so the press is always in the middle of it.
     await simTimer(false);
     for (let i = 1; i <= 3; i++) {
-      const t = await tab(); if (await setupSaid(t, / -> /)) throw new Error('the page had checked already: nothing is proved');
-      await press(t, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => setupSaid(t, /status -> OK/));
-      await rest(8000); if (!await setupSaid(t, /status -> OK/)) throw new Error('the page\'s own check replaced the answer to STATUS'); await t.close();
+      const t = await tab(); if ((await panel.look(t)).msg) throw new Error('the page had checked already: nothing is proved');
+      await press(t, 'Setup', INSTALL + 'Status'); await panel.answer(t, /^status -> OK/);
+      await rest(8000); await stays(t, /^status -> OK/, 'the page\'s own check replaced the answer to STATUS'); await t.close();
     }
     // And with nothing pressed its own answer is shown.
-    const t = await tab(); await until('the page\'s own check', () => setupSaid(t, /check -> FAILED: Cell simulation/)); await t.close();
+    const t = await tab(); await panel.answer(t, /^check -> FAILED: Cell simulation$/); await t.close();
   } finally { await simTimer(true); }
 });
 test('Setup shows the answer to what was asked last, whatever ends last', async b => {
@@ -281,9 +283,9 @@ test('Setup shows the answer to what was asked last, whatever ends last', async 
   for (let i = 1; i <= 5; i++) {
     // RUN SETUP takes longer than STATUS, which is asked after it.
     await press(p, 'Setup', INSTALL + 'Setup'); await press(p, 'Setup', INSTALL + 'Status'); await rest(4000);
-    if (!await setupSaid(p, /status -> OK/)) throw new Error('the answer to RUN SETUP replaced the answer to STATUS, asked after it');
+    await stays(p, /^status -> OK/, 'the answer to RUN SETUP replaced the answer to STATUS, asked after it');
   }
-  await press(p, 'Setup', INSTALL + 'Setup'); await until('setup -> OK', () => setupSaid(p, /setup -> OK/));
+  await press(p, 'Setup', INSTALL + 'Setup'); await panel.answer(p, /^setup -> OK/);
 });
 test('RUN SETUP puts back what is missing', journalNamed(async b => {
   const p = await open(b, '/setup');
@@ -301,9 +303,9 @@ const HELD = {
 };
 const KEPT = ['Line/Mode', 'Line/SimEnabled', 'Safety/GuardsClosed', 'Robot/JogUp', 'Robot/JogDown', 'Operator/LineStopped', 'Operator/MotorsOff', 'Operator/SeekLift',
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(z => `Operator/Z${z}Stopped`), ...['GuardOpen', 'RobotAxisFault', 'VacuumLow', 'ConveyorJam', 'WrapperFilmFeed'].map(f => 'Faults/' + f)];
-const setupSays = async (p, re) => { await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', async () => /status -> OK/.test(await text(p, 'Setup', 'Body')));
-  await press(p, 'Setup', INSTALL + 'Setup'); const said = await until('RUN SETUP to answer', async () => (/setup -> .*/.exec(await text(p, 'Setup', 'Body')) || [])[0], 60000); if (!re.test(said)) throw new Error('it said: ' + said); };
-const lampOf = (p, i) => comp(p, 'Setup', `Body/Left/Status/Body/R${i}/L`).evaluate(e => getComputedStyle(e).backgroundColor);
+// STATUS first, so that the answer to RUN SETUP is a new one.
+const setupSays = async (p, re) => { await press(p, 'Setup', INSTALL + 'Status'); await panel.answer(p, /^status -> OK/);
+  await press(p, 'Setup', INSTALL + 'Setup'); const a = await panel.answer(p, /^setup -> /, 60000); if (!re.test(a.msg)) throw new Error('it said: ' + a.msg); return a; };
 const same = async (before, when) => { const now = await L.tags(KEPT), moved = KEPT.filter((t, i) => now[i] !== before[i]);
   if (moved.length) throw new Error(`${when}: ${moved.map(t => `${t} was ${before[KEPT.indexOf(t)]}, now ${now[KEPT.indexOf(t)]}`).join('; ')}`); };
 for (const [what, held] of Object.entries(HELD)) test(`RUN SETUP twenty times with ${what} changes nothing the operator set`, async b => {
@@ -313,8 +315,8 @@ for (const [what, held] of Object.entries(HELD)) test(`RUN SETUP twenty times wi
   for (let i = 1; i <= 20; i++) {
     // Both bits at once move nothing. The simulator takes down a bit that stood for 30 s, so they are set anew.
     if (jog && i % 5 === 0) { await L.setTags({ 'Robot/JogUp': false, 'Robot/JogDown': false }); await tagHolds('Robot/JogUp', false); await L.setTags(held); }
-    await setupSays(p, /^setup -> OK/); await same(before, `after press ${i}`);
-    if (await lampOf(p, 7) !== await lampOf(p, 0)) throw new Error(`after press ${i} the simulation's lamp is not green`);
+    const a = await setupSays(p, /^setup -> OK/); await same(before, `after press ${i}`);
+    if (a.rows[7].led !== 'ok') throw new Error(`after press ${i} the simulation's lamp is not green`);
   }
 });
 test('a simulation whose timer is stopped is reported by RUN SETUP and CHECK, and nothing is changed', async b => {
@@ -323,10 +325,10 @@ test('a simulation whose timer is stopped is reported by RUN SETUP and CHECK, an
   const before = await L.tags(KEPT);
   try {
     await simTimer(false);
-    await setupSays(p, /^setup -> FAILED: Cell simulation$/); await same(before, 'with the timer stopped');
-    if (await lampOf(p, 7) === await lampOf(p, 0)) throw new Error('the simulation\'s lamp is as green as the others');
-    if (!/is on but does not run/.test(await text(p, 'Setup', 'Body'))) throw new Error('the reason is not on the page');
-    await press(p, 'Setup', INSTALL + 'Check'); await textIs(p, 'Setup', 'Body', 'check -> FAILED: Cell simulation');
+    const a = await setupSays(p, /^setup -> FAILED: Cell simulation$/); await same(before, 'with the timer stopped');
+    if (a.rows[7].led !== 'bad') throw new Error('the simulation\'s lamp is ' + a.rows[7].led);
+    if (!/is on but does not run/.test(a.rows[7].state) || !/^Cell simulation: .*is on but does not run/.test(a.raw)) throw new Error('the reason is not on the page');
+    await press(p, 'Setup', INSTALL + 'Check'); await panel.answer(p, /^check -> FAILED: Cell simulation$/);
   } finally { await simTimer(true); }
   await setupSays(p, /^setup -> OK/); await same(before, 'with the timer back');
 });
@@ -370,9 +372,9 @@ test('with the simulation off, START LINE and Setup say so, and so does every pr
   const p = await open(b, '/setup'); await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOff'); await tagIs('Line/SimEnabled', false);
   const off = async (view, name) => { await press(p, view, name); const pop = p.locator('#popup-notDone'); await pop.getByText('The simulation is off').waitFor();
     await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); };
-  await press(p, 'Setup', INSTALL + 'Check'); await until('Setup says it is off', async () => /check -> OK; the simulation is OFF/.test(await comp(p, 'Setup', 'Body').innerText()));
-  await until('and so does its row', async () => /Cell simulation[\s\S]*OFF, and left off/.test(await comp(p, 'Setup', 'Body').innerText()));
-  await press(p, 'Setup', INSTALL + 'Reset'); await until('RESET DEMO refused', async () => /reset -> FAILED/.test(await comp(p, 'Setup', 'Body').innerText()));
+  await press(p, 'Setup', INSTALL + 'Check'); const off1 = await panel.answer(p, /^check -> OK; the simulation is OFF/);
+  if (!/^OFF, and left off/.test(off1.rows[7].state)) throw new Error('its row says: ' + off1.rows[7].state);
+  await press(p, 'Setup', INSTALL + 'Reset'); await panel.answer(p, /^reset -> FAILED/);
   await off('Setup', 'Body/Right/Faults/Body/FaultConveyorJam/B/Inj'); await off('Setup', 'Body/Right/Faults/Body/ClearAll'); await tagHolds('Faults/ConveyorJam', false);
   await p.goto(L.url('/overview')); await L.settled(p);
   await textIs(p, 'Overview', 'Body/Rail/LineBtns/StartLine', 'simulation is off'); await off('Overview', 'Body/Rail/LineBtns/StartLine'); await off('Overview', 'Body/Rail/Zones/CardZ2/Btns/Stop');
@@ -404,16 +406,14 @@ test('every button whose tag refuses says so', async b => {
 test('RUN SETUP with a step that fails: the page says FAILED and which, over all eight rows', journalNamed(async b => {
   const lock = on => L.rig({ configure: { parent: 'Line', tags: [{ name: 'JournalName', readOnly: on }] } });
   await L.setTags({ 'Line/JournalName': '' }); await lock(true);
-  const p = await open(b, '/setup'), said = async re => re.test((await comp(p, 'Setup', 'Body/Left/Status/Body').innerText()).replace(/\s+/g, ' '));
-  const lamp = i => comp(p, 'Setup', `Body/Left/Status/Body/R${i}/L`).evaluate(e => getComputedStyle(e).backgroundColor);
+  const p = await open(b, '/setup');
   try {
-    await press(p, 'Setup', INSTALL + 'Setup'); await until('FAILED, and the row by name', () => said(/setup -> FAILED: Alarm journal/), 60000);
-    const names = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(i => comp(p, 'Setup', `Body/Left/Status/Body/R${i}/N`).innerText()));
-    if (names.join() !== 'Tag provider,Cell tags,Robot UDT,Machine geometry,Alarm definitions,Database connection,Alarm journal,Cell simulation') throw new Error('the rows are ' + names.join());
-    if (await lamp(6) === await lamp(5)) throw new Error('the journal\'s lamp is as green as the others');
-    if (!await said(/JournalName was not written/)) throw new Error('the reason is not on the page');
+    await press(p, 'Setup', INSTALL + 'Setup'); const a = await panel.answer(p, /^setup -> FAILED: Alarm journal$/, 60000);
+    if (a.rows.map(r => r.name).join() !== panel.TITLES.join()) throw new Error('the rows are ' + a.rows.map(r => r.name).join());
+    if (a.rows[6].led !== 'bad' || a.rows.filter(r => r.led === 'ok').length !== 7) throw new Error('the lamps are ' + a.rows.map(r => r.led).join());
+    if (!/^Alarm journal: .*JournalName was not written/.test(a.raw)) throw new Error('the reason is not on the page');
   } finally { await lock(false); }
-  await press(p, 'Setup', INSTALL + 'Setup'); await until('setup -> OK', () => said(/setup -> OK/), 60000); if (await lamp(6) !== await lamp(5)) throw new Error('the journal\'s lamp is still not green');
+  await press(p, 'Setup', INSTALL + 'Setup'); const b2 = await panel.answer(p, /^setup -> OK/, 60000); if (b2.rows[6].led !== 'ok') throw new Error('the journal\'s lamp is still not green');
 }));
 test('REBUILD TAGS warns first, then puts every tag back to the default', async b => {
   await L.rig({ configure: { parent: 'Config', tags: [{ name: 'Layers', value: 4 }] } }); await tagIs('Config/Layers', 4);
