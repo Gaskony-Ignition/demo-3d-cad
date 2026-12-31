@@ -42,8 +42,10 @@ const jogReads = async getter => { for (const n of Object.keys(BIT)) await rig({
   deriveExpressionGetter: getter, deriveExpressionSetter: '{value}' }], policy: 'm' } }); };
 const LIFT = 'Body/Mid/Lift/Body/Jogs/';
 const OK = { 'Safety/EStopOK': true, 'Safety/GuardsClosed': true, 'Safety/AirPressureOK': true, [plc('Safety/InterfacesOK')]: true, 'Robot/MotorsOn': true, 'Robot/Homed': true, 'Robot/Healthy': true, 'Robot/Fault': false, 'Line/Mode': 'Manual' };
+// Whatever an earlier test left on or locked is not this one's failure.
+const bitsOff = async () => { await rig({ configure: { parent: 'MyPlc', tags: ['JogUp', 'JogDown'].map(name => ({ name, readOnly: false })) } }); await L.setTags({ [BIT.JogUp]: false, [BIT.JogDown]: false }); };
 const manual = async b => {
-  await L.setTags(OK); const p = await open(b, '/manual'); await comp(p, 'Manual', 'Banner/Sim/SimMt').click();
+  await bitsOff(); await L.setTags(OK); const p = await open(b, '/manual'); await comp(p, 'Manual', 'Banner/Sim/SimMt').click();
   await until('JOG to be enabled', () => comp(p, 'Manual', LIFT + 'JogUp').isEnabled()); return p;
 };
 // A press within a quarter of a second of a release does not start a jog: MachineDemo.jog.
@@ -132,7 +134,7 @@ L.run('plc', [
     const cdp = await p.context().newCDPSession(p); cdp.send('Page.crash').catch(() => {}); await ended('the page crashed'); await own.close(); L.drop();
   }],
   ['a restart of the gateway writes nothing to the PLC', async () => {
-    await L.leave(); await L.setTags(Object.fromEntries(NAMES.map(t => [plc(t), POINTED[t][1]])));
+    await L.leave(); await bitsOff(); await L.setTags(Object.fromEntries(NAMES.map(t => [plc(t), POINTED[t][1]])));
     execFileSync('docker', ['restart', 'machinehmi-test']); await until('the gateway back', async () => (await json('admin?cmd=version')).ok, 120000, 1000);
     await until('its tags back', async () => { await healthy(); return true; }, 60000, 500); await none(15, 'after a restart'); await healthy();
     for (const x of Object.values(BIT)) if (await tag(x) !== false) throw new Error(x + ' is on');

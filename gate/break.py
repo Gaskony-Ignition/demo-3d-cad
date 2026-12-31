@@ -5,9 +5,9 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "jog", "jog-lost", "plc", "simoff", "claims", "refused", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
+"stopped", "jog", "jog-pause", "jog-lost", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
-their colours, "a11y" a header control; "racking" and "scenery" break what stands round the cell, "sweeps" and "box" the layout and
+their colours, "a11y" a header control; "racking", "scenery" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
 """
 import glob, json, os, re, sys
@@ -153,15 +153,27 @@ elif batch == "stopped":
     page("cell3d", ("if (rev === builtSceneRev || sceneReloading) return;", "return;"))
     edit(W + "admin/doGet.py", ("				'star': len(", "				'gatewayWideSources': [unicode(e.getSource()) for e in system.alarm.queryStatus()],\n				'star': len("))
 elif batch == "jog":
-    # As 1.20.2 did: letting go writes only if a bit reads on, and a press and its release may overtake each other.
-    edit(S + "jog/code.py", ("		under_way = _held().containsKey(key)\n", "		under_way = _held().containsKey(key)\n		if not any(P.read(BITS)):\n			_held().remove(key)\n			return\n"),
-         ("		if pressed - (_store(\"released\").get(_button(component)) or 0) < AFTER_RELEASE_MS:\n", "		if False:\n"))
+    # As 1.20.2 did: letting go writes only if a bit reads on.
+    edit(S + "jog/code.py", ("		under_way = _held().containsKey(key)\n", "		under_way = _held().containsKey(key)\n		if not any(P.read(BITS)):\n			_held().remove(key)\n			return\n"))
+elif batch == "jog-pause":
+    # A press straight after a release starts a jog, whichever of the two came last.
+    edit(S + "jog/code.py", ("		if pressed - (_store(\"released\").get(_button(component)) or 0) < AFTER_RELEASE_MS:\n", "		if False:\n"))
 elif batch == "jog-lost":
     # Only the release itself ends a jog, and it is tried once.
     edit(S + "jog/code.py", ("	if _held().containsKey(key):\n		_stop(key, ", "	if False:\n		_stop(key, "), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))
-elif batch == "refused":
+elif batch == "refused-page":
     edit(S + "ui/code.py", ("	if result.get(\"errors\") or result.get(\"ok\") is False:\n", "	if False:\n"))
-    edit(S + "setup/code.py", ("	if _simEnabled() is None:\n		raise Exception(SIM_UNREADABLE)\n", ""))
+elif batch == "setup-undoes":
+    # As 1.20.3 did: the simulation counts as dead when five tags read the same twice, and is then started from a clean state.
+    edit(S + "setup/code.py", ("	before = MachineDemo.sim.beat()\n	for _i in range(SIM_WAIT_S * 10):\n		JThread.sleep(100)\n		if MachineDemo.sim.beat() != before:\n			return True\n	return False\n",
+                               "	tags = [\"Robot/J1_deg\", \"Robot/J2_deg\", \"Robot/Lift_mm\", \"Robot/Vacuum_kPa\", \"Safety/AirPressure_kPa\"]\n	before = P.read(tags)\n	JThread.sleep(1400)\n	return P.read(tags) != before\n"),
+         ("		if key == \"simulation\":\n			# Only", "		if False:\n			# Only"), ("	if enabled:\n		# The mode", "	if False:\n		# The mode"))
+elif batch == "setup-blind":
+    # A simulation that is on is always said to run.
+    edit(S + "setup/code.py", ("	if not _simRuns():\n", "	if False:\n"))
+elif batch == "refused":
+    edit(S + "setup/code.py", ("	if enabled is None:\n		raise Exception(SIM_UNREADABLE)\n", ""),
+         ("		if key == \"simulation\":\n			# Only", "		if False:\n			# Only"))
     edit(S + "setup/code.py", ("		if said.isGood():\n			return\n		JThread.sleep(250)\n", "		return\n"))
 elif batch == "plc":
     # As 1.20.1 did: Setup brings the simulation back switched on, and it writes whatever a tag is pointed at.
@@ -177,7 +189,11 @@ elif batch == "simoff":
     edit(S + "setup/code.py", ('"off": key == "simulation" and P.readOne("Line/SimEnabled") is False', '"off": False'),
          ("	if _resource(\"alarm-journal\", JOURNAL) is not None:\n		return", "	if False:\n		return"),
          ("		return ok, why or (u\"profile '%s' was changed to a '%s' journal; left as it is\" % (JOURNAL, flavour))\n	try:", "		return False, u\"not DATASOURCE\"\n	try:"))
+elif batch == "simoff-label":
     edit(V + "Overview/view.json", ("START LINE - simulation is off", "START LINE"))
+elif batch == "labels":
+    # The labels of the 3D page are drawn at their size, and not moved clear of the edge and of each other.
+    page("cell3d", ("place(0, o.top - 4 - b.bottom);", ";"), ("Math.max(6 - b.left, 0) + Math.min(window.innerWidth - 6 - b.right, 0)", "0"))
 elif batch == "plc-import":
     # The simulator runs whether or not Line/SimEnabled is there, and an operator's press is refused while it is off.
     edit(S + "sim/code.py", ("	if not P.simOn():\n", "	if False:\n"), ("	mine = set(P.ours(paths))\n", "	mine = set(paths)\n"))

@@ -430,6 +430,16 @@ def ticks():
 	return 0 if _S is None else _S.get("ticks", 0)
 
 
+BEAT = "MachineDemo.sim.beat"
+
+
+def beat():
+	"""A number that goes up with every tick that ran to its end, whatever the line is doing."""
+	# In the gateway's globals: the timer, a session and a web route each have their own copy of
+	# this module, and so of _S.
+	return system.util.getGlobals().get(BEAT) or 0
+
+
 def info():
 	"""Simulator internals (pose, phase, buffer, counts, geometry) for ?cmd=status."""
 	s = _state()
@@ -562,6 +572,7 @@ def tick():
 	_LOCK.lock()
 	try:
 		_tick()
+		system.util.getGlobals()[BEAT] = beat() + 1
 	except:
 		import traceback
 		LOG.warn("tick failed: %s" % traceback.format_exc())

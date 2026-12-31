@@ -279,6 +279,10 @@ is still a plain folder and carries values passes the `udt` row and is left as i
 a source, a UDT, an alarm's settings, a database connection, a journal of any type, or a simulation switched off.
 A `Line/SimEnabled` that cannot be read is no answer: Setup changes nothing about the simulation and reports the row as failed.
 On a tree that is already there a missing `Line/SimEnabled` is made `False`; only a new tree starts the simulation.
+A simulation is judged by its ticks, not by whether tags move: each tick that runs to its end raises a counter in the gateway's
+globals (`sim.beat()`), whether the line runs, is stopped, held, faulted or in Manual. RUN SETUP never writes the mode, a stop,
+a fault or a jog bit. A simulation that is on and does not tick is reported as failed. `setup.fix("simulation")` starts one
+that is off, clears those four first, and leaves one that is on alone. RESET DEMO clears them at any time the simulation is on.
 An alarm is added only where its tag has none of that name. That makes RUN SETUP the step after an
 upgrade. Until it is pressed, a button that needs a tag the gateway does not have yet opens a popup
 that says so (`Machine/NotDone`); the rest of the demo runs on.

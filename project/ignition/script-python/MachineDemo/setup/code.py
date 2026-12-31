@@ -755,6 +755,9 @@ def _writeAccepted(path, value, seconds=5):
 SIM_UNREADABLE = (u"Line/SimEnabled cannot be read, so there is no telling whether the simulation "
                   u"may run. Nothing was changed: see what is wrong with that tag first")
 
+SIM_DEAD = (u"the simulation is on but does not run. Nothing was changed: check that the CellSim "
+            u"gateway timer script is enabled, and the gateway's log for \"tick failed\"")
+
 
 def _simEnabled(seconds=5):
 	"""Line/SimEnabled, given a few seconds to read Good; None if it does not."""
@@ -769,37 +772,55 @@ def _simEnabled(seconds=5):
 	return None
 
 
-def _simCheck():
-	"""(ok, detail): the sim is enabled and the robot and air-pressure tags change over 1.4 s."""
-	# A tick counter in MachineDemo.sim is not visible unless both share a script manager.
+# The longest a running simulation may take to be seen running, s: ten of its 500 ms ticks.
+SIM_WAIT_S = 5
+
+
+def _simRuns():
+	"""Whether the simulator ticks. Returns as soon as it has."""
+	# Not judged by the tags: on a line that is stopped, held, faulted or in Manual they may all
+	# read the same for seconds.
 	from java.lang import Thread as JThread
+	before = MachineDemo.sim.beat()
+	for _i in range(SIM_WAIT_S * 10):
+		JThread.sleep(100)
+		if MachineDemo.sim.beat() != before:
+			return True
+	return False
+
+
+def _simCheck():
+	"""(ok, detail): the simulation is off by choice, or it is on and ticking."""
 	enabled = _simEnabled()
-	v = P.readDict({"speed": "Line/SimSpeed", "state": "Robot/State"})
 	if enabled is None:
 		return False, SIM_UNREADABLE
 	if not enabled:
 		# By hand, or because a PLC drives the tags.
 		return True, (u"OFF, and left off: the buttons that need it say so. "
 		              u"SIMULATION ON starts it, unless a PLC drives these tags")
-
-	probe = P.ours(["Robot/J1_deg", "Robot/J2_deg", "Robot/Lift_mm",
-	                "Robot/Vacuum_kPa", "Safety/AirPressure_kPa"])
-	if len(probe) < 5:
+	if not _simRuns():
+		return False, SIM_DEAD
+	v = P.readDict({"speed": "Line/SimSpeed", "state": "Robot/State"})
+	probe = ["Robot/J1_deg", "Robot/J2_deg", "Robot/Lift_mm",
+	         "Robot/Vacuum_kPa", "Safety/AirPressure_kPa"]
+	if len(P.ours(probe)) < len(probe):
 		return True, u"on; it leaves alone the tags that are pointed elsewhere"
-	before = P.read(probe)
-	JThread.sleep(1400)
-	after = P.read(probe)
-	if before == after:
-		return False, (u"the simulation is enabled but nothing moved in 1.4 s "
-		               u"- check the CellSim gateway timer script is enabled, "
-		               u"and that the robot is not held or faulted")
 	return True, u"running at %sx, robot %s" % (
 		v.get("speed"), v.get("state") or u"?")
 
 
 def _simFix():
-	if _simEnabled() is None:
+	"""Start a simulation that is off, from a clean state. One that is on is never touched."""
+	enabled = _simEnabled()
+	if enabled is None:
 		raise Exception(SIM_UNREADABLE)
+	if enabled:
+		# The mode, the stops, the faults and the jog bits are the operator's, and no value of
+		# theirs starts a timer that does not run.
+		ok, detail = _simCheck()
+		if not ok:
+			raise Exception(detail)
+		return u"the simulation is on and was left as it is"
 	mapping = {"Line/Mode": "Auto", "Safety/GuardsClosed": True,
 	           "Robot/JogUp": False, "Robot/JogDown": False}
 	mapping.update(P.operatorRelease())
@@ -925,10 +946,16 @@ def run():
 		if fixFn is None:
 			continue
 		try:
-			ok, _detail = checkFn()
+			ok, detail = checkFn()
 		except:
-			ok = False
+			ok, detail = False, u"its check failed"
 		if ok:
+			continue
+		if key == "simulation":
+			# Only somebody who asks for it starts it: _simFix clears what an operator has set. A new
+			# tree has it switched on already, and nothing here mends one that is on and does not run.
+			failed.append(u"%s: %s" % (_title, detail))
+			LOG.warn(u"setup: %s: %s" % (_title, detail))
 			continue
 		try:
 			said = fix(key)

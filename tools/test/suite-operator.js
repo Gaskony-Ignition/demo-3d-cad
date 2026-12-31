@@ -4,6 +4,7 @@
 // ticks of the simulator, which writes most of these tags itself.
 //
 //   node tools/test/suite-operator.js http://localhost:8588
+const { execFileSync } = require('child_process');
 const L = require('./lib.js');
 const { until, tagIs, tagHolds, tag, call, comp, open, fresh } = L;
 
@@ -85,6 +86,19 @@ test('jog: held it moves, let go it stops, both ways', async b => {
   // Sliding off the button is letting go too.
   await comp(p, 'Manual', LIFT + 'Jogs/JogDown').hover(); await p.mouse.down(); await tagIs('Robot/JogDown', true);
   await p.mouse.move(5, 5); await tagIs('Robot/JogDown', false); await p.mouse.up();
+});
+test('jog: a press straight after a release does not start one', async b => {
+  // The gateway may run the two scripts in either order, so a press this close to a release is not taken.
+  const p = await manual(b), rest = ms => new Promise(r => setTimeout(r, ms));
+  for (const [name, bit] of [['JogDown', 'Robot/JogDown'], ['JogUp', 'Robot/JogUp']]) {
+    await comp(p, 'Manual', LIFT + 'Jogs/' + name).hover();
+    for (let i = 0; i < 5; i++) {
+      await rest(500); await p.mouse.down(); await tagIs(bit, true); await p.mouse.up();
+      await rest(50); await p.mouse.down(); await rest(1000);
+      const on = await tag(bit); await p.mouse.up(); if (on !== false) throw new Error(`${name}: a press 50 ms after the release started a jog`);
+      await tagIs(bit, false);
+    }
+  }
 });
 test('MOVE TO SERVICE POS, MOVE TO HOME and STOP MOTION', async b => {
   await L.call('api.setSpeed', 5);
@@ -244,6 +258,46 @@ test('RUN SETUP puts back what is missing', async b => {
   if ((await L.json('admin?cmd=check')).check.ok) throw new Error('the check passed with a wrong journal name');
   await press(p, 'Setup', INSTALL + 'Setup');
   await until('every row green', async () => (await L.json('admin?cmd=check')).check.ok, 40000, 1000);
+});
+// What an operator has set, by itself: the tags as they are set, and what the simulator makes of them.
+const HELD = {
+  'the line stopped': { 'Operator/LineStopped': true },
+  'a zone stopped': { 'Operator/Z6Stopped': true, 'Operator/Z1Stopped': true },
+  'a fault standing': { 'Faults/GuardOpen': true, 'Faults/WrapperFilmFeed': true },
+  'the line in Manual': { 'Line/Mode': 'Manual', 'Robot/JogUp': true, 'Robot/JogDown': true },
+};
+const KEPT = ['Line/Mode', 'Line/SimEnabled', 'Safety/GuardsClosed', 'Robot/JogUp', 'Robot/JogDown', 'Operator/LineStopped', 'Operator/MotorsOff', 'Operator/SeekLift',
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map(z => `Operator/Z${z}Stopped`), ...['GuardOpen', 'RobotAxisFault', 'VacuumLow', 'ConveyorJam', 'WrapperFilmFeed'].map(f => 'Faults/' + f)];
+const setupSays = async (p, re) => { await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', async () => /status -> OK/.test(await text(p, 'Setup', 'Body')));
+  await press(p, 'Setup', INSTALL + 'Setup'); const said = await until('RUN SETUP to answer', async () => (/setup -> .*/.exec(await text(p, 'Setup', 'Body')) || [])[0], 60000); if (!re.test(said)) throw new Error('it said: ' + said); };
+const lampOf = (p, i) => comp(p, 'Setup', `Body/Left/Status/Body/R${i}/L`).evaluate(e => getComputedStyle(e).backgroundColor);
+const same = async (before, when) => { const now = await L.tags(KEPT), moved = KEPT.filter((t, i) => now[i] !== before[i]);
+  if (moved.length) throw new Error(`${when}: ${moved.map(t => `${t} was ${before[KEPT.indexOf(t)]}, now ${now[KEPT.indexOf(t)]}`).join('; ')}`); };
+for (const [what, held] of Object.entries(HELD)) test(`RUN SETUP twenty times with ${what} changes nothing the operator set`, async b => {
+  const p = await open(b, '/setup'), jog = held['Robot/JogUp'];
+  await L.setTags(held); for (const [t, v] of Object.entries(held)) await tagHolds(t, v);
+  const before = await L.tags(KEPT);
+  for (let i = 1; i <= 20; i++) {
+    // Both bits at once move nothing. The simulator takes down a bit that stood for 30 s, so they are set anew.
+    if (jog && i % 5 === 0) { await L.setTags({ 'Robot/JogUp': false, 'Robot/JogDown': false }); await tagHolds('Robot/JogUp', false); await L.setTags(held); }
+    await setupSays(p, /^setup -> OK/); await same(before, `after press ${i}`);
+    if (await lampOf(p, 7) !== await lampOf(p, 0)) throw new Error(`after press ${i} the simulation's lamp is not green`);
+  }
+});
+test('a simulation whose timer is stopped is reported by RUN SETUP and CHECK, and nothing is changed', async b => {
+  const p = await open(b, '/setup'), file = `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`;
+  const timer = async on => { execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, file]); await L.rig({ scan: true });
+    await until(`the timer ${on ? 'running' : 'stopped'}`, async () => { const n = await call('sim.ticks'); await new Promise(r => setTimeout(r, 1600)); return (await call('sim.ticks') !== n) === on; }, 60000); };
+  await L.setTags({ 'Operator/LineStopped': true, 'Operator/Z6Stopped': true, 'Faults/ConveyorJam': true, 'Line/Mode': 'Manual' }); await tagHolds('Line/Running', false);
+  const before = await L.tags(KEPT);
+  try {
+    await timer(false);
+    await setupSays(p, /^setup -> FAILED: Cell simulation$/); await same(before, 'with the timer stopped');
+    if (await lampOf(p, 7) === await lampOf(p, 0)) throw new Error('the simulation\'s lamp is as green as the others');
+    if (!/is on but does not run/.test(await text(p, 'Setup', 'Body'))) throw new Error('the reason is not on the page');
+    await press(p, 'Setup', INSTALL + 'Check'); await textIs(p, 'Setup', 'Body', 'check -> FAILED: Cell simulation');
+  } finally { await timer(true); }
+  await setupSays(p, /^setup -> OK/); await same(before, 'with the timer back');
 });
 test('RESET DEMO clears faults, stops and simulated alarms', async b => {
   const p = await open(b, '/setup');
