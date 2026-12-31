@@ -262,16 +262,17 @@ async function simTimer(on) {
 }
 test('Setup shows the answer to a press, not that of the check the page runs when it opens', async b => {
   const p = await open(b, '/overview');
-  await p.goto(L.url('/setup')); await until('the page\'s own check', () => setupSaid(p, /check -> OK/));
+  // By the nav bar, from another page: a tab that is loaded again gets its old view back, which checks nothing.
+  const arrive = async () => { await p.goto(L.url('/overview')); await press(p, 'Overview', 'TopBar/Nav/NavSetup'); await comp(p, 'Setup', INSTALL + 'Status').waitFor(); };
   try {
     // With the timer stopped the check looks for a tick for five seconds, so the press is always in the middle of it.
     await simTimer(false);
-    for (let i = 1; i <= 2; i++) {
-      await p.goto('about:blank'); await p.goto(L.url('/setup')); await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => setupSaid(p, /status -> OK/));
+    for (let i = 1; i <= 3; i++) {
+      await arrive(); await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => setupSaid(p, /status -> OK/));
       await rest(8000); if (!await setupSaid(p, /status -> OK/)) throw new Error('the page\'s own check replaced the answer to STATUS');
+      // And with nothing pressed its own answer is shown.
+      await arrive(); if (await setupSaid(p, / -> /)) throw new Error('the page did not start anew: nothing is proved'); await until('the page\'s own check', () => setupSaid(p, /check -> FAILED: Cell simulation/));
     }
-    // And with nothing pressed its own answer is shown.
-    await p.goto('about:blank'); await p.goto(L.url('/setup')); await until('the page\'s own check', () => setupSaid(p, /check -> FAILED: Cell simulation/));
   } finally { await simTimer(true); }
 });
 test('Setup shows the answer to what was asked last, whatever ends last', async b => {
