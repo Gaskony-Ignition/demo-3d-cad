@@ -256,27 +256,24 @@ test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
 });
 const setupSaid = async (p, re) => re.test(await text(p, 'Setup', 'Body')), rest = ms => new Promise(r => setTimeout(r, ms));
 // The gateway timer that runs the simulation, really stopped or started.
-async function timerSwitch(on) {
-  execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`]); await L.rig({ scan: true });
-}
 async function simTimer(on) {
-  await timerSwitch(on);
+  execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`]); await L.rig({ scan: true });
   await until(`the timer ${on ? 'running' : 'stopped'}`, async () => { const n = await call('sim.ticks'); await rest(1600); return (await call('sim.ticks') !== n) === on; }, 60000);
 }
 test('Setup shows the answer to a press, not that of the check the page runs when it opens', async b => {
-  const p = await open(b, '/setup'), says = re => until('the panel to say ' + re, () => setupSaid(p, re));
-  // A changed project starts every open page anew, with an empty panel and its own check. With the timer
-  // stopped that check looks for a tick for five seconds, so the press is always in the middle of it.
-  const anew = async () => { await says(/check -> OK/); await timerSwitch(false); await until('the page to start anew', async () => !await setupSaid(p, / -> /), 20000, 50); };
-  // On Edge this is the page of the test before, with its last answer on the panel.
-  await press(p, 'Setup', INSTALL + 'Check'); await says(/check -> OK/);
+  const p = await open(b, '/setup');
+  // Another tab of the same session, which Edge allows. A tab that is loaded again would get its old view back, which checks nothing.
+  const tab = async () => { const [t] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(u => { window.open(u, '_blank', 'noopener'); }, L.url('/setup'))]); await comp(t, 'Setup', INSTALL + 'Status').waitFor(); return t; };
   try {
-    for (let i = 1; i <= 2; i++) {
-      await anew(); await press(p, 'Setup', INSTALL + 'Status'); await says(/status -> OK/);
-      await rest(8000); if (!await setupSaid(p, /status -> OK/)) throw new Error('the page\'s own check replaced the answer to STATUS');
-      // And with nothing pressed its own answer is shown.
-      await timerSwitch(true); await anew(); await says(/check -> FAILED: Cell simulation/); await timerSwitch(true);
+    // With the timer stopped the check looks for a tick for five seconds, so the press is always in the middle of it.
+    await simTimer(false);
+    for (let i = 1; i <= 3; i++) {
+      const t = await tab(); if (await setupSaid(t, / -> /)) throw new Error('the page had checked already: nothing is proved');
+      await press(t, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => setupSaid(t, /status -> OK/));
+      await rest(8000); if (!await setupSaid(t, /status -> OK/)) throw new Error('the page\'s own check replaced the answer to STATUS'); await t.close();
     }
+    // And with nothing pressed its own answer is shown.
+    const t = await tab(); await until('the page\'s own check', () => setupSaid(t, /check -> FAILED: Cell simulation/)); await t.close();
   } finally { await simTimer(true); }
 });
 test('Setup shows the answer to what was asked last, whatever ends last', async b => {
