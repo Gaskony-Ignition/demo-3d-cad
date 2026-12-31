@@ -255,14 +255,24 @@ test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
     await press(p, 'Setup', INSTALL + btn); await until(says, async () => (await p.locator('body').innerText()).includes(says)); }
 });
 const setupSaid = async (p, re) => re.test(await text(p, 'Setup', 'Body')), rest = ms => new Promise(r => setTimeout(r, ms));
+// The gateway timer that runs the simulation, really stopped or started.
+async function simTimer(on) {
+  execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`]); await L.rig({ scan: true });
+  await until(`the timer ${on ? 'running' : 'stopped'}`, async () => { const n = await call('sim.ticks'); await rest(1600); return (await call('sim.ticks') !== n) === on; }, 60000);
+}
 test('Setup shows the answer to a press, not that of the check the page runs when it opens', async b => {
   const p = await open(b, '/overview');
   await p.goto(L.url('/setup')); await until('the page\'s own check', () => setupSaid(p, /check -> OK/));
-  for (let i = 1; i <= 8; i++) {
-    await p.goto('about:blank'); await p.goto(L.url('/setup')); await press(p, 'Setup', INSTALL + 'Status');
-    // Longer than either takes on a running line.
-    await rest(3500); if (!await setupSaid(p, /status -> OK/)) throw new Error(`opening ${i}: the answer to STATUS is not there; the panel shows the page's own check`);
-  }
+  try {
+    // With the timer stopped the check looks for a tick for five seconds, so the press is always in the middle of it.
+    await simTimer(false);
+    for (let i = 1; i <= 2; i++) {
+      await p.goto('about:blank'); await p.goto(L.url('/setup')); await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => setupSaid(p, /status -> OK/));
+      await rest(8000); if (!await setupSaid(p, /status -> OK/)) throw new Error('the page\'s own check replaced the answer to STATUS');
+    }
+    // And with nothing pressed its own answer is shown.
+    await p.goto('about:blank'); await p.goto(L.url('/setup')); await until('the page\'s own check', () => setupSaid(p, /check -> FAILED: Cell simulation/));
+  } finally { await simTimer(true); }
 });
 test('Setup shows the answer to what was asked last, whatever ends last', async b => {
   const p = await open(b, '/setup');
@@ -306,18 +316,16 @@ for (const [what, held] of Object.entries(HELD)) test(`RUN SETUP twenty times wi
   }
 });
 test('a simulation whose timer is stopped is reported by RUN SETUP and CHECK, and nothing is changed', async b => {
-  const p = await open(b, '/setup'), file = `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`;
-  const timer = async on => { execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, file]); await L.rig({ scan: true });
-    await until(`the timer ${on ? 'running' : 'stopped'}`, async () => { const n = await call('sim.ticks'); await new Promise(r => setTimeout(r, 1600)); return (await call('sim.ticks') !== n) === on; }, 60000); };
+  const p = await open(b, '/setup');
   await L.setTags({ 'Operator/LineStopped': true, 'Operator/Z6Stopped': true, 'Faults/ConveyorJam': true, 'Line/Mode': 'Manual' }); await tagHolds('Line/Running', false);
   const before = await L.tags(KEPT);
   try {
-    await timer(false);
+    await simTimer(false);
     await setupSays(p, /^setup -> FAILED: Cell simulation$/); await same(before, 'with the timer stopped');
     if (await lampOf(p, 7) === await lampOf(p, 0)) throw new Error('the simulation\'s lamp is as green as the others');
     if (!/is on but does not run/.test(await text(p, 'Setup', 'Body'))) throw new Error('the reason is not on the page');
     await press(p, 'Setup', INSTALL + 'Check'); await textIs(p, 'Setup', 'Body', 'check -> FAILED: Cell simulation');
-  } finally { await timer(true); }
+  } finally { await simTimer(true); }
   await setupSays(p, /^setup -> OK/); await same(before, 'with the timer back');
 });
 test('RESET DEMO clears faults, stops and simulated alarms', async b => {
