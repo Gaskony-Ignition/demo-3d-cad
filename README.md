@@ -88,8 +88,10 @@ Edge has its own zip, `3D_CAD_Demo_Edge-v<version>.zip`, and its own steps: [doc
 ## Driving it in a meeting
 
 The Setup page doubles as a presenter console, calling the `MachineDemo`
-library in-process with nothing to configure. HTTP is **read-only** — every
-write verb is refused with 405. The other way to drive it is the Script Console:
+library in-process with nothing to configure. HTTP is **read-only**: `admin`
+refuses every write with 405. The one exception is the CAD page, which posts the part
+names of a STEP model to `cad`, never a tag ([docs/CONTRACT.md](docs/CONTRACT.md)).
+The other way to drive the demo is the Script Console:
 
 ```python
 MachineDemo.api.setFault("ConveyorJam", True)   # also WrapperFilmFeed VacuumLow GuardOpen RobotAxisFault

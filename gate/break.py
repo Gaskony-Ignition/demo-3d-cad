@@ -5,7 +5,7 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "jog", "jog-pause", "jog-lost", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
+"stopped", "jog", "jog-pause", "jog-lost", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
 their colours, "a11y" a header control; "racking", "scenery" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
@@ -168,6 +168,9 @@ elif batch == "setup-undoes":
     edit(S + "setup/code.py", ("	before = MachineDemo.sim.beat()\n	for _i in range(SIM_WAIT_S * 10):\n		JThread.sleep(100)\n		if MachineDemo.sim.beat() != before:\n			return True\n	return False\n",
                                "	tags = [\"Robot/J1_deg\", \"Robot/J2_deg\", \"Robot/Lift_mm\", \"Robot/Vacuum_kPa\", \"Safety/AirPressure_kPa\"]\n	before = P.read(tags)\n	JThread.sleep(1400)\n	return P.read(tags) != before\n"),
          ("		if key == \"simulation\":\n			# Only", "		if False:\n			# Only"), ("	if enabled:\n		# The mode", "	if False:\n		# The mode"))
+elif batch == "answers":
+    # As 1.20.3 did: whichever command ends last writes the panel.
+    edit(S + "ui/code.py", ("	if asked.get() == mine and not (opening and component.view.custom.check.msg):\n", "	if True:\n"))
 elif batch == "setup-blind":
     # A simulation that is on is always said to run.
     edit(S + "setup/code.py", ("	if not _simRuns():\n", "	if False:\n"))

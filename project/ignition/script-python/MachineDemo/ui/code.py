@@ -3,6 +3,8 @@ Event handlers and script transforms for the Machine views, called from one-line
 """
 
 from java.lang import Throwable
+from java.util.concurrent import ConcurrentHashMap
+from java.util.concurrent.atomic import AtomicLong
 
 
 def _isDict(v):
@@ -158,6 +160,27 @@ def consoleResult(key, call, rows=8, noteOverflow=True):
 		out["msg"] = "%s (+%d not shown)" % (out["msg"], extra)
 	out["rows"] = lst[:rows]
 	return out
+
+
+# How many times something was asked on each open page.
+_ASKED = ConcurrentHashMap()
+
+
+def ask(component, key, call, opening=False):
+	"""Run a Setup console command and show its answer, unless something was asked after it.
+
+	opening: the check that the page runs by itself. It gives way to anything a person asked.
+	"""
+	# Perspective runs the scripts of one page side by side, so the last to end is not the last asked.
+	if _ASKED.size() > 500:
+		_ASKED.clear()
+	page = "%s %s" % (component.session.props.id, component.page.props.pageId)
+	_ASKED.putIfAbsent(page, AtomicLong())
+	asked = _ASKED.get(page) or AtomicLong()
+	mine = asked.get() if opening else asked.incrementAndGet()
+	answer = consoleResult(key, call)
+	if asked.get() == mine and not (opening and component.view.custom.check.msg):
+		component.view.custom.check = answer
 
 
 def _do(call, *args):

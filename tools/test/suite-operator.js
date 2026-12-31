@@ -254,6 +254,20 @@ test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
   for (const [btn, says] of [['Status', 'status -> OK'], ['Check', 'check -> OK'], ['Setup', 'setup -> OK']]) {
     await press(p, 'Setup', INSTALL + btn); await until(says, async () => (await p.locator('body').innerText()).includes(says)); }
 });
+test('Setup shows the answer to what was asked last, whatever ends last', async b => {
+  const p = await open(b, '/overview'), at = async re => re.test(await text(p, 'Setup', 'Body')), rest = ms => new Promise(r => setTimeout(r, ms));
+  // The page runs a check by itself when it opens.
+  await p.goto(L.url('/setup')); await until('the page\'s own check', () => at(/check -> OK/));
+  for (let i = 0; i < 5; i++) {
+    await p.goto('about:blank'); await p.goto(L.url('/setup')); await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => at(/status -> OK/));
+    // Longer than the check takes on a running line.
+    await rest(3000); if (!await at(/status -> OK/)) throw new Error('the check of the opening page replaced the answer to STATUS');
+    // RUN SETUP takes longer than STATUS, which is asked after it.
+    await press(p, 'Setup', INSTALL + 'Setup'); await press(p, 'Setup', INSTALL + 'Status'); await rest(4000);
+    if (!await at(/status -> OK/)) throw new Error('the answer to RUN SETUP replaced the answer to STATUS, asked after it');
+  }
+  await press(p, 'Setup', INSTALL + 'Setup'); await until('setup -> OK', () => at(/setup -> OK/));
+});
 test('RUN SETUP puts back what is missing', journalNamed(async b => {
   const p = await open(b, '/setup');
   await L.call('api.setMode', 'Auto'); await L.setTags({ 'Line/JournalName': 'nothing' });

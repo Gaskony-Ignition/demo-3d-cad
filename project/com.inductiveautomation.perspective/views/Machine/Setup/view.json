@@ -849,7 +849,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"check\", MachineDemo.setup.check)"
+                                    "script": "\tMachineDemo.ui.ask(self, \"check\", MachineDemo.setup.check)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -889,7 +889,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"setup\", MachineDemo.setup.run)"
+                                    "script": "\tMachineDemo.ui.ask(self, \"setup\", MachineDemo.setup.run)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -928,7 +928,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"status\", MachineDemo.api.status)"
+                                    "script": "\tMachineDemo.ui.ask(self, \"status\", MachineDemo.api.status)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -968,7 +968,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"reset\", MachineDemo.api.reset)"
+                                    "script": "\tMachineDemo.ui.ask(self, \"reset\", MachineDemo.api.reset)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -5474,7 +5474,7 @@
       "system": {
         "onStartup": {
           "config": {
-            "script": "\tself.view.custom.check = MachineDemo.ui.consoleResult(\"check\", MachineDemo.setup.check)"
+            "script": "\tMachineDemo.ui.ask(self, \"check\", MachineDemo.setup.check, opening=True)"
           },
           "scope": "G",
           "type": "script"

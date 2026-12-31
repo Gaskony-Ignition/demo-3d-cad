@@ -11,6 +11,7 @@ WHAT = [
     ("stopped", "A stopped line ignores faults; EJECT leaves the arm aiming at the old layer; a refused press says nothing; REBUILD TAGS does nothing; `alarmcheck` lists every alarm on the gateway; an open 3D page ignores a changed parts list."),
     ("plc", "As 1.20.1: RUN SETUP brings `Line/SimEnabled` back switched on, the simulator writes a tag wherever it is pointed, and the simulation's buttons do not look whether it is on. The second command starts from the new version instead of 1.19.3."),
     ("plc-import", "The simulator runs whether or not `Line/SimEnabled` is there, and an operator's press is refused while the simulation is off, wherever its tag is pointed."),
+    ("answers", "On Setup, whichever command ends last writes the panel, not the one asked last."),
     ("simoff", "Switched off, the simulator goes on writing as for a stopped line, and Setup does not say that it is off. RUN SETUP replaces a journal of another type."),
     ("simoff-label", "START LINE does not say that the simulation is off."),
     ("claims", "A missing tag, a refused write and a simulation that is off are logged, and the caller is told that it worked."),
