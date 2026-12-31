@@ -200,7 +200,8 @@ elif batch == "plc-import":
     edit(S + "plant/code.py", (" is False and len(ours(paths)) == len(paths)", " is not True"))
 elif batch in ("claims", "claims-new"):
     # A refused write, a missing tag and a simulation that is off are not told to anybody.
-    edit(S + "plant/code.py", ("raise NotDone(", "LOG.info("))
+    edit(S + "plant/code.py", ("raise NotDone(", "return _quiet("),
+         ("def mustWrite(mapping):\n", "def _quiet(why):\n	LOG.info(why)\n	return []\n\n\ndef mustWrite(mapping):\n"))
 elif batch == "fixes":
     edit(S + "setup/code.py", ("		return fixFn()\n", '		return u""\n'))
 elif batch in ("signin", "account"):
