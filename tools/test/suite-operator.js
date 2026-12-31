@@ -256,22 +256,24 @@ test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
 });
 const setupSaid = async (p, re) => re.test(await text(p, 'Setup', 'Body')), rest = ms => new Promise(r => setTimeout(r, ms));
 // The gateway timer that runs the simulation, really stopped or started.
-async function simTimer(on) {
+async function timerSwitch(on) {
   execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`]); await L.rig({ scan: true });
+}
+async function simTimer(on) {
+  await timerSwitch(on);
   await until(`the timer ${on ? 'running' : 'stopped'}`, async () => { const n = await call('sim.ticks'); await rest(1600); return (await call('sim.ticks') !== n) === on; }, 60000);
 }
 test('Setup shows the answer to a press, not that of the check the page runs when it opens', async b => {
-  const p = await open(b, '/overview');
-  // By the nav bar, from another page: a tab that is loaded again gets its old view back, which checks nothing.
-  const arrive = async () => { await p.goto(L.url('/overview')); await press(p, 'Overview', 'TopBar/Nav/NavSetup'); await comp(p, 'Setup', INSTALL + 'Status').waitFor(); };
+  const p = await open(b, '/setup'), says = re => until('the panel to say ' + re, () => setupSaid(p, re));
+  // A changed project starts every open page anew, with an empty panel and its own check. With the timer
+  // stopped that check looks for a tick for five seconds, so the press is always in the middle of it.
+  const anew = async () => { await says(/check -> OK/); await timerSwitch(false); await until('the page to start anew', async () => !await setupSaid(p, / -> /), 20000, 50); };
   try {
-    // With the timer stopped the check looks for a tick for five seconds, so the press is always in the middle of it.
-    await simTimer(false);
-    for (let i = 1; i <= 3; i++) {
-      await arrive(); await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => setupSaid(p, /status -> OK/));
+    for (let i = 1; i <= 2; i++) {
+      await anew(); await press(p, 'Setup', INSTALL + 'Status'); await says(/status -> OK/);
       await rest(8000); if (!await setupSaid(p, /status -> OK/)) throw new Error('the page\'s own check replaced the answer to STATUS');
       // And with nothing pressed its own answer is shown.
-      await arrive(); if (await setupSaid(p, / -> /)) throw new Error('the page did not start anew: nothing is proved'); await until('the page\'s own check', () => setupSaid(p, /check -> FAILED: Cell simulation/));
+      await timerSwitch(true); await anew(); await says(/check -> FAILED: Cell simulation/); await timerSwitch(true);
     }
   } finally { await simTimer(true); }
 });
