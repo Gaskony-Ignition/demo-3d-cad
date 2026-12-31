@@ -92,7 +92,8 @@ L.run('plc', [
     await comp(p, 'Cell3D', 'HeaderSlot/Header/GeomToggle').click(); const G = 'Body/GeomPanel/GeomBody/';
     await until('the drawer to say so', async () => /2 of the 15 tags are pointed at something else/.test(await comp(p, 'Cell3D', G + 'S').innerText()));
     const field = n => comp(p, 'Cell3D', G + n + '/V').locator('input').first();
-    if (await field('GroupPallet/Row/FieldPalletW').isEnabled()) throw new Error('the pallet width can be edited'); if (!await field('GroupCase/Row/FieldCaseW').isEnabled()) throw new Error('the case width cannot be edited');
+    // Bound apart from the text above, so given the same two seconds as Setup's panel.
+    await until('the pallet width closed to editing, and the case width open', async () => !await field('GroupPallet/Row/FieldPalletW').isEnabled() && await field('GroupCase/Row/FieldCaseW').isEnabled(), 2000);
     for (const n of ['Default', 'EuroTall', 'SmallDense']) { await comp(p, 'Cell3D', G + 'Presets/Preset' + n).click(); await pop.getByText('comes from somewhere else').waitFor();
       await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); }
     if (await tag('Config/CaseW_mm') !== 300) throw new Error('half of a preset was written');

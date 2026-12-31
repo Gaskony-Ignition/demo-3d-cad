@@ -24,7 +24,11 @@ function mixed({ msg, raw, rows }) {
   if (start < 0) return verdict === 'FAILED' && !mark && rows.every(r => r.led === 'blank' && !r.name) ? '' : `"${msg}" over the raw reply "${raw.slice(0, 60)}" and the rows ${names}`;
   const errors = raw.slice(0, start).split('\n').filter(Boolean), of = [...raw.slice(start).matchAll(/^ "(\w+)":/gm)].map(k => k[1]).find(k => k !== 'ok');
   if (of !== key) return `"${msg}" over the raw reply to ${of}`;
-  if (key !== 'check' && key !== 'setup') return rows.some(r => TITLES.includes(r.name)) ? `"${msg}" over the rows ${names}` : '';
+  if (key !== 'check' && key !== 'setup') {
+    if (rows.some(r => TITLES.includes(r.name))) return `"${msg}" over the rows ${names}`;
+    // STATUS lists the eight zones, which are neither right nor wrong: grey lamps.
+    const lit = key === 'status' && rows.find(r => r.led !== 'na'); return lit ? `"${msg}" over a lamp for ${lit.name} that is ${lit.led}, not na` : '';
+  }
   if (names !== TITLES.join()) return `"${msg}" over the rows ${names}`;
   const red = verdict === 'FAILED' ? more.split(', ') : [], off = mark === ';' && /simulation is OFF/.test(more);
   for (const r of rows) { const want = red.includes(r.name) ? 'bad' : off && r.name === 'Cell simulation' ? 'na' : 'ok'; if (r.led !== want) return `"${msg}" over a lamp for ${r.name} that is ${r.led}, not ${want}`; }
