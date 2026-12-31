@@ -76,6 +76,8 @@ L.run('upgrade', [
   ['the new version goes over it', async b => {
     await over(b);
     await until('its tags back', async () => { await kept(); return true; }, 60000, 500);
+    // And they stay so once the new version's own timer has run.
+    const n = await L.call('sim.ticks'); await until('four ticks of the new version', async () => await L.call('sim.ticks') >= n + 4); await kept();
   }],
   ['before RUN SETUP every button that needs a new tag says that Setup must be run', async b => {
     if ((await json('admin?cmd=check')).check.ok) throw new Error('Setup says nothing is missing');
