@@ -25,7 +25,7 @@ WHAT = [
     ("fixes", "`setup.fix` does nothing."),
     ("signin", "The header's sign-in control does nothing, and `/signin` has no page startup script."),
     ("account", "The account popup does not know the user's role."),
-    ("upgrade", "The new version calls itself another version, says nothing when a tag is missing, and RUN SETUP writes every tag again. The second command starts from that version instead of 1.19.3."),
+    ("upgrade", "The new version sets the number of layers back to its own as soon as it is imported, says nothing when a tag is missing, and RUN SETUP writes every tag again. The second command starts from the new version instead of 1.19.3."),
     ("errors", "Nothing looks wrong, but the 3D and CAD pages log one console error."),
     ("racking", "The racking stays when the camera goes behind it."),
     ("scenery", "No racking, fence caps, floor paint, ring name or forearm hose."),

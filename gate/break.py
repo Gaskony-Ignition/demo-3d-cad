@@ -211,7 +211,8 @@ elif batch in ("signin", "account"):
     else:
         edit(S + "ui/code.py", ("	names = [unicode(", "	names = [] and [unicode("))
 elif batch == "upgrade":
-    edit(S + "plant/code.py", ('VERSION = "', 'VERSION = "0.'))
+    # It sets the machine's size back by itself, before anybody presses anything.
+    edit(S + "sim/code.py", ("	try:\n		_tick()\n", "	try:\n		P.write({\"Config/Layers\": 5})\n		_tick()\n"))
     edit(S + "ui/code.py", ("def _refused(why):\n", "def _refused(why):\n	return\n"))
     edit(S + "setup/code.py", ("	return _retrying(lambda: _addMissing(new))", "	return _retrying(_overwriteAll)"))
 elif batch == "errors":
