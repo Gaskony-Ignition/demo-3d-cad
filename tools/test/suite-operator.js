@@ -254,19 +254,24 @@ test('CHECK, STATUS and RUN SETUP reply on the page', async b => {
   for (const [btn, says] of [['Status', 'status -> OK'], ['Check', 'check -> OK'], ['Setup', 'setup -> OK']]) {
     await press(p, 'Setup', INSTALL + btn); await until(says, async () => (await p.locator('body').innerText()).includes(says)); }
 });
+const setupSaid = async (p, re) => re.test(await text(p, 'Setup', 'Body')), rest = ms => new Promise(r => setTimeout(r, ms));
+test('Setup shows the answer to a press, not that of the check the page runs when it opens', async b => {
+  const p = await open(b, '/overview');
+  await p.goto(L.url('/setup')); await until('the page\'s own check', () => setupSaid(p, /check -> OK/));
+  for (let i = 1; i <= 8; i++) {
+    await p.goto('about:blank'); await p.goto(L.url('/setup')); await press(p, 'Setup', INSTALL + 'Status');
+    // Longer than either takes on a running line.
+    await rest(3500); if (!await setupSaid(p, /status -> OK/)) throw new Error(`opening ${i}: the answer to STATUS is not there; the panel shows the page's own check`);
+  }
+});
 test('Setup shows the answer to what was asked last, whatever ends last', async b => {
-  const p = await open(b, '/overview'), at = async re => re.test(await text(p, 'Setup', 'Body')), rest = ms => new Promise(r => setTimeout(r, ms));
-  // The page runs a check by itself when it opens.
-  await p.goto(L.url('/setup')); await until('the page\'s own check', () => at(/check -> OK/));
-  for (let i = 0; i < 5; i++) {
-    await p.goto('about:blank'); await p.goto(L.url('/setup')); await press(p, 'Setup', INSTALL + 'Status'); await until('status -> OK', () => at(/status -> OK/));
-    // Longer than the check takes on a running line.
-    await rest(3000); if (!await at(/status -> OK/)) throw new Error('the check of the opening page replaced the answer to STATUS');
+  const p = await open(b, '/setup');
+  for (let i = 1; i <= 5; i++) {
     // RUN SETUP takes longer than STATUS, which is asked after it.
     await press(p, 'Setup', INSTALL + 'Setup'); await press(p, 'Setup', INSTALL + 'Status'); await rest(4000);
-    if (!await at(/status -> OK/)) throw new Error('the answer to RUN SETUP replaced the answer to STATUS, asked after it');
+    if (!await setupSaid(p, /status -> OK/)) throw new Error('the answer to RUN SETUP replaced the answer to STATUS, asked after it');
   }
-  await press(p, 'Setup', INSTALL + 'Setup'); await until('setup -> OK', () => at(/setup -> OK/));
+  await press(p, 'Setup', INSTALL + 'Setup'); await until('setup -> OK', () => setupSaid(p, /setup -> OK/));
 });
 test('RUN SETUP puts back what is missing', journalNamed(async b => {
   const p = await open(b, '/setup');

@@ -66,7 +66,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | CHECK, STATUS, RUN SETUP again | Setup | `tools/test/suite-operator.js` "CHECK, STATUS", "puts back" | operator |
 | RUN SETUP, twenty presses each with the line stopped, two zones stopped, faults standing, and in Manual with the jog bits set: nothing the operator set changes | Setup | `tools/test/suite-operator.js` "RUN SETUP twenty times" | operator |
 | RUN SETUP and CHECK while the simulation's timer is stopped | Setup | `tools/test/suite-operator.js` "whose timer is stopped" | operator |
-| A button pressed while the page's own check, or an earlier press, still runs: its answer stays | Setup | `tools/test/suite-operator.js` "asked last" | operator |
+| A button pressed while the page's own check, or an earlier press, still runs: its answer stays | Setup | `tools/test/suite-operator.js` "Setup shows the answer" | operator |
 | RESET DEMO | Setup | `tools/test/suite-operator.js` "RESET DEMO" | operator |
 | Speed 1x, 5x, 20x, 60x; SIMULATION ON and OFF | Setup | `tools/test/suite-operator.js` "simulation speed" | operator |
 | INJECT and CLEAR, five faults; CLEAR ALL FAULTS | Setup | `tools/test/suite-operator.js` "each fault", "CLEAR ALL" | operator |
