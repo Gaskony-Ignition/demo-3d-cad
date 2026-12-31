@@ -268,6 +268,8 @@ test('Setup shows the answer to a press, not that of the check the page runs whe
   // A changed project starts every open page anew, with an empty panel and its own check. With the timer
   // stopped that check looks for a tick for five seconds, so the press is always in the middle of it.
   const anew = async () => { await says(/check -> OK/); await timerSwitch(false); await until('the page to start anew', async () => !await setupSaid(p, / -> /), 20000, 50); };
+  // On Edge this is the page of the test before, with its last answer on the panel.
+  await press(p, 'Setup', INSTALL + 'Check'); await says(/check -> OK/);
   try {
     for (let i = 1; i <= 2; i++) {
       await anew(); await press(p, 'Setup', INSTALL + 'Status'); await says(/status -> OK/);
