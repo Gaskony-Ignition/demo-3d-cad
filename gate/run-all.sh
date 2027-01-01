@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 out=${OUT:-gate/results}; mkdir -p "$out"
-[ $# -gt 0 ] || set -- colours look models scene plc plc-edge edge operator upgrade upgrade-edge upgrade-1204 upgrade-1204-edge download download-edge routes nav scroll a11y
+[ $# -gt 0 ] || set -- colours look models scene plc plc-edge edge operator download upgrade upgrade-edge routes upgrade-1204 upgrade-1204-edge nav scroll download-edge a11y
 LANES=${LANES:-1}; q=$(mktemp -d); trap 'rm -rf "$q"' EXIT
 for s in "$@"; do case $s in colours|look|models|scene) [ "$LANES" = 1 ] && echo "$s" >> "$q/light" || echo "$s" >> "$q/heavy" ;; *) echo "$s" >> "$q/light" ;; esac; done
 touch "$q/light" "$q/heavy"

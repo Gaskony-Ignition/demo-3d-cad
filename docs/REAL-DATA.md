@@ -70,7 +70,7 @@ Geometry drawer and cannot be edited there, and the presets refuse as long as an
 - **A press** of the main mouse button, a finger or a pen on a JOG button that is not greyed out writes its bit on.
 - **The end of that jog** writes both bits off, whatever the tags read at that moment. A jog ends when the button is let go, the
   pointer or finger slides off, a second finger or mouse button comes down, the browser cancels the touch, the button is
-  greyed out, the page is closed or loses its connection, or 30 s have passed.
+  greyed out, the page is closed, loaded again or loses its connection, or 30 s have passed.
 - **Nothing else does.** A mouse that passes over the buttons, a right click, and a page that has no jog of its own write nothing.
   MOVE TO, STOP MOTION and BACK TO AUTO write both bits off, as in the table.
 

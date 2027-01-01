@@ -4,10 +4,11 @@ always ended, whatever the tags read and whether the simulation is on or off; an
 the end of its own jog writes them. When in doubt the lift stays still.
 """
 
-from java.lang import Boolean, Object, String, System as JSystem, Throwable
+from java.lang import Boolean, Integer, Object, String, System as JSystem, Throwable
 from java.lang.invoke import MethodHandleProxies, MethodHandles, MethodType
 from java.util import Optional, UUID
 from java.util.concurrent import ConcurrentHashMap
+from java.util.concurrent.atomic import AtomicReference
 from java.util.concurrent.locks import ReentrantLock
 from java.util.function import Function
 
@@ -24,17 +25,18 @@ HOLD_MAX_S = 30.0
 # which came last, the lift stays still.
 AFTER_RELEASE_MS = 250
 
+# How late the gateway may get to a release whose page is being loaded again, ms.
+LOAD_MARGIN_MS = 1000
+
 
 def _store(name):
 	# In the gateway's globals, so that a project scan in the middle of a press does not lose it.
-	store = system.util.getGlobals()
-	if store.get("MachineDemo.jog." + name) is None:
-		store["MachineDemo.jog." + name] = ConcurrentHashMap()
-	return store["MachineDemo.jog." + name]
+	# In one step: two scripts that are the first to ask must not get one each.
+	return system.util.getGlobals().setdefault("MachineDemo.jog." + name, ConcurrentHashMap())
 
 
 def _held():
-	"""The jogs under way: {"session page": {"since": ms, "ending": why, or ""}}."""
+	"""The jogs under way: {"session page": {"since": ms, "ending": why, or "", "on": _connection()}}."""
 	return _store("held")
 
 
@@ -71,26 +73,30 @@ def start(component, direction, event):
 	event: the button's onPointerDown, which a mouse, a finger and a pen all give."""
 	key = _key(component)
 	pressed = JSystem.currentTimeMillis()
-	_lock(key).lock()
+	lock = _lock(key)
+	lock.lock()
 	try:
 		if _held().containsKey(key):
 			# A second finger or button, or a jog whose end was refused: end it, and start nothing.
 			_stop(key, "something else was pressed")
 			return
-		if event.button != 0 or not event.isPrimary or not component.props.enabled or _released(component, pressed, event):
+		if event.button != 0 or not event.isPrimary or not component.props.enabled:
+			return
+		if _released(component, pressed, event):
+			LOG.info("a press of %s was not taken: it came with a release" % component.meta.name)
 			return
 		if [k for k in list(_held().keySet()) if (_held().get(k) or {}).get("ending")]:
 			raise P.NotDone("An earlier jog has not been cleared yet. It is tried again twice a second. "
 			                "Use the machine's own stop.")
 		# Noted before the bit is written, so there is no moment when it is on and nobody knows.
-		_held().put(key, {"since": pressed, "ending": ""})
+		_held().put(key, {"since": pressed, "ending": "", "on": _connection(*key.split(" "))})
 		try:
 			P.act({"Operator/SeekLift": False, BITS[0] if direction > 0 else BITS[1]: True})
 		except (Exception, Throwable):
 			_end(key, "it did not start")
 			raise
 	finally:
-		_lock(key).unlock()
+		lock.unlock()
 
 
 def _released(component, pressed, event):
@@ -101,7 +107,7 @@ def _released(component, pressed, event):
 	ago = pressed - last["at"]
 	# The browser's own clock says which came first. It counts from when the page was loaded: a page that is
 	# younger than the last release was loaded again since, and its times say nothing about that release.
-	return ago < AFTER_RELEASE_MS or ago < event.timeStamp <= last["stamp"]
+	return ago < AFTER_RELEASE_MS or ago + LOAD_MARGIN_MS < event.timeStamp <= last["stamp"]
 
 
 def stop(component, event):
@@ -127,11 +133,12 @@ def lost(component):
 def _stop(key, why):
 	"""End the jog of a page that has one; of a page that has none, write nothing."""
 	# Looked up under the lock: a press that is being written has noted its jog by the time this gets in.
-	_lock(key).lock()
+	lock = _lock(key)
+	lock.lock()
 	try:
 		bad = _end(key, why) if _held().containsKey(key) else []
 	finally:
-		_lock(key).unlock()
+		lock.unlock()
 	if bad:
 		raise P.NotDone("The jog bit could not be cleared: %s. It is tried again twice a second. "
 		                "Use the machine's own stop." % "; ".join(bad))
@@ -143,7 +150,7 @@ def _end(key, why):
 	if not bad:
 		_held().remove(key)
 	elif _held().containsKey(key):
-		_held().put(key, {"since": _held().get(key)["since"], "ending": why})
+		_held().put(key, dict(_held().get(key), ending=why))
 	return bad
 
 
@@ -156,16 +163,17 @@ def watch():
 			if jog is None:
 				continue
 			why = jog["ending"]
-			if not why and not _pageThere(*key.split(" ")):
-				why = "its page is gone"
+			if not why and not _sameConnection(jog.get("on"), _connection(*key.split(" "))):
+				why = "its page is gone, or was loaded again"
 			if not why and JSystem.currentTimeMillis() - jog["since"] > HOLD_MAX_S * 1000:
 				why = "it was held for more than %.0f s" % HOLD_MAX_S
 			# A press or a release that is being written has the lock: look again on the next tick.
-			if why and _lock(key).tryLock():
+			lock = _lock(key)
+			if why and lock.tryLock():
 				try:
 					bad = _end(key, why)
 				finally:
-					_lock(key).unlock()
+					lock.unlock()
 				LOG.warn("jog ended, because %s%s" % (why, ": REFUSED, %s" % "; ".join(bad) if bad else ""))
 		_forget()
 	except (Exception, Throwable) as e:
@@ -182,14 +190,19 @@ def _forget():
 			_store("locks").remove(key)
 
 
-def _pageThere(sessionId, pageId):
-	"""Whether the browser page still has its connection to the gateway."""
+def _sameConnection(then, now):
+	# A page that is loaded again keeps its id, and the release of its button may never have been sent.
+	return now is None or (now != 0 and then in (None, now))
+
+
+def _connection(sessionId, pageId):
+	"""Which connection to the gateway the browser page has: a number, 0 if it has none, None if nobody can tell."""
 	try:
-		return bool(_connected(sessionId, pageId))
+		return _connected(sessionId, pageId)
 	except (Exception, Throwable) as e:
 		# Not on this version of Perspective: a lost page's jog lasts until HOLD_MAX_S.
 		LOG.warnf("cannot ask Perspective for page %s: %s", pageId, unicode(e))
-		return True
+		return None
 
 
 def _connected(sessionId, pageId):
@@ -211,6 +224,12 @@ def _connected(sessionId, pageId):
 	java = MethodHandles.publicLookup()
 	findPage = java.findVirtual(named("session.InternalSession"), "findPage", MethodType.methodType(Optional, String))
 	isConnected = java.findVirtual(named("model.PageModel"), "isConnected", MethodType.methodType(Boolean.TYPE))
+	field = named("model.PageModel").getDeclaredField("channel")
+	field.setAccessible(True)
+	inside = java.findVirtual(AtomicReference, "get", MethodType.methodType(Object))
+	number = java.findStatic(JSystem, "identityHashCode", MethodType.methodType(Integer.TYPE, Object))
 	session = context.getSessionMonitor().findSession(UUID.fromString(sessionId))
 	page = session.flatMap(asFunction(MethodHandles.insertArguments(findPage, 1, [pageId])))
-	return page.map(asFunction(isConnected)).orElse(False)
+	if not page.map(asFunction(isConnected)).orElse(False):
+		return 0
+	return page.map(asFunction(java.unreflectGetter(field))).map(asFunction(inside)).map(asFunction(number)).orElse(0)

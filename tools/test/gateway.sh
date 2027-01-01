@@ -50,7 +50,7 @@ wait_running() {
        curl -fs "http://localhost:$PORT/system/webdev/$(cat $STATE/project)/admin?cmd=version" 2>/dev/null | grep -q '"ok"'; then return 0; fi
     sleep 1
   done
-  echo "gateway: not running the project after 120 s" >&2; docker logs --tail 40 $NAME >&2; return 1
+  echo "gateway: not running the project after 120 s" >&2; docker logs $NAME 2>&1 | grep -vE '\|\s+at ' | tail -60 >&2; curl -s "http://localhost:$PORT/system/webdev/$(cat $STATE/project)/admin?cmd=version" | head -c 1000 >&2; return 1
 }
 
 case "${1:-}" in

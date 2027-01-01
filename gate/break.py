@@ -180,7 +180,7 @@ elif batch == "jog-mouse":
             sys.exit("break.py: Manual has no " + a)
         s = re.sub(r'"%s": \{(\s+"config": \{\s+"script": "[^"]*jogSt)' % a, r'"%s": {\1' % a.replace("Pointer", "Mouse"), s)
     open(f, "w", encoding="utf-8").write(s)
-    edit(S + "jog/code.py", ("not event.isPrimary or ", ""), ("ago < event.timeStamp <= last[\"stamp\"]", "event.timeStamp <= last[\"stamp\"]"))
+    edit(S + "jog/code.py", ("not event.isPrimary or ", ""), ("ago + LOAD_MARGIN_MS < event.timeStamp <= last[\"stamp\"]", "event.timeStamp <= last[\"stamp\"]"))
 elif batch == "hang":
     page("cell3d", ("var STATE_LIMIT_S = 8;", "var STATE_LIMIT_S = 8e6;"))
 elif batch == "stall":
@@ -201,7 +201,7 @@ elif batch == "download":
     edit(root + "/ignition/script-python/projectnotices/code.py", ('	("LICENSE", [', '	("LICENCE", ['))
 elif batch == "jog-pause":
     # A press straight after a release starts a jog, whichever of the two came last.
-    edit(S + "jog/code.py", ("	return ago < AFTER_RELEASE_MS or ago < event", "	return ago < event"))
+    edit(S + "jog/code.py", ("	return ago < AFTER_RELEASE_MS or ago + LOAD", "	return ago + LOAD"))
 elif batch == "jog-lost":
     # Only the release itself ends a jog, and it is tried once.
     edit(S + "jog/code.py", ("	_stop(_key(component), \"its button was greyed out, or its view was closed\")\n", "	pass\n"), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))

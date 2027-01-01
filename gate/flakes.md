@@ -1,5 +1,30 @@
 # Flakes
 
+**A test gateway whose project never answered: not explained.** Once in 18 suites, `routes` on commit `311b32e`, before any test of it ran:
+
+```text
+gateway: not running the project after 120 s
+```
+
+What was printed after it was the end of a stack trace in the gateway's web server, without its first line, so the cause is not known. Five
+gateways were running at that moment, two of them starting. One thing was seen that could do it, on another gateway: `Parse Error in doTrace
+script. RuntimeError: dictionary changed size during iteration`, logged by Ignition as it loaded the project's web scripts. The same
+in `doGet` would leave the page without answers. In the restarts made to find it, 8 with 1.21.0 and 18 with 1.20.4, neither came back.
+`tools/test/gateway.sh` now prints the errors themselves and what the route answers, and the two suites that start a second gateway
+no longer run at the same time.
+
+**A jog that did not start on Edge**, once, in `plc-edge` on commit `311b32e`:
+
+```text
+FAIL  jog ends when its page is left, and when it is closed: tag MyPlc/JogUp = true: not within 20 s (last: "MyPlc/JogUp is false")
+```
+
+Found and fixed. The test before it lets the button go and loads the page again at once. Now and then, 1 time in 30, that
+release is never sent, and a page that is loaded again keeps its id: the gateway took its jog for one that was still held, and the next
+press ended it and started nothing. A jog now belongs to the connection it was started on, and ends within a second when the page
+is loaded again; 0 of 30 after that. "jog ends when its page is loaded again" in `tools/test/suite-plc.js` loses the release on
+purpose.
+
 **A press on Edge that never arrived**, once, in the `upgrade-1204-edge` suite on commit `ffdad07`, and in 2 of 12 runs made to find it:
 
 ```text

@@ -40,7 +40,7 @@ def doPost(request, session):
 			from java.lang import Thread
 			button = Thing(session=Thing(props=Thing(id='00000000-0000-0000-0000-000000000000')), page=Thing(props=Thing(pageId='test')),
 				meta=Thing(name='JogUp'), props=Thing(enabled=True))
-			MachineDemo.jog.stop(button, Thing(type='pointerup', buttons=0, timeStamp=2000.0))
+			MachineDemo.jog.stop(button, Thing(type='pointerup', buttons=0, timeStamp=body.get('released', 2000.0)))
 			Thread.sleep(400)
 			MachineDemo.jog.start(button, 1, Thing(button=0, isPrimary=True, timeStamp=body['jogOvertaken']))
 			on = P.read([body['bit']])[0]

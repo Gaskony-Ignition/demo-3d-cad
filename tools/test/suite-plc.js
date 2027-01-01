@@ -155,7 +155,8 @@ L.run('plc', [
   ['a press that the gateway gets to after its own release starts nothing', async () => {
     await bitsOff(); await L.setTags(OK);
     if ((await rig({ jogOvertaken: 2100, bit: BIT.JogUp })).result !== true) throw new Error('a press after the release did not start: nothing is proved');
-    await ended('the proof'); if ((await rig({ jogOvertaken: 1900, bit: BIT.JogUp })).result !== false) throw new Error('a press from before the release started a jog');
+    await ended('the proof'); if ((await rig({ jogOvertaken: 1000, released: 33000, bit: BIT.JogUp })).result !== true) throw new Error('the first press on a page that was loaded again was not taken'); await ended('the page loaded again');
+    if ((await rig({ jogOvertaken: 1900, bit: BIT.JogUp })).result !== false) throw new Error('a press from before the release started a jog');
   }],
   ['a page that is loaded again takes the first press', async b => {
     const p = await manual(b); for (let i = 0; i < 2; i++) { await rest(4000); await press(p, 'JogUp'); await released(p); await ended('let go'); await p.reload(); await L.settled(p); await comp(p, 'Manual', 'Banner/Sim/SimMt').click();
@@ -202,6 +203,14 @@ L.run('plc', [
   ['jog ends after 30 s, whoever holds the button', async b => {
     const p = await manual(b); await press(p, 'JogUp'); const t = Date.now();
     await ended('held too long', 36000); if (Date.now() - t < 25000) throw new Error('it ended early'); await released(p);
+  }],
+  ['jog ends when its page is loaded again, with the button held or the release lost on the way', async b => {
+    for (let i = 0; i < 4; i++) {
+      const p = await manual(b); await press(p, 'JogUp');
+      // The page comes back under the same id, sooner than the gateway looks for a page that is gone.
+      await p.evaluate(() => { const send = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (!/onPointer|onMouse/.test(d)) send.call(this, d); }; });
+      await p.reload({ waitUntil: 'commit' }); await ended('the page was loaded again', 4000); await released(p); await L.settled(p);
+    }
   }],
   ['jog ends when its page is left, and when it is closed', async b => {
     let p = await manual(b); await press(p, 'JogUp'); await p.goto('about:blank'); await ended('the page was left');

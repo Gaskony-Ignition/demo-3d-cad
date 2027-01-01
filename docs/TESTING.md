@@ -38,7 +38,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | Jog on a PLC's bits that read late, badly or right: let go, slide off, twelve quick presses | Manual | `tools/test/suite-plc.js` "jog, on a tag" | plc |
 | Jog by finger: hold, lift, slide off, a second finger, a cancelled touch, a browser that dies, a greyed-out button | Manual | `tools/test/suite-plc.js` "jog by finger", "a finger on" | plc |
 | JOG passed over by the mouse, or pressed with another mouse button | Manual | `tools/test/suite-plc.js` "the mouse passing", "a second mouse button" | plc |
-| A release the PLC refuses, then the other direction; a release whose write fails; a press that arrives after its release; a page loaded again | Manual | `tools/test/suite-plc.js` "is not forgotten", "fails outright", "after its own release", "loaded again" | plc |
+| A release the PLC refuses, then the other direction; a release whose write fails; a press that arrives after its release; a page loaded again, before a press and during a jog | Manual | `tools/test/suite-plc.js` "is not forgotten", "fails outright", "after its own release", "loaded again" | plc |
 | Jog ended by a permissive, the mode, 30 s, a page left, a page crashed, a refused write | Manual | `tools/test/suite-plc.js` "jog ends", "a release the PLC" | plc |
 | Geometry drawer and presets with the size set by a PLC | 3D cell | `tools/test/suite-plc.js` "the machine's size" | plc |
 | Restart of a gateway on a PLC | standard gateway, Edge | `tools/test/suite-plc.js` "a restart" | plc |
