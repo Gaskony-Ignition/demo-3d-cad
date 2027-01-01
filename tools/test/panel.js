@@ -30,13 +30,16 @@ function mixed({ msg, raw, rows }) {
     const lit = key === 'status' && rows.find(r => r.led !== 'na'); return lit ? `"${msg}" over a lamp for ${lit.name} that is ${lit.led}, not na` : '';
   }
   if (names !== TITLES.join()) return `"${msg}" over the rows ${names}`;
-  const red = verdict === 'FAILED' ? more.split(', ') : [], off = mark === ';' && /simulation is OFF/.test(more);
+  // FAILED names the rows that are not right, or, if all of them are by now, the steps that failed.
+  const red = verdict === 'FAILED' ? more.split(', ').filter(n => TITLES.includes(n)) : [], off = mark === ';' && /simulation is OFF/.test(more);
   for (const r of rows) { const want = red.includes(r.name) ? 'bad' : off && r.name === 'Cell simulation' ? 'na' : 'ok'; if (r.led !== want) return `"${msg}" over a lamp for ${r.name} that is ${r.led}, not ${want}`; }
   // The raw reply is cut short: as many rows as it still holds.
   const details = [...raw.slice(start).matchAll(/"detail": ("(?:[^"\\]|\\.)*")/g)].map(d => JSON.parse(d[1]).trim());
   if (!details.length) return `"${msg}" over a raw reply without a row`;
   const i = details.findIndex((d, k) => d !== rows[k].state); if (i >= 0) return `the row ${rows[i].name} says "${rows[i].state}", the raw reply "${details[i]}"`;
-  if (key === 'setup' && errors.map(e => e.split(':')[0]).join() !== red.join()) return `"${msg}" over the errors ${errors.join(' | ') || 'none'}`;
+  // A row can be red without a step that failed, but no step fails without the message saying FAILED.
+  const other = errors.find(e => verdict === 'OK' || red.length && !red.includes(e.split(':')[0])); if (other) return `"${msg}" over the error ${other}`;
+  if (verdict === 'FAILED' && !red.length && !errors.length) return `"${msg}" over no red row and no error`;
   return '';
 }
 

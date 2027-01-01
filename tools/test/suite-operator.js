@@ -369,7 +369,9 @@ test('with the simulation off, the simulator writes nothing at all', async b => 
   await L.setTags({ 'Robot/JogUp': false, 'Operator/Eject1': false });
 });
 test('with the simulation off, START LINE and Setup say so, and so does every press that needs it', async b => {
-  const p = await open(b, '/setup'); await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOff'); await tagIs('Line/SimEnabled', false);
+  // STATUS first: the check the page runs when it opens may still be looking at a simulation that is on.
+  const p = await open(b, '/setup'); await press(p, 'Setup', INSTALL + 'Status'); await panel.answer(p, /^status -> OK/);
+  await press(p, 'Setup', 'Body/Side/Speed/Body/Sim/SimOff'); await tagIs('Line/SimEnabled', false);
   const off = async (view, name) => { await press(p, view, name); const pop = p.locator('#popup-notDone'); await pop.getByText('The simulation is off').waitFor();
     await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); };
   await press(p, 'Setup', INSTALL + 'Check'); const off1 = await panel.answer(p, /^check -> OK; the simulation is OFF/);
