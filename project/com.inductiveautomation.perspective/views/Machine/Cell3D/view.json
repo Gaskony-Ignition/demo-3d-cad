@@ -101,12 +101,16 @@
                   "name": "Title"
                 },
                 "position": {
-                  "grow": 1
+                  "grow": 1,
+                  "shrink": 1,
+                  "basis": "0px"
                 },
                 "props": {
                   "direction": "column",
                   "style": {
-                    "gap": "1px"
+                    "gap": "1px",
+                    "minWidth": "0px",
+                    "overflow": "hidden"
                   }
                 },
                 "children": [
@@ -120,7 +124,10 @@
                       "style": {
                         "fontSize": "16px",
                         "color": "var(--md-ink-max, #f2f6f8)",
-                        "fontWeight": "bold"
+                        "fontWeight": "bold",
+                        "whiteSpace": "nowrap",
+                        "overflow": "hidden",
+                        "textOverflow": "ellipsis"
                       }
                     },
                     "position": {
@@ -133,15 +140,323 @@
                       "name": "Subheading"
                     },
                     "props": {
-                      "text": "Built from the parts list in Machine/Scene\u2019s custom props, driven by the same [MachineDemo] tags as every other screen",
+                      "text": "Built from Machine/Scene\u2019s parts list, driven by live [MachineDemo] tags",
                       "style": {
                         "fontSize": "11.5px",
                         "color": "var(--md-ink-quiet, #8b98a3)",
-                        "fontWeight": "normal"
+                        "fontWeight": "normal",
+                        "whiteSpace": "nowrap",
+                        "overflow": "hidden",
+                        "textOverflow": "ellipsis"
                       }
                     },
                     "position": {
                       "shrink": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "ia.container.flex",
+                "meta": {
+                  "name": "Nav"
+                },
+                "props": {
+                  "direction": "row",
+                  "style": {
+                    "gap": "5px",
+                    "minWidth": "0px",
+                    "minHeight": "0px",
+                    "flexShrink": 0
+                  },
+                  "alignItems": "center"
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavCell3d",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "3D CELL",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-info, #6cc4e8)",
+                        "color": "var(--md-info-ink-2, #cfeafa)",
+                        "backgroundColor": "var(--md-info-bg, #152f3b)",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavCad",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "CAD",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/cad"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cad')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavOverview",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "OVERVIEW",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/overview"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/overview')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavManual",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "MANUAL",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/manual"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/manual')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavAlarms",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "ALARMS",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/alarms"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/alarms')"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "NavSetup",
+                      "tabIndex": 0
+                    },
+                    "props": {
+                      "text": "SETUP",
+                      "style": {
+                        "fontSize": "11px",
+                        "fontWeight": 700,
+                        "letterSpacing": "0.6px",
+                        "padding": "0 8px",
+                        "lineHeight": "26px",
+                        "borderRadius": "5px",
+                        "whiteSpace": "nowrap",
+                        "cursor": "pointer",
+                        "border": "1px solid var(--md-line, #2c343d)",
+                        "color": "var(--md-ink-quiet, #8b98a3)",
+                        "backgroundColor": "transparent",
+                        "classes": "nav-tab"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "auto"
+                    },
+                    "events": {
+                      "dom": {
+                        "onClick": {
+                          "config": {
+                            "page": "/setup"
+                          },
+                          "scope": "C",
+                          "type": "nav"
+                        },
+                        "onKeyDown": {
+                          "type": "script",
+                          "scope": "G",
+                          "config": {
+                            "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/setup')"
+                          }
+                        }
+                      }
                     }
                   }
                 ]
@@ -305,34 +620,103 @@
                 }
               },
               {
-                "type": "ia.input.button",
+                "type": "ia.container.flex",
                 "meta": {
-                  "name": "BackToOverview"
-                },
-                "position": {
-                  "shrink": 0
+                  "name": "User",
+                  "tabIndex": 0
                 },
                 "props": {
-                  "text": "Overview",
+                  "direction": "column",
                   "style": {
-                    "backgroundColor": "var(--md-well, #262e36)",
-                    "color": "var(--md-ink-mid, #cdd6dd)",
-                    "border": "1px solid var(--md-line-soft, #38424c)",
-                    "borderRadius": "7px",
-                    "fontWeight": "bold",
-                    "fontSize": "12.5px",
-                    "minHeight": "38px",
-                    "padding": "0 16px",
-                    "alignItems": "center"
+                    "gap": "1px",
+                    "minWidth": "0px",
+                    "minHeight": "0px",
+                    "overflow": "hidden",
+                    "cursor": "pointer"
                   }
                 },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "Name"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontWeight": 700,
+                        "color": "var(--neutral-90, #dde4e9)",
+                        "textAlign": "right",
+                        "whiteSpace": "nowrap",
+                        "classes": "hdr-user"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "18px"
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"Signed in\"), \"Sign in\")"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "meta": {
+                      "name": "Role"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "color": "var(--neutral-60, #8b98a3)",
+                        "textAlign": "right",
+                        "whiteSpace": "nowrap",
+                        "classes": "hdr-user hdr-user-sub"
+                      }
+                    },
+                    "position": {
+                      "grow": 0,
+                      "shrink": 0,
+                      "basis": "14px"
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if(isAuthorized(false, \"Authenticated/Roles/Maintenance\") || isAuthorized(false, \"Authenticated/Roles/Administrator\"), \"Maintenance\", if({session.props.auth.authenticated}, \"Operator\", \"anonymous session\"))"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
                 "events": {
-                  "component": {
-                    "onActionPerformed": {
+                  "dom": {
+                    "onClick": {
                       "type": "script",
                       "scope": "G",
                       "config": {
-                        "script": "\tsystem.perspective.navigate(page='/')\n"
+                        "script": "\tMachineDemo.ui.account(self.session)"
+                      }
+                    },
+                    "onKeyDown": {
+                      "type": "script",
+                      "scope": "G",
+                      "config": {
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tMachineDemo.ui.account(self.session)"
                       }
                     }
                   }
@@ -438,8 +822,7 @@
               {
                 "type": "ia.container.flex",
                 "meta": {
-                  "name": "GeomBody",
-                  "tabIndex": 0
+                  "name": "GeomBody"
                 },
                 "position": {
                   "grow": 1,
@@ -514,6 +897,16 @@
                         "textOverflow": "ellipsis",
                         "lineHeight": "15px"
                       }
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if((if(coalesce({[MachineDemo]Config/CaseW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CasesPerLayer.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Layers.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvHeight_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvLength_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvWidth_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1)) > 0, \"Shown, not edited: \" + toStr(if(coalesce({[MachineDemo]Config/CaseW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CaseH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletW_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletD_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/PalletH_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/CasesPerLayer.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Layers.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvHeight_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvLength_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/ConvWidth_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station1_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_X_mm.valueSource}, \"memory\") = \"memory\", 0, 1) + if(coalesce({[MachineDemo]Config/Station2_Z_mm.valueSource}, \"memory\") = \"memory\", 0, 1)) + \" of the 15 tags are pointed at something else, which sets them.\", \"[MachineDemo]Config \u2014 15 tags. Edit one and the cell, the pattern and the arm follow.\")"
+                          }
+                        }
+                      }
                     }
                   },
                   {
@@ -568,7 +961,7 @@
                               "type": "script",
                               "scope": "G",
                               "config": {
-                                "script": "\tMachineDemo.api.setGeometry('default')\n"
+                                "script": "\tMachineDemo.ui.setGeometry('default')\n"
                               }
                             }
                           }
@@ -608,7 +1001,7 @@
                               "type": "script",
                               "scope": "G",
                               "config": {
-                                "script": "\tMachineDemo.api.setGeometry('euro-tall')\n"
+                                "script": "\tMachineDemo.ui.setGeometry('euro-tall')\n"
                               }
                             }
                           }
@@ -648,7 +1041,7 @@
                               "type": "script",
                               "scope": "G",
                               "config": {
-                                "script": "\tMachineDemo.api.setGeometry('small-dense')\n"
+                                "script": "\tMachineDemo.ui.setGeometry('small-dense')\n"
                               }
                             }
                           }
@@ -790,6 +1183,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CaseW_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -868,6 +1269,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CaseD_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -944,6 +1353,14 @@
                                         "tagPath": "[MachineDemo]Config/CaseH_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CaseH_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -1089,6 +1506,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/PalletW_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1167,6 +1592,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/PalletD_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1243,6 +1676,14 @@
                                         "tagPath": "[MachineDemo]Config/PalletH_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/PalletH_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -1388,6 +1829,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/CasesPerLayer.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1464,6 +1913,14 @@
                                         "tagPath": "[MachineDemo]Config/Layers",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Layers.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -1609,6 +2066,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/ConvHeight_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1687,6 +2152,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/ConvLength_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1763,6 +2236,14 @@
                                         "tagPath": "[MachineDemo]Config/ConvWidth_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/ConvWidth_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -1908,6 +2389,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station1_X_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -1984,6 +2473,14 @@
                                         "tagPath": "[MachineDemo]Config/Station1_Z_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station1_Z_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }
@@ -2064,6 +2561,14 @@
                                         "bidirectional": true
                                       }
                                     }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station2_X_mm.valueSource}, \"memory\") = \"memory\""
+                                      }
+                                    }
                                   }
                                 }
                               }
@@ -2140,6 +2645,14 @@
                                         "tagPath": "[MachineDemo]Config/Station2_Z_mm",
                                         "fallbackDelay": 2.5,
                                         "bidirectional": true
+                                      }
+                                    }
+                                  },
+                                  "props.enabled": {
+                                    "binding": {
+                                      "type": "expr",
+                                      "config": {
+                                        "expression": "coalesce({[MachineDemo]Config/Station2_Z_mm.valueSource}, \"memory\") = \"memory\""
                                       }
                                     }
                                   }

@@ -1,7 +1,7 @@
 // Does the nav bar fit, on every view that carries it, at every width a panel
 // is likely to have?
 //
-// The bar is seven tabs. That is enough that "it looked fine on my monitor"
+// The bar is six tabs. That is enough that "it looked fine on my monitor"
 // stops being evidence: the header also holds the line
 // title, three status chips, a theme picker and the sign-in block, and the tabs
 // are the part that gives. The failure is not a crash - it is a tab that wraps
@@ -10,29 +10,17 @@
 // Usage:  node tools/verify/nav_fit.js <gateway-url>
 //         MHD_PROJECT=Edge node tools/verify/nav_fit.js http://host:8388
 const { chromium } = require('playwright');
-
-// A fixed 3.2s after `networkidle` was long enough for one session on this
-// gateway and not for several - measured 18/09/2026 with other agents'
-// sessions competing for the same connect/sync step. Poll instead of
-// guessing a bigger constant.
-async function waitForComponents(p, capMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < capMs) {
-    if (await p.evaluate(() => document.querySelectorAll('[data-component]').length) > 0) return;
-    await p.waitForTimeout(500);
-  }
-}
+const { open, watch } = require('./ready.js');
 
 const PROJECT = process.env.MHD_PROJECT || 'Machine_HMI_Demo';
 const BASE = process.argv[2] || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
 
 // 1280 is the narrowest panel this demo targets; 1366 is the view's own
-// defaultSize. Cell3D and CadModel are full-bleed model screens with a Back
-// button instead of the bar, so they are not listed.
+// defaultSize.
 const WIDTHS = [1280, 1366, 1600, 1920];
-const PAGES = ['', 'manual', 'alarms', 'setup'];
-const EXPECTED = ['OVERVIEW', '3D CELL', 'CAD', 'MANUAL', 'ALARMS', 'SETUP'];
+const PAGES = ['', 'cad', 'overview', 'manual', 'alarms', 'setup'];
+const EXPECTED = ['3D CELL', 'CAD', 'OVERVIEW', 'MANUAL', 'ALARMS', 'SETUP'];
 
 // Perspective prefixes a project style class with psc-, so the class in the DOM
 // is psc-nav-tab, not nav-tab. Matching on the bare name finds nothing and the
@@ -58,6 +46,7 @@ const PROBE = `(() => {
 
 (async () => {
   const b = await chromium.launch();
+  const errors = watch(b);
   // ONE page for the whole run: Edge Panel permits a single concurrent
   // Perspective session, and a page-per-route browser gets "Sessions Exceeded"
   // on every route after the first - which renders, measures clean, and is not
@@ -68,10 +57,7 @@ const PROBE = `(() => {
   for (const w of WIDTHS) {
     await p.setViewportSize({ width: w, height: 900 });
     for (const pg of PAGES) {
-      await p.goto(`${BASE}/data/perspective/client/${PROJECT}/${pg}`,
-                   { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
-      await waitForComponents(p);
-      await p.waitForTimeout(800);
+      await open(p, `${BASE}/data/perspective/client/${PROJECT}/${pg}`);
       const r = await p.evaluate(PROBE);
 
       if (r.components === 0) {
@@ -90,6 +76,7 @@ const PROBE = `(() => {
                   (r.overflowX ? '  page scrolls sideways' : ''));
     }
   }
+  errors.check();
   await b.close();
   console.log(bad ? `\n${bad} failing width/page combination(s)` : '\nthe nav bar fits everywhere');
   process.exit(bad ? 1 : 0);

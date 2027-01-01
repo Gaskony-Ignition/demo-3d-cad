@@ -310,53 +310,6 @@
               {
                 "type": "ia.display.label",
                 "meta": {
-                  "name": "NavOverview",
-                  "tabIndex": 0
-                },
-                "props": {
-                  "text": "OVERVIEW",
-                  "style": {
-                    "fontSize": "11px",
-                    "fontWeight": 700,
-                    "letterSpacing": "0.6px",
-                    "padding": "0 8px",
-                    "lineHeight": "26px",
-                    "borderRadius": "5px",
-                    "whiteSpace": "nowrap",
-                    "cursor": "pointer",
-                    "border": "1px solid var(--md-info, #6cc4e8)",
-                    "color": "var(--md-info-ink-2, #cfeafa)",
-                    "backgroundColor": "var(--md-info-bg, #152f3b)",
-                    "classes": "nav-tab"
-                  }
-                },
-                "position": {
-                  "grow": 0,
-                  "shrink": 0,
-                  "basis": "auto"
-                },
-                "events": {
-                  "dom": {
-                    "onClick": {
-                      "config": {
-                        "page": "/"
-                      },
-                      "scope": "C",
-                      "type": "nav"
-                    },
-                    "onKeyDown": {
-                      "type": "script",
-                      "scope": "G",
-                      "config": {
-                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "type": "ia.display.label",
-                "meta": {
                   "name": "NavCell3d",
                   "tabIndex": 0
                 },
@@ -386,7 +339,7 @@
                   "dom": {
                     "onClick": {
                       "config": {
-                        "page": "/cell3d"
+                        "page": "/"
                       },
                       "scope": "C",
                       "type": "nav"
@@ -395,7 +348,7 @@
                       "type": "script",
                       "scope": "G",
                       "config": {
-                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cell3d')"
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
                       }
                     }
                   }
@@ -443,6 +396,53 @@
                       "scope": "G",
                       "config": {
                         "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cad')"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "ia.display.label",
+                "meta": {
+                  "name": "NavOverview",
+                  "tabIndex": 0
+                },
+                "props": {
+                  "text": "OVERVIEW",
+                  "style": {
+                    "fontSize": "11px",
+                    "fontWeight": 700,
+                    "letterSpacing": "0.6px",
+                    "padding": "0 8px",
+                    "lineHeight": "26px",
+                    "borderRadius": "5px",
+                    "whiteSpace": "nowrap",
+                    "cursor": "pointer",
+                    "border": "1px solid var(--md-info, #6cc4e8)",
+                    "color": "var(--md-info-ink-2, #cfeafa)",
+                    "backgroundColor": "var(--md-info-bg, #152f3b)",
+                    "classes": "nav-tab"
+                  }
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "events": {
+                  "dom": {
+                    "onClick": {
+                      "config": {
+                        "page": "/overview"
+                      },
+                      "scope": "C",
+                      "type": "nav"
+                    },
+                    "onKeyDown": {
+                      "type": "script",
+                      "scope": "G",
+                      "config": {
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/overview')"
                       }
                     }
                   }
@@ -650,7 +650,8 @@
           {
             "type": "ia.container.flex",
             "meta": {
-              "name": "User"
+              "name": "User",
+              "tabIndex": 0
             },
             "props": {
               "direction": "column",
@@ -658,7 +659,8 @@
                 "gap": "1px",
                 "minWidth": "0px",
                 "minHeight": "0px",
-                "overflow": "hidden"
+                "overflow": "hidden",
+                "cursor": "pointer"
               }
             },
             "position": {
@@ -692,7 +694,7 @@
                     "binding": {
                       "type": "expr",
                       "config": {
-                        "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"signed in\"), \"Not signed in\")"
+                        "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"Signed in\"), \"Sign in\")"
                       }
                     }
                   }
@@ -728,7 +730,25 @@
                   }
                 }
               }
-            ]
+            ],
+            "events": {
+              "dom": {
+                "onClick": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tMachineDemo.ui.account(self.session)"
+                  }
+                },
+                "onKeyDown": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tif event.key in ('Enter', ' '):\n\t\tMachineDemo.ui.account(self.session)"
+                  }
+                }
+              }
+            }
           }
         ]
       },
@@ -4873,10 +4893,20 @@
                       "component": {
                         "onActionPerformed": {
                           "config": {
-                            "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Line/Running\"], [True])\n\tsystem.tag.writeBlocking([\"[MachineDemo]Line/Mode\"], [\"Auto\"])\n"
+                            "script": "\tMachineDemo.ui.startLine()"
                           },
                           "scope": "G",
                           "type": "script"
+                        }
+                      }
+                    },
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if(coalesce({[MachineDemo]Line/SimEnabled}, true) = false && {[MachineDemo]Operator/LineStopped.valueSource} = \"memory\", \"START LINE - simulation is off\", \"START LINE\")"
+                          }
                         }
                       }
                     }
@@ -4913,7 +4943,7 @@
                       "component": {
                         "onActionPerformed": {
                           "config": {
-                            "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Line/Running\"], [False])\n"
+                            "script": "\tMachineDemo.ui.stopLine()"
                           },
                           "scope": "G",
                           "type": "script"
@@ -5168,7 +5198,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z1/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z1\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -5208,7 +5238,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z1/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z1\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -5461,7 +5491,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z2/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z2\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -5501,7 +5531,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z2/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z2\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -5754,7 +5784,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z3/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z3\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -5794,7 +5824,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z3/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z3\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6047,7 +6077,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z4/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z4\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6087,7 +6117,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z4/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z4\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6340,7 +6370,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z5/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z5\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6380,7 +6410,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z5/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z5\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6633,7 +6663,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z6/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z6\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6673,7 +6703,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z6/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z6\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6926,7 +6956,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z7/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z7\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -6966,7 +6996,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z7/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z7\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -7219,7 +7249,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z8/Running\"], [False])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z8\", True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -7259,7 +7289,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tsystem.tag.writeBlocking([\"[MachineDemo]Zones/Z8/Running\"], [True])\n"
+                                    "script": "\tMachineDemo.ui.stopZone(\"Z8\", False)"
                                   },
                                   "scope": "G",
                                   "type": "script"

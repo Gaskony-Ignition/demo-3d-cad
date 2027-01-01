@@ -26,8 +26,9 @@ becomes real everywhere at once.
 | --- | --- | --- |
 | `[MachineDemo]Robot/*` | memory tags written by the simulator | OPC tags on the robot controller or the PLC |
 | `Robot` UDT | one instance, no device | one instance **per arm**, parameterised with the device name |
-| `Line/SimEnabled`, `SimSpeed` | control the simulation | deleted, they mean nothing |
-| `CellSim` timer script | runs the model and publishes the alarm summary tags twice a second | `sim.tick()` removed; `ui.publishAlarms()` stays, the alarm screens read its tags |
+| `Line/SimEnabled` | switches the simulation | **off, before anything else is changed**: SETUP, SIMULATION OFF |
+| `CellSim` timer script | runs the model and publishes the alarm summary tags twice a second | unchanged: with the simulation off it only publishes the alarm summaries, which the alarm screens read |
+| `Operator/*` | requests the screens write and the simulator obeys | the bits the PLC reads: stop line, stop zone, motors off, move lift, eject |
 | `MachineDemo.api` | unchanged | unchanged |
 | `cell3d` page | unchanged | unchanged |
 | Screens, alarms | unchanged | unchanged |
@@ -36,6 +37,41 @@ becomes real everywhere at once.
 type already carries the nineteen members, their engineering ranges and the
 fault alarm. Pointing it at a real controller is done once on the type;
 a four-robot cell is four instances.
+
+### What keeps the simulator off a PLC
+
+- **Switched off, it writes nothing.** `Line/SimEnabled` stays as you left it through an import and RUN SETUP.
+- **It never writes a tag that is pointed elsewhere**, switched on or off: before each write it asks the tag for its
+  value source, and writes memory tags only. Nor do INJECT, CLEAR and RESET DEMO, which refuse while the simulation is off.
+- **If `Line/SimEnabled` has been deleted**, RUN SETUP puts it back switched off. Taking `sim.tick()` out of
+  the timer script does not last: importing a new version brings the script back.
+- **REBUILD TAGS is not for a real machine.** It turns every tag back into a memory tag and starts the simulation.
+
+### What does write to the PLC
+
+A person's press, and nothing else. Whatever these tags are pointed at is written when somebody uses the control:
+
+| Control | Tags |
+| --- | --- |
+| START LINE, STOP LINE, zone START and STOP, MOTORS ON and OFF, EJECT PALLET, MOVE TO | `Operator/*` |
+| TAKE MANUAL, BACK TO AUTO | `Line/Mode`; BACK TO AUTO also clears `Robot/JogUp` and `Robot/JogDown` |
+| JOG, STOP MOTION | `Robot/JogUp`, `Robot/JogDown`, `Operator/SeekLift` |
+| CUPS, VACUUM | `Robot/GripperClosed`, `Robot/Vacuum_kPa` |
+| RESET AXIS | `Robot/Fault`, `Robot/FaultText`, `Faults/RobotAxisFault` |
+
+Point `Operator/*` at the bits the PLC reads. While they are memory tags and the simulation is off, those buttons say that nothing
+would act on them.
+
+**The machine's size.** The fifteen `Config/*` tags can come from the PLC. One that is pointed elsewhere is shown in the
+Geometry drawer and cannot be edited there, and the presets refuse as long as any of the fifteen is.
+
+**Jog.** Letting go writes both jog bits off every time, whatever the tags read at that moment. The jog also ends when the
+pointer leaves the button, the button is greyed out, the page is closed or loses its connection, or 30 s have passed. A
+write the PLC refuses is tried again twice a second, and the operator is told. A press within a quarter of a second of a release
+of the same button does not start a jog. None of this can help if the gateway itself stops while a button is held, so **the PLC needs its own
+time-out on the jog bits**.
+
+`tools/test/run.sh plc` upgrades a gateway changed over like this and counts what reaches the PLC.
 
 ## The question that decides the job
 
@@ -84,9 +120,7 @@ Both already work the way a real machine works, which was deliberate.
   there with no change.
 - **Manual movement** already has the correct split. The HMI sets a momentary
   bit (`Robot/JogUp`) and something else owns the motion. Today that is the
-  simulator; on a real cell it is the PLC. The screen does not change at all,
-  including the watchdog that clears a jog bit if the session that set it
-  disappears.
+  simulator; on a real cell it is the PLC. The screen does not change at all.
 
 This matters in the meeting: the demo is not pretending about the control
 model. A screen that moved an axis itself would carry on moving it after the

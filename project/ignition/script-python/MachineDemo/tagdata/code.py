@@ -85,21 +85,21 @@ def _below(name, display, priority, notes, setpoint, deadband, onDelay=2):
 	        "timeOnDelaySeconds": onDelay}
 
 
-def _line():
+def _line(journal="", sim=True):
 	return _folder("Line", [
 		_bool("Running", True),
 		_str("Mode", "Auto"),
 		_float("CasesPerMin", 0.0, "cases/min", 0.0, 30.0, "#,##0.0"),
 		_float("CycleTime_s", P.CYCLE_S, "s", 0.0, 40.0, "#,##0.00"),
 		_int("CasesTotal", 0),
-		_bool("SimEnabled", True),
+		_bool("SimEnabled", sim),
 		_float("SimSpeed", 1.0, "x", 0.25, 10.0, "#,##0.00"),
 		_int("ShiftTarget", 1800),
 		# 8-hour shift CasesTotal counts; a tag, not module state, so it survives a project scan.
 		_int("ShiftIndex", -1),
-		# Journal for the Alarms screen, set by setup per edition (EdgeJournal on Edge).
+		# Journal for the Alarms screen, from setup per edition (EdgeJournal on Edge).
 		# A wrong name shows an empty history and no error.
-		_str("JournalName", ""),
+		_str("JournalName", journal),
 		# Written by MachineDemo.ui.publishAlarms on the CellSim timer.
 		_atomic("AlarmTotals", "Document", MachineDemo.ui.alarmTotals([])),
 		_atomic("AlarmMessages", "Document", MachineDemo.ui.alarmMessages([])),
@@ -372,11 +372,23 @@ def _cadSim():
 	               "Simulated part alarms, raised and cleared from the CAD screen.")
 
 
-def tags():
-	"""The demo's top-level nodes, as system.tag.configure() expects them."""
+def _operator():
+	"""What the operator has asked for. The screens write it and the simulator obeys, so a press outlasts the next tick."""
+	return _folder("Operator", [
+		_bool("LineStopped", False),
+		_bool("MotorsOff", False),
+		_bool("SeekLift", False),
+		_float("SeekTo_mm", 0.0, "mm", 0.0, 1200.0, "#,##0"),
+	] + [_bool("Eject%d" % n, False) for n in P.STATIONS]
+	  + [_bool("%sStopped" % zid, False) for zid in P.ZONE_IDS],
+	               "Requests from the screens. On a real cell these are the bits the PLC reads.")
+
+
+def tags(journal="", sim=True):
+	"""The demo's top-level nodes for system.tag.configure(), with the values of Line/JournalName and SimEnabled."""
 	# Write types() into _types_ first, or the Robot instance has no definition.
-	return [_config(), _line(), _safety(), _robot(), _pallet(), _conveyor(),
-	        _zones(), _faults(), _cadSim()]
+	return [_config(), _line(journal, sim), _safety(), _robot(), _pallet(), _conveyor(),
+	        _zones(), _operator(), _faults(), _cadSim()]
 
 
 def _members(node):
@@ -426,6 +438,23 @@ def paths():
 				out.append(full)
 			else:
 				walk(kids, full)
+
+	walk(tags(), "")
+	return out
+
+
+def alarmed():
+	"""[(provider-relative path, alarm definitions)] for every tag that carries alarms."""
+	out = []
+
+	def walk(nodes, prefix):
+		for n in nodes:
+			full = ("%s/%s" % (prefix, n["name"])) if prefix else n["name"]
+			kids = _members(n)
+			if kids is not None:
+				walk(kids, full)
+			elif n.get("alarms"):
+				out.append((full, n["alarms"]))
 
 	walk(tags(), "")
 	return out

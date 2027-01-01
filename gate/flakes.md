@@ -1,0 +1,55 @@
+# Flakes
+
+**The HD status ring was counted two pixels short**, once, in the `colours` suite on commit `771623f`:
+
+```text
+3D hd: the running ring should be drawn #46d07c; 98 pixels are
+```
+
+The colour was right and the check wanted 100 pixels of it. The ring is three pixels thick on the screen, and nearly all of them are
+blended with what is behind. Measured in HD: 108 exact pixels on one opening of the page and 98 on the next, whatever
+the arm was doing; moving the ring 2 mm gives 93, and 10 mm gives 66. The camera eases to rest frame by frame and does not stop on
+the same millimetre each time. The check now makes the ring a band six times as deep, as it already did with the
+light beams, which gives 686 to 1410, and wants 300. `breaks.md` on the candidate branch, "page", shows it failing on a wrong colour.
+
+**The camera was looked at in mid-swing**, once, in the `look` suite on commit `31ea087`:
+
+```text
+hd dark-cool 1366x640: from behind (x -1.2) the racking is in the way
+```
+
+The swing ends at x -7. The check took the camera for parked when two looks 0.4 s apart agreed, and on a busy machine without a graphics
+card the page can draw no frame in that time. Shown by withholding the page's frames for a second during the swing: the old check then
+failed on three pages of four (x -5.0, -5.0 and -4.5), the new one passed. It now wants ten frames that were drawn, and the 0.4 s as well.
+"racking" in `breaks.md` on the candidate branch shows the check failing on a racking that does stay.
+
+**RUN SETUP left the alarm journal's name empty**, about once in twenty first runs on a new gateway, in 1.19.3 and
+1.20.0. The cause is found and fixed.
+
+Setup was run on fresh gateways, one after the other, with every script that can write `Line/JournalName` and every change
+of the tag logged: who, when and what value. It was set to run 100 times and was stopped at start 20, where the fault
+came. (An earlier start 7 is not counted: its gateway was removed while it was starting.)
+
+```text
+13:07:35.521  CONFIGURE root, JournalName configured ''   RUN SETUP
+13:07:35.573  EVENT  None -> ''  initial=True
+13:07:35.689  CONFIGURE returned
+13:07:35.886  WRITE JournalName 'MachineDemo'             RUN SETUP
+13:07:35.914  EVENT  None -> ''  initial=True
+13:07:35.922  WRITE returned Bad_NotFound, reads ''
+```
+
+- **Nothing writes an empty name.** Setup makes the one write there is.
+- The gateway initialised the new tag a second time, 0.2 s after `system.tag.configure` had returned, and refused the write
+  that landed in between. Setup did not look at the answer, and reported the name as written.
+- The second initialising came 0.25 to 0.31 s after the first call returned, when it came. In the 19 good starts the write was
+  1.2 s after it, in the bad one 0.2 s.
+
+**Fixed twice over.** The name is in the tag's configuration, so a new gateway needs no write. Where a write is needed, Setup
+looks at the answer, tries again for five seconds, and reports the row as failed if it stays refused.
+`tools/test/suite-setup.js` checks the first on every fresh gateway and `suite-routes.js` "setup keeps at a write" the second;
+both are shown to fail without the change in `breaks.md`, "setup" and "refused".
+
+The upgrade suite met the same fault once, in its starting point: the published 1.19.3 did not go green after its own RUN SETUP. On
+fresh 1.19.3 gateways the twelfth ended so: `journal: Line/JournalName reads '', not 'MachineDemo'`. The suite now starts from
+that state every time, and RUN SETUP of the new version has to mend it.

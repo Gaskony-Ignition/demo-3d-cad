@@ -60,7 +60,6 @@ def doGet(request, session):
 					alarms.append(dict((unicode(k), unicode(v))
 					                   for k, v in a.items()))
 			qv = system.tag.readBlocking([full])[0]
-			everything = list(system.alarm.queryStatus())
 			return {'json': {
 				'ok': True, 'tag': path, 'value': unicode(qv.value),
 				'quality': unicode(qv.quality),
@@ -69,9 +68,6 @@ def doGet(request, session):
 					source=['prov:%s:/tag:*' % prov]))),
 				'star': len(list(system.alarm.queryStatus(
 					source=['prov:%s:*' % prov]))),
-				'gatewayWideCount': len(everything),
-				'gatewayWideSources': [unicode(e.getSource())
-				                       for e in everything][:25],
 			}}
 
 		if cmd in WRITES:

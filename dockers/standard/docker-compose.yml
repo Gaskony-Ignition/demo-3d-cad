@@ -21,7 +21,7 @@ services:
       - ACCEPT_IGNITION_EULA=Y
       - GATEWAY_ADMIN_USERNAME=admin
       - GATEWAY_ADMIN_PASSWORD=password
-      # See modules/dockers/ignition/docker-compose.yml: glibc hands a process up
+      # glibc hands a process up
       # to 8 x cores malloc arenas and Ignition spreads ~220 threads across all of
       # them, so RSS runs far above the heap. Capping arenas is the saving.
       - MALLOC_ARENA_MAX=2

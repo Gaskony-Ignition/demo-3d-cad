@@ -429,19 +429,19 @@ def simRaise(part, priority="High"):
 			raise ValueError("all %d simulation slots are in use - clear one first"
 			                 % len(slots))
 		slot = free[0]
-	P.write({_slot(slot, "Active"): False})
+	P.mustWrite({_slot(slot, "Active"): False})
 	# Part and Priority have to be in place before Active goes true: the alarm
 	# reads its bound properties once, at activation.
-	P.write({_slot(slot, "Part"): part, _slot(slot, "Priority"): names.index(priority)})
+	P.mustWrite({_slot(slot, "Part"): part, _slot(slot, "Priority"): names.index(priority)})
 	JThread.sleep(300)
-	P.write({_slot(slot, "Active"): True})
+	P.mustWrite({_slot(slot, "Active"): True})
 	LOG.info("simulated %s alarm on part %s (slot %d)" % (priority, part, slot))
 	return slot
 
 
 def simClear(slot=None):
 	"""Clear one slot's alarm, or every slot's."""
-	MachineDemo.plant.write(dict((_slot(i, "Active"), False) for i in _slotRange()
+	MachineDemo.plant.mustWrite(dict((_slot(i, "Active"), False) for i in _slotRange()
 	                             if slot is None or i == int(slot)))
 
 

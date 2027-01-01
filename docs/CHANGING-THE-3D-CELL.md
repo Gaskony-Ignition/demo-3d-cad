@@ -74,7 +74,7 @@ out:
 | --- | --- |
 | Default | 300 × 250 × 220 mm cases, 12 a layer, 5 layers, 1200 × 1000 pallet |
 | Euro, tall | 350 mm cases, 8 a layer (4 × 2), 4 layers, on a 1200 × 800 Euro pallet |
-| Small, dense | 200 × 200 × 150 mm cases, 30 a layer (6 × 5), 7 layers |
+| Small, dense | 200 × 200 × 150 mm cases, 30 a layer (6 × 5), 5 layers |
 
 There is no script behind the fields. Typing 350 into the case HEIGHT field
 and pressing Enter writes `Config/CaseH_mm`; the simulator re-derives on its next
@@ -137,11 +137,15 @@ leg is one `box`. A roller is one `cyl`. Moving the fence is changing four
 numbers in `FX0, FX1, FZ0, FZ1`.
 
 `dressCell()` then turns those plain solids into castings, channels and mesh, and
-`buildSurroundings()` adds the light, the floor and the control cabinet. Both are
-appearance only: they read each part's own size, so a part resized in the Designer
-is dressed at its new size, and a new part shows as the plain solid it was given.
-The cabinet, and in HD the building and the spare pallets, are scenery and carry
-no state.
+`buildSurroundings()` adds the light, the floor, the control cabinet and the pallet
+racking behind the cell. Both are appearance only: they read each part's own size, so a
+part resized in the Designer is dressed at its new size, and a new part shows as the plain
+solid it was given. The cabinet, the racking and, in HD, the building are scenery and
+carry no state. The yellow keep-clear line and station outlines follow the guarding and
+the stations wherever the parts list puts them.
+
+One thing it adds does carry state: the ring round the robot's base has the colour of
+the badge in the state card, green running, grey stopped, red in fault.
 
 The robot itself is a chain of nested groups — `baseYaw → carriage → shoulder
 → elbow → wrist → gripper` — which is the same parent/child relationship a

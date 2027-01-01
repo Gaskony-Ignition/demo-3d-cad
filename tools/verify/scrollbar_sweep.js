@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { settled, until, watch } = require('./ready.js');
 
 const BASE = process.argv[2] || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -26,6 +27,9 @@ const SIZES = [[1366, 640], [1366, 768], [1600, 900], [1920, 1080]];
 const POPUPS = [
   { route: '/cad', button: 'Upload / delete', id: 'cadModels', view: 'Machine/CadModels' },
   { route: '/cad', button: 'Simulate alarm', id: 'cadSim', view: 'Machine/CadSim' },
+  { route: '/setup', button: 'REBUILD TAGS', id: 'rebuildTags', view: 'Machine/RebuildTags' },
+  // NotDone and Account open only when a tag is missing or somebody is signed in: suite-operator.js
+  // and suite-nav.js open those and check that they fit.
   // Shown only on a short window, where the panel itself is not on the page.
   { route: '/manual', button: 'THIS USER MAY', id: 'manualAccess', view: 'Machine/ManualAccess', short: true },
 ];
@@ -44,6 +48,7 @@ const ALLOWED = [
 ];
 
 const pageConfig = JSON.parse(fs.readFileSync(path.join(PERSP, 'page-config', 'config.json'), 'utf8')).pages;
+delete pageConfig['/signin'];                  // sends the visitor to the identity provider: suite-nav.js
 const viewCache = {};
 function viewJson(v) {
   if (!(v in viewCache)) {
@@ -82,7 +87,8 @@ function scan(scope) {
     out.push({ axis: (v ? 'y' : '') + (h ? 'x' : ''),
       path: el.getAttribute('data-component-path') || '',
       comp: el.getAttribute('data-component') || el.tagName.toLowerCase(),
-      cls: String(el.className && el.className.baseVal === undefined ? el.className : '').slice(0, 80),
+      // The grid of rows inside Ignition's alarm tables carries no class of its own.
+      cls: (el.closest('.ia_table__body') ? 'ia_table__body ' : '') + String(el.className && el.className.baseVal === undefined ? el.className : '').slice(0, 80),
       over: v ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth,
       txt: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40) });
   }
@@ -90,17 +96,14 @@ function scan(scope) {
 }
 
 async function settle(page) {
-  const start = Date.now();
-  while (Date.now() - start < 20000) {
-    if (await page.evaluate(() => document.querySelectorAll('[data-component]').length) > 0) break;
-    await page.waitForTimeout(500);
-  }
-  await page.waitForTimeout(2500);
-  const body = await page.evaluate(() => document.body.innerText || '');
-  if (/Trial Expired/i.test(body)) {
-    console.error('scrollbar-sweep: the Perspective trial has expired - reset it and run again');
+  await settled(page).catch(async e => {
+    const body = await page.evaluate(() => document.body.innerText || '');
+    console.error('scrollbar-sweep: ' + (/Trial Expired/i.test(body) ? 'the Perspective trial has expired - reset it and run again' : e.message));
     process.exit(2);
-  }
+  });
+  // The 3D and CAD pages lay themselves out once their model is in.
+  for (const f of page.frames()) if (f !== page.mainFrame())
+    await f.waitForFunction(() => { const b = document.getElementById('boot'); return !b || getComputedStyle(b).display === 'none'; }, null, { timeout: 60000 });
 }
 
 let bad = 0;
@@ -116,13 +119,25 @@ function report(tag, view, found) {
   }
 }
 
+// The same pages in the states that make them fuller, each put right again afterwards.
+const L = process.env.GW_URL ? require('../test/lib.js') : null;       // the test gateway's own route sets the faults
+const FAULTS = ['WrapperFilmFeed', 'ConveyorJam', 'VacuumLow', 'GuardOpen', 'RobotAxisFault'];
+const faults = on => L.setTags(Object.fromEntries(FAULTS.map(f => ['Faults/' + f, on])));
+const STATES = [
+  { name: 'all five faults standing', routes: ['/', '/cad', '/overview', '/manual', '/alarms', '/setup'], before: async () => {
+    await faults(true); await until('five alarms', async () => (await L.json('admin?cmd=alarms')).alarms.filter(a => a.active).length >= 5); }, after: () => faults(false) },
+  { name: 'Geometry drawer open', routes: ['/'], open: async page => { await page.getByRole('button', { name: 'Geometry', exact: true }).click(); await page.getByText('Case (mm)').first().waitFor(); } },
+  { name: 'HISTORICAL tab', routes: ['/alarms'], open: async page => { await page.getByText('HISTORICAL', { exact: true }).click(); await page.locator('.alarmJournalTable').first().waitFor(); } },
+];
+
 (async () => {
   const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const errors = watch(browser);
   for (const [w, hgt] of SIZES) {
     const page = await browser.newPage({ viewport: { width: w, height: hgt } });
     for (const [route, cfg] of Object.entries(pageConfig)) {
       const url = `${BASE}/data/perspective/client/${PROJECT}${route === '/' ? '' : route}`;
-      await page.goto(url, { waitUntil: 'networkidle' }).catch(() => {});
+      await page.goto(url, { waitUntil: 'load' });
       await settle(page);
       for (const f of page.frames()) {
         let found = [];
@@ -145,14 +160,28 @@ function report(tag, view, found) {
           console.log(`${w}x${hgt} ${route} popup "${pop.button}": did not open`);
           continue;
         }
-        await page.waitForTimeout(1500);
+        await settled(page);
         report(`${w}x${hgt} ${route} popup:${pop.id}`, pop.view, await page.evaluate(scan, `#popup-${pop.id}`));
-        await page.goto(url, { waitUntil: 'networkidle' }).catch(() => {});
+        await page.goto(url, { waitUntil: 'load' });
         await settle(page);
       }
     }
+    for (const st of L ? STATES : []) {
+      if (st.before) await st.before();
+      for (const route of st.routes) {
+        await page.goto(`${BASE}/data/perspective/client/${PROJECT}${route === '/' ? '' : route}`, { waitUntil: 'load' });
+        await settle(page);
+        if (st.open) { await st.open(page); await settled(page); }
+        for (const f of page.frames()) {
+          const found = await f.evaluate(scan, null);
+          report(`${w}x${hgt} ${route} ${st.name}${f === page.mainFrame() ? '' : ' [frame]'}`, f === page.mainFrame() ? pageConfig[route].viewPath : '', found);
+        }
+      }
+      if (st.after) await st.after();
+    }
     await page.close();
   }
+  errors.check();
   await browser.close();
   for (const [why, n] of allowedSeen) console.log(`allowed x${n}: ${why}`);
   console.log(bad ? `scrollbar-sweep: ${bad} stray scroll bar(s)` : 'scrollbar-sweep: none');

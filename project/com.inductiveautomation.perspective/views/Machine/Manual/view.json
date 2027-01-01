@@ -5,9 +5,6 @@
     "canMove": false,
     "permit": false,
     "blockReason": "",
-    "liftTarget": 0.0,
-    "jog": 0,
-    "seek": false,
     "msgs": [
       {
         "time": "",
@@ -370,11 +367,11 @@
               {
                 "type": "ia.display.label",
                 "meta": {
-                  "name": "NavOverview",
+                  "name": "NavCell3d",
                   "tabIndex": 0
                 },
                 "props": {
-                  "text": "OVERVIEW",
+                  "text": "3D CELL",
                   "style": {
                     "fontSize": "11px",
                     "fontWeight": 700,
@@ -409,53 +406,6 @@
                       "scope": "G",
                       "config": {
                         "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/')"
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "type": "ia.display.label",
-                "meta": {
-                  "name": "NavCell3d",
-                  "tabIndex": 0
-                },
-                "props": {
-                  "text": "3D CELL",
-                  "style": {
-                    "fontSize": "11px",
-                    "fontWeight": 700,
-                    "letterSpacing": "0.6px",
-                    "padding": "0 8px",
-                    "lineHeight": "26px",
-                    "borderRadius": "5px",
-                    "whiteSpace": "nowrap",
-                    "cursor": "pointer",
-                    "border": "1px solid var(--md-line, #2c343d)",
-                    "color": "var(--md-ink-quiet, #8b98a3)",
-                    "backgroundColor": "transparent",
-                    "classes": "nav-tab"
-                  }
-                },
-                "position": {
-                  "grow": 0,
-                  "shrink": 0,
-                  "basis": "auto"
-                },
-                "events": {
-                  "dom": {
-                    "onClick": {
-                      "config": {
-                        "page": "/cell3d"
-                      },
-                      "scope": "C",
-                      "type": "nav"
-                    },
-                    "onKeyDown": {
-                      "type": "script",
-                      "scope": "G",
-                      "config": {
-                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cell3d')"
                       }
                     }
                   }
@@ -503,6 +453,53 @@
                       "scope": "G",
                       "config": {
                         "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/cad')"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "ia.display.label",
+                "meta": {
+                  "name": "NavOverview",
+                  "tabIndex": 0
+                },
+                "props": {
+                  "text": "OVERVIEW",
+                  "style": {
+                    "fontSize": "11px",
+                    "fontWeight": 700,
+                    "letterSpacing": "0.6px",
+                    "padding": "0 8px",
+                    "lineHeight": "26px",
+                    "borderRadius": "5px",
+                    "whiteSpace": "nowrap",
+                    "cursor": "pointer",
+                    "border": "1px solid var(--md-line, #2c343d)",
+                    "color": "var(--md-ink-quiet, #8b98a3)",
+                    "backgroundColor": "transparent",
+                    "classes": "nav-tab"
+                  }
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "events": {
+                  "dom": {
+                    "onClick": {
+                      "config": {
+                        "page": "/overview"
+                      },
+                      "scope": "C",
+                      "type": "nav"
+                    },
+                    "onKeyDown": {
+                      "type": "script",
+                      "scope": "G",
+                      "config": {
+                        "script": "\tif event.key in ('Enter', ' '):\n\t\tsystem.perspective.navigate(page='/overview')"
                       }
                     }
                   }
@@ -710,7 +707,8 @@
           {
             "type": "ia.container.flex",
             "meta": {
-              "name": "User"
+              "name": "User",
+              "tabIndex": 0
             },
             "props": {
               "direction": "column",
@@ -718,7 +716,8 @@
                 "gap": "1px",
                 "minWidth": "0px",
                 "minHeight": "0px",
-                "overflow": "hidden"
+                "overflow": "hidden",
+                "cursor": "pointer"
               }
             },
             "position": {
@@ -752,7 +751,7 @@
                     "binding": {
                       "type": "expr",
                       "config": {
-                        "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"signed in\"), \"Not signed in\")"
+                        "expression": "if({session.props.auth.authenticated}, coalesce({session.props.auth.user.userName}, \"Signed in\"), \"Sign in\")"
                       }
                     }
                   }
@@ -788,7 +787,25 @@
                   }
                 }
               }
-            ]
+            ],
+            "events": {
+              "dom": {
+                "onClick": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tMachineDemo.ui.account(self.session)"
+                  }
+                },
+                "onKeyDown": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tif event.key in ('Enter', ' '):\n\t\tMachineDemo.ui.account(self.session)"
+                  }
+                }
+              }
+            }
           }
         ]
       },
@@ -1821,7 +1838,7 @@
                             },
                             "position": {
                               "grow": 1,
-                              "shrink": 1,
+                              "shrink": 0,
                               "basis": "auto"
                             }
                           },
@@ -1837,12 +1854,16 @@
                                 "color": "var(--neutral-60, #8b98a3)",
                                 "fontFamily": "\"DejaVu Sans Mono\",\"Noto Sans Mono\",\"Liberation Mono\",monospace",
                                 "fontVariantNumeric": "tabular-nums",
-                                "whiteSpace": "nowrap"
+                                "whiteSpace": "nowrap",
+                                "overflow": "hidden",
+                                "textOverflow": "ellipsis",
+                                "minWidth": "0px",
+                                "display": "block"
                               }
                             },
                             "position": {
                               "grow": 0,
-                              "shrink": 0,
+                              "shrink": 1,
                               "basis": "auto"
                             },
                             "propConfig": {
@@ -2223,7 +2244,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/GripperClosed\"], [True])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -2288,7 +2309,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/GripperClosed\"], [False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -2375,7 +2396,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/Vacuum_kPa\", \"[MachineDemo]Robot/GripperClosed\"], [-62.4, True])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(True, -62.4)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -2440,7 +2461,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/Vacuum_kPa\", \"[MachineDemo]Robot/GripperClosed\"], [0.0, False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setGripper(False, 0.0)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -3519,7 +3540,7 @@
                                     "binding": {
                                       "type": "expr",
                                       "config": {
-                                        "expression": "numberFormat(coalesce({view.custom.liftTarget}, 0), \"0.0\") + \" mm\""
+                                        "expression": "numberFormat(coalesce({[MachineDemo]Robot/LiftTarget_mm}, 0), \"0.0\") + \" mm\""
                                       }
                                     }
                                   }
@@ -3593,7 +3614,7 @@
                                     "binding": {
                                       "type": "expr",
                                       "config": {
-                                        "expression": "if({view.custom.jog} > 0, \"JOGGING UP\", if({view.custom.jog} < 0, \"JOGGING DOWN\", if({view.custom.seek}, \"MOVING\", \"STOPPED\")))"
+                                        "expression": "if(coalesce({[MachineDemo]Robot/JogUp}, false), \"JOGGING UP\", if(coalesce({[MachineDemo]Robot/JogDown}, false), \"JOGGING DOWN\", if(coalesce({[MachineDemo]Operator/SeekLift}, false), \"MOVING\", \"STOPPED\")))"
                                       }
                                     }
                                   },
@@ -3601,7 +3622,7 @@
                                     "binding": {
                                       "type": "expr",
                                       "config": {
-                                        "expression": "if({view.custom.jog} != 0 || {view.custom.seek}, \"var(--md-run, #46d07c)\", \"var(--md-ink-quiet, #8b98a3)\")"
+                                        "expression": "if(coalesce({[MachineDemo]Robot/JogUp}, false) || coalesce({[MachineDemo]Robot/JogDown}, false) || coalesce({[MachineDemo]Operator/SeekLift}, false), \"var(--md-run, #46d07c)\", \"var(--md-ink-quiet, #8b98a3)\")"
                                       }
                                     }
                                   }
@@ -3721,6 +3742,10 @@
                                   "config": {
                                     "expression": "{view.custom.canMove}"
                                   }
+                                },
+                                "onChange": {
+                                  "enabled": null,
+                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.ui.jogLost(self)"
                                 }
                               },
                               "props.style.opacity": {
@@ -3744,35 +3769,35 @@
                               "dom": {
                                 "onMouseDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(self.view, -1)"
+                                    "script": "\tMachineDemo.ui.jogStart(self, -1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onTouchEnd": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -3814,6 +3839,10 @@
                                   "config": {
                                     "expression": "{view.custom.canMove}"
                                   }
+                                },
+                                "onChange": {
+                                  "enabled": null,
+                                  "script": "\tif not currentValue.value:\n\t\tMachineDemo.ui.jogLost(self)"
                                 }
                               },
                               "props.style.opacity": {
@@ -3837,35 +3866,35 @@
                               "dom": {
                                 "onMouseDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(self.view, 1)"
+                                    "script": "\tMachineDemo.ui.jogStart(self, 1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onMouseLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onTouchEnd": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self.view)"
+                                    "script": "\tMachineDemo.ui.jogStop(self)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -3945,7 +3974,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.stopMotion(self.view)"
+                                    "script": "\tMachineDemo.ui.stopMotion()"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4011,7 +4040,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/Fault\", \"[MachineDemo]Robot/FaultText\", \"[MachineDemo]Faults/RobotAxisFault\"], [False, \"\", False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.resetAxis()"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4197,7 +4226,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.homeLift(self.view)"
+                                    "script": "\tMachineDemo.ui.seekLift(0)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4262,7 +4291,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tself.view.custom.seek = True\n\tself.view.custom.jog = 0\n\tself.view.custom.liftTarget = 900.0\n"
+                                    "script": "\tMachineDemo.ui.seekLift(900)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4349,7 +4378,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/MotorsOn\"], [True])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMotors(True)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4415,7 +4444,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Robot/MotorsOn\"], [False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMotors(False)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4481,7 +4510,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Line/Mode\"], [\"Manual\"])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMode('Manual')"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -4547,7 +4576,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Line/Mode\"], [\"Auto\"])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.setMode('Auto')"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -7842,7 +7871,7 @@
                         "props": {
                           "direction": "row",
                           "style": {
-                            "paddingTop": "3px",
+                            "paddingTop": "1px",
                             "minWidth": "0px",
                             "minHeight": "0px"
                           }
@@ -7863,7 +7892,7 @@
                               "style": {
                                 "fontSize": "11.5px",
                                 "color": "var(--md-fault-ink, #ff8d92)",
-                                "lineHeight": "15px"
+                                "lineHeight": "13px"
                               }
                             },
                             "position": {
@@ -7882,7 +7911,17 @@
                               }
                             }
                           }
-                        ]
+                        ],
+                        "propConfig": {
+                          "position.basis": {
+                            "binding": {
+                              "type": "expr",
+                              "config": {
+                                "expression": "if(coalesce({[MachineDemo]Robot/Fault}, false), \"30px\", \"18px\")"
+                              }
+                            }
+                          }
+                        }
                       }
                     ]
                   }
@@ -8258,7 +8297,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Pallet/Station1/CasesPlaced\", \"[MachineDemo]Pallet/Station1/Layer\", \"[MachineDemo]Pallet/Station1/Complete\"], [0, 0, False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.ejectPallet(1)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -8540,7 +8579,7 @@
                               "component": {
                                 "onActionPerformed": {
                                   "config": {
-                                    "script": "\tfrom java.lang import Throwable\n\ttry:\n\t\tsystem.tag.writeBlocking([\"[MachineDemo]Pallet/Station2/CasesPlaced\", \"[MachineDemo]Pallet/Station2/Layer\", \"[MachineDemo]Pallet/Station2/Complete\"], [0, 0, False])\n\texcept Throwable:\n\t\tpass\n"
+                                    "script": "\tMachineDemo.ui.ejectPallet(2)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -9283,41 +9322,6 @@
                 }
               }
             }
-          },
-          {
-            "type": "ia.display.label",
-            "meta": {
-              "name": "Engine"
-            },
-            "props": {
-              "text": "",
-              "style": {
-                "width": "0px",
-                "maxWidth": "0px",
-                "overflow": "hidden"
-              }
-            },
-            "position": {
-              "grow": 0,
-              "shrink": 0,
-              "basis": "0px"
-            },
-            "propConfig": {
-              "props.text": {
-                "binding": {
-                  "type": "expr",
-                  "config": {
-                    "expression": "toStr(now(250))"
-                  },
-                  "transforms": [
-                    {
-                      "type": "script",
-                      "code": "\treturn MachineDemo.ui.liftStep(self.view)"
-                    }
-                  ]
-                }
-              }
-            }
           }
         ],
         "propConfig": {
@@ -9342,12 +9346,12 @@
     ],
     "events": {
       "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tMachineDemo.ui.manualStartup(self.view)"
-          },
+        "onShutdown": {
+          "type": "script",
           "scope": "G",
-          "type": "script"
+          "config": {
+            "script": "\tMachineDemo.jog.lost(self)"
+          }
         }
       }
     }
@@ -9381,7 +9385,7 @@
       "binding": {
         "type": "expr",
         "config": {
-          "expression": "if(!(coalesce({[MachineDemo]Safety/EStopOK}, false)), \"E-stop circuit is open - release and reset the E-stop, then press Reset axis\",\nif(!(coalesce({[MachineDemo]Safety/GuardsClosed}, false)), \"Guard circuit is open - close the cell gate, or hold the two-hand enable, before any motion\",\nif(!(coalesce({[MachineDemo]Safety/AirPressureOK}, false)), \"Air pressure is below minimum - check the supply at the cell FRL\",\nif(!(coalesce({[MachineDemo]Safety/InterfacesOK}, false)), \"Upstream / downstream interface not ready - clear the handshake before moving the robot\",\nif(!(coalesce({[MachineDemo]Robot/MotorsOn}, false)), \"Robot motors are off - press MOTORS ON\",\nif(coalesce({[MachineDemo]Robot/Fault}, false), \"Robot fault: \" + coalesce({[MachineDemo]Robot/FaultText}, \"unknown\") + \" - press RESET AXIS once the cause is cleared\",\nif(!(coalesce({[MachineDemo]Robot/Healthy}, false)), \"A drive reports unhealthy - check the drive fault log\",\nif(!(coalesce({[MachineDemo]Robot/Homed}, false)), \"Axes are not homed - run MOVE TO HOME first\",\nif(!(coalesce({[MachineDemo]Line/Mode}, \"Auto\") = \"Manual\"), \"Line is in AUTO - press TAKE MANUAL to take control of this cell\",\nif(!({view.custom.mayOperate}), \"Your access level is view-only - manual motion needs the Maintenance role\",\n\"Motion permitted - hold a jog button to move the lift axis\"))))))))))"
+          "expression": "if(!(coalesce({[MachineDemo]Safety/EStopOK}, false)), \"E-stop circuit is open - release and reset the E-stop, then press Reset axis\",\nif(!(coalesce({[MachineDemo]Safety/GuardsClosed}, false)), \"Guard circuit is open - close the cell gate, or hold the two-hand enable, before any motion\",\nif(!(coalesce({[MachineDemo]Safety/AirPressureOK}, false)), \"Air pressure is below minimum - check the supply at the cell FRL\",\nif(!(coalesce({[MachineDemo]Safety/InterfacesOK}, false)), \"Upstream / downstream interface not ready - clear the handshake before moving the robot\",\nif(coalesce({[MachineDemo]Robot/Fault}, false), \"Robot fault: \" + coalesce({[MachineDemo]Robot/FaultText}, \"unknown\") + \" - press RESET AXIS once the cause is cleared\",\nif(!(coalesce({[MachineDemo]Robot/MotorsOn}, false)), \"Robot motors are off - press MOTORS ON\",\nif(!(coalesce({[MachineDemo]Robot/Healthy}, false)), \"A drive reports unhealthy - check the drive fault log\",\nif(!(coalesce({[MachineDemo]Robot/Homed}, false)), \"Axes are not homed - run MOVE TO HOME first\",\nif(!(coalesce({[MachineDemo]Line/Mode}, \"Auto\") = \"Manual\"), \"Line is in AUTO - press TAKE MANUAL to take control of this cell\",\nif(!({view.custom.mayOperate}), \"Your access level is view-only - manual motion needs the Maintenance role\",\n\"Motion permitted - hold a jog button to move the lift axis\"))))))))))"
         }
       }
     },

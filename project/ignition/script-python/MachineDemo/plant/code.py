@@ -3,7 +3,7 @@ The palletising cell's names, tag paths, default geometry, faults and tag/alarm
 helpers - the one place the provider name and machine constants are spelled out.
 """
 
-VERSION = "1.20.0"
+VERSION = "1.20.4"
 
 PROVIDER = "MachineDemo"
 
@@ -150,31 +150,86 @@ def readDict(mapping):
 
 
 def write(mapping):
-	"""Write {tagpath: value} in one call; return the number written, 0 on failure."""
-	if not mapping:
-		return 0
+	"""Write {tagpath: value} in one call; return how many the gateway accepted."""
 	keys = list(mapping.keys())
-	try:
-		system.tag.writeBlocking([tag(k) for k in keys],
-		                         [mapping[k] for k in keys])
-		return len(keys)
-	except:
-		import traceback
-		LOG.warn("write failed: %s" % traceback.format_exc())
-		return 0
+	return writePaths(keys, [mapping[k] for k in keys])
 
 
 def writePaths(paths, values):
-	"""Write parallel lists of paths and values; return the number written, 0 on failure."""
+	"""Write parallel lists of paths and values; return how many the gateway accepted."""
 	if not paths:
 		return 0
 	try:
-		system.tag.writeBlocking([tag(p) for p in paths], values)
-		return len(paths)
+		return len([q for q in system.tag.writeBlocking([tag(p) for p in paths], values) if q.isGood()])
 	except:
 		import traceback
 		LOG.warn("write failed: %s" % traceback.format_exc())
 		return 0
+
+
+class NotDone(Exception):
+	"""What was asked for could not be carried out; the message says why, for the person who asked."""
+
+
+NEEDS_SETUP = ("This version of the demo needs tags that this gateway does not have yet. "
+               "Open SETUP and press RUN SETUP once: it adds them and leaves everything else as it is.")
+SIM_OFF = ("The simulation is off, so nothing here would act on it. "
+           "Open SETUP and press SIMULATION ON.")
+
+
+def mustWrite(mapping):
+	"""Write {tagpath: value}; raise NotDone if a tag is missing or refuses its value."""
+	paths = list(mapping.keys())
+	if [p for p in paths if not system.tag.exists(tag(p))]:
+		raise NotDone(NEEDS_SETUP)
+	quals = system.tag.writeBlocking([tag(p) for p in paths], [mapping[p] for p in paths])
+	bad = ["%s: %s" % (p, q) for p, q in zip(paths, quals) if not q.isGood()]
+	if bad:
+		raise NotDone("The gateway did not accept it. %s" % "; ".join(bad[:3]))
+
+
+def ours(paths):
+	"""Those of paths that are plain memory tags, the only ones the simulation writes."""
+	# One pointed at a PLC, a reference or an expression is somebody else's.
+	kinds = read(["%s.valueSource" % p for p in paths])
+	return [p for p, k in zip(paths, kinds) if k is not None and unicode(k).lower() == u"memory"]
+
+
+def simOn():
+	"""True while the simulation is switched on."""
+	return readOne("Line/SimEnabled") is True
+
+
+def act(mapping):
+	"""mustWrite() for something the simulator or a PLC has to act on; raise NotDone if there is neither."""
+	paths = list(mapping.keys())
+	if readOne("Line/SimEnabled") is False and len(ours(paths)) == len(paths):
+		raise NotDone(SIM_OFF)
+	mustWrite(mapping)
+
+
+def simWrite(mapping):
+	"""mustWrite() for the simulation's own inputs, while it is on; return the paths left alone, which are not memory tags."""
+	if not system.tag.exists(tag("Line/SimEnabled")):
+		raise NotDone(NEEDS_SETUP)
+	if not simOn():
+		raise NotDone(SIM_OFF)
+	paths = [p for p in mapping if system.tag.exists(tag(p))]
+	if len(paths) < len(mapping):
+		raise NotDone(NEEDS_SETUP)
+	mine = ours(paths)
+	if not mine:
+		raise NotDone("%s is not a tag of the simulation here: it reads from somewhere else." % paths[0])
+	mustWrite(dict((p, mapping[p]) for p in mine))
+	return sorted(set(paths) - set(mine))
+
+
+def operatorRelease():
+	"""The Operator tags that let the line run, as {path: value}: nothing stopped, no lift move."""
+	out = {"Operator/LineStopped": False, "Operator/MotorsOff": False, "Operator/SeekLift": False}
+	for zid in ZONE_IDS:
+		out["Operator/%sStopped" % zid] = False
+	return out
 
 
 def liveAlarms():

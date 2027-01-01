@@ -1,0 +1,157 @@
+{
+  "custom": {},
+  "params": {
+    "why": ""
+  },
+  "props": {
+    "defaultSize": {
+      "width": 420,
+      "height": 210
+    }
+  },
+  "root": {
+    "type": "ia.container.flex",
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "gap": "10px",
+        "padding": "14px 16px",
+        "overflow": "hidden",
+        "backgroundColor": "var(--md-panel, #1d232a)"
+      }
+    },
+    "children": [
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "Why"
+        },
+        "position": {
+          "grow": 1,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "text": "",
+          "style": {
+            "fontSize": "14px",
+            "color": "var(--md-ink-mid, #cdd6dd)",
+            "whiteSpace": "normal",
+            "lineHeight": "20px"
+          }
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "type": "expr",
+              "config": {
+                "expression": "{view.params.why}"
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "ia.container.flex",
+        "meta": {
+          "name": "Buttons"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "direction": "row",
+          "justify": "flex-end",
+          "style": {
+            "gap": "10px"
+          }
+        },
+        "children": [
+          {
+            "type": "ia.input.button",
+            "meta": {
+              "name": "Setup"
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "props": {
+              "text": "Open Setup",
+              "style": {
+                "backgroundColor": "var(--md-well, #262e36)",
+                "color": "var(--md-ink-mid, #cdd6dd)",
+                "border": "1px solid var(--md-line-soft, #38424c)",
+                "borderRadius": "7px",
+                "fontWeight": "bold",
+                "fontSize": "12.5px",
+                "minHeight": "38px",
+                "padding": "0 16px",
+                "alignItems": "center"
+              }
+            },
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tsystem.perspective.closePopup('notDone')\n\tsystem.perspective.navigate(page='/setup')\n"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "ia.input.button",
+            "meta": {
+              "name": "Close"
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "props": {
+              "text": "Close",
+              "style": {
+                "backgroundColor": "var(--md-well, #262e36)",
+                "color": "var(--md-ink-mid, #cdd6dd)",
+                "border": "1px solid var(--md-line-soft, #38424c)",
+                "borderRadius": "7px",
+                "fontWeight": "bold",
+                "fontSize": "12.5px",
+                "minHeight": "38px",
+                "padding": "0 16px",
+                "alignItems": "center"
+              }
+            },
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tsystem.perspective.closePopup('notDone')\n"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "propConfig": {
+    "params.why": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  }
+}

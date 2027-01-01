@@ -31,7 +31,9 @@ CONV = ["Conveyor/C1_Run", "Conveyor/C2_Run", "Conveyor/C3_Run",
         "Conveyor/ScanOK"]
 
 SAFETY = ["Safety/EStopOK", "Safety/GuardsClosed", "Safety/AirPressureOK",
-          "Safety/InterfacesOK"]
+          "Safety/InterfacesOK",
+          # Read for its timestamp alone: it is the one value that moves while the line is stopped.
+          "Safety/AirPressure_kPa"]
 
 FAULTS = ["Faults/%s" % n for n in
           ["WrapperFilmFeed", "ConveyorJam", "VacuumLow", "GuardOpen",
@@ -305,7 +307,7 @@ def setFault(name, on=True):
 		raise ValueError("no such fault: '%s' - try one of %s"
 		                 % (name, ", ".join(P.FAULTS)))
 	n = match[0]
-	P.write({"Faults/%s" % n: bool(on)})
+	P.simWrite({"Faults/%s" % n: bool(on)})
 	# Wait out a 500 ms sim tick so the caller's next read shows the cell's reaction.
 	from java.lang import Thread as JThread
 	JThread.sleep(700)
@@ -320,18 +322,35 @@ def reset():
 	# A jog bit left set would move the axis as soon as the interlocks clear.
 	mapping["Robot/JogUp"] = False
 	mapping["Robot/JogDown"] = False
-	mapping["Line/SimEnabled"] = True
 	mapping["Line/Mode"] = "Auto"
+	mapping.update(P.operatorRelease())
 	mapping["Robot/Fault"] = False
 	mapping["Robot/FaultText"] = ""
 	mapping["Safety/EStopOK"] = True
 	mapping["Safety/GuardsClosed"] = True
 	for i in range(1, MachineDemo.tagdata.CAD_SIM_SLOTS + 1):
 		mapping["CadSim/Sim%d/Active" % i] = False
-	P.write(mapping)
+	left = P.simWrite(mapping)
 	MachineDemo.sim.clearInternals()
 	LOG.info("reset to steady state")
-	return {"cleared": list(P.FAULTS), "running": True}
+	running = _comesTrue("Line/Running")
+	notes = []
+	if left:
+		notes.append(u"left alone, pointed elsewhere: %s" % u", ".join(left))
+	if not running:
+		notes.append(u"the line is not running")
+	return {"cleared": [n for n in P.FAULTS if "Faults/%s" % n not in left], "leftAlone": left,
+	        "running": running, "note": u"; ".join(notes)}
+
+
+def _comesTrue(path, seconds=4):
+	"""Whether the tag reads True within a few simulator ticks."""
+	from java.lang import Thread as JThread
+	for _i in range(seconds * 5):
+		if P.readOne(path) is True:
+			return True
+		JThread.sleep(200)
+	return False
 
 
 def geometryPresets():
@@ -350,7 +369,12 @@ def setGeometry(preset="default"):
 	name, label, detail, over = match[0]
 	values = dict(P.GEOMETRY_DEFAULT)
 	values.update(over)
-	P.write(dict((path, int(values[k])) for path, k, d in P.GEOMETRY))
+	paths = [path for path, _k, _d in P.GEOMETRY if system.tag.exists(P.tag(path))]
+	mine = P.ours(paths)
+	if len(mine) < len(paths):
+		raise P.NotDone("Not set: the machine's size comes from somewhere else here (%s)."
+		                % ", ".join([p for p in paths if p not in mine][:4]))
+	P.mustWrite(dict((path, int(values[k])) for path, k, d in P.GEOMETRY))
 	LOG.info("geometry set to preset '%s' (%s)" % (name, detail))
 	return {"preset": name, "label": label, "values": values}
 
@@ -363,7 +387,7 @@ def setSpeed(value):
 	except:
 		raise ValueError("speed must be a number, not '%s'" % value)
 	v = max(0.25, min(10.0, v))
-	P.write({"Line/SimSpeed": v})
+	P.mustWrite({"Line/SimSpeed": v})
 	return {"speed": v}
 
 
@@ -372,7 +396,7 @@ def setMode(value):
 	m = (value or "").strip().capitalize()
 	if m not in ("Auto", "Manual"):
 		raise ValueError("mode must be Auto or Manual, not '%s'" % value)
-	P.write({"Line/Mode": m, "Line/SimEnabled": m == "Auto"})
+	P.act({"Line/Mode": m})
 	return {"mode": m}
 
 
@@ -382,13 +406,13 @@ def setJog(name, on=True):
 	if key not in ("up", "down"):
 		raise ValueError("jog direction must be up or down, not '%s'" % name)
 	tag = "Robot/Jog%s" % ("Up" if key == "up" else "Down")
-	P.write({tag: bool(on)})
+	P.act({tag: bool(on)})
 	return {"tag": tag, "on": bool(on)}
 
 
 def setGuards(closed):
 	"""Write Safety/GuardsClosed, a simulator input, as a guard switch would."""
-	P.write({"Safety/GuardsClosed": bool(closed)})
+	P.simWrite({"Safety/GuardsClosed": bool(closed)})
 	return {"guardsClosed": bool(closed)}
 
 

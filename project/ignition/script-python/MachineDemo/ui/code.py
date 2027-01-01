@@ -3,6 +3,8 @@ Event handlers and script transforms for the Machine views, called from one-line
 """
 
 from java.lang import Throwable
+from java.util.concurrent import ConcurrentHashMap
+from java.util.concurrent.atomic import AtomicLong
 
 
 def _isDict(v):
@@ -50,7 +52,7 @@ def _one(it):
 	"""One console row from a result item."""
 	if _isDict(it):
 		nm = _pick(it, ("title", "name", "item", "step", "label", "key"))
-		ok = _pick(it, ("ok", "present", "done", "installed", "healthy"))
+		ok = None if it.get("off") else _pick(it, ("ok", "present", "done", "installed", "healthy"))
 		st = _pick(it, ("detail", "state", "status", "message", "value"))
 		if st is None:
 			if ok is None:
@@ -115,18 +117,31 @@ def _rowify(d):
 	return _flatten(d)
 
 
-def consoleResult(key, call, rows=6, noteOverflow=False):
+def _verdict(key, result):
+	"""The console's one line: OK, or FAILED and the names of the rows that are not right."""
+	if not _isDict(result):
+		return "%s -> OK" % key
+	names = [i["title"] for i in (result.get("items") or []) if not i.get("ok")]
+	# Decoded from JSON, a false is not Python's own False.
+	if result.get("errors") or (result.get("ok") is not None and not result.get("ok")):
+		return "%s -> FAILED: %s" % (key, ", ".join(names) or "; ".join(result.get("errors") or []))
+	note = result.get("note")
+	return "%s -> OK; %s" % (key, note) if note else "%s -> OK" % key
+
+
+def consoleResult(key, call, rows=8, noteOverflow=True):
 	"""Run a Setup console command in-process; return the {msg, raw, rows} its panel shows, padded to rows."""
 	out = {"msg": "", "raw": "", "rows": []}
 	try:
 		# The JSON round trip hands _rowify() the same object the HTTP route returns.
 		data = system.util.jsonDecode(system.util.jsonEncode({"ok": True, key: call()}))
-		out["msg"] = "%s -> OK" % key
+		out["msg"] = _verdict(key, data.get(key))
 		if data is None:
 			out["raw"] = ""
 		else:
 			try:
-				out["raw"] = system.util.jsonEncode(data, 1)[:1400]
+				errors = data[key].get("errors") if _isDict(data.get(key)) else None
+				out["raw"] = (u"".join([u"%s\n" % e for e in errors or []]) + system.util.jsonEncode(data, 1))[:1400]
 			except:
 				out["raw"] = str(data)[:1400]
 			out["rows"] = _rowify(data)
@@ -147,138 +162,168 @@ def consoleResult(key, call, rows=6, noteOverflow=False):
 	return out
 
 
+# How many times something was asked on each open page.
+_ASKED = ConcurrentHashMap()
+
+
+def ask(component, key, call, opening=False):
+	"""Run a Setup console command and show its answer, unless something was asked after it.
+
+	opening: the check that the page runs by itself. It gives way to anything a person asked.
+	"""
+	# Perspective runs the scripts of one page side by side, so the last to end is not the last asked.
+	if _ASKED.size() > 500:
+		_ASKED.clear()
+	page = "%s %s" % (component.session.props.id, component.page.props.pageId)
+	_ASKED.putIfAbsent(page, AtomicLong())
+	asked = _ASKED.get(page) or AtomicLong()
+	mine = asked.get() if opening else asked.incrementAndGet()
+	answer = consoleResult(key, call)
+	if asked.get() == mine and not (opening and component.view.custom.check.msg):
+		component.view.custom.check = answer
+
+
+def _do(call, *args):
+	"""call(*args); if it could not be done, open a popup that says why."""
+	try:
+		call(*args)
+	except MachineDemo.plant.NotDone as e:
+		_refused(unicode(e))
+	except (Throwable, Exception) as e:
+		MachineDemo.plant.LOG.warn("%s failed: %s" % (getattr(call, "__name__", call), e))
+		_refused(u"It did not work: %s" % e)
+
+
+def _request(mapping):
+	"""Write what the operator asked the machine for."""
+	_do(MachineDemo.plant.act, mapping)
+
+
 def setSimSpeed(speed):
-	"""Write Line/SimSpeed as given; errors are ignored."""
-	# api.setSpeed clamps to 10, so the direct write is what lets 20x and 60x through.
-	try:
-		MachineDemo.api.setSpeed(speed)
-	except Throwable:
-		pass
-	except:
-		pass
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Line/SimSpeed"], [float(speed)])
-	except Throwable:
-		pass
+	"""Set the simulation's speed; 20x and 60x are past what api.setSpeed allows, on purpose."""
+	_do(MachineDemo.plant.mustWrite, {"Line/SimSpeed": float(speed)})
 
 
-def trySetFault(name, on):
-	"""Inject or clear one fault; errors are ignored."""
-	try:
-		MachineDemo.api.setFault(name, on)
-	except Throwable:
-		pass
-	except:
-		pass
+def setSimulation(on):
+	"""SIMULATION ON and OFF."""
+	if on:
+		_do(MachineDemo.plant.mustWrite, {"Line/SimEnabled": True})
+	else:
+		_do(MachineDemo.sim.switchOff)
+
+
+def setFault(name, on):
+	"""INJECT and CLEAR for one fault."""
+	_do(MachineDemo.api.setFault, name, on)
 
 
 def clearAllFaults():
-	"""Clear every injected fault and the robot's fault bit and text; errors are ignored."""
-	for name in ("WrapperFilmFeed", "ConveyorJam", "VacuumLow", "GuardOpen", "RobotAxisFault"):
-		trySetFault(name, False)
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Fault", "[MachineDemo]Robot/FaultText"], [False, ""])
-	except Throwable:
-		pass
+	"""Clear every injected fault and the robot's fault bit and text."""
+	mapping = dict(("Faults/%s" % n, False) for n in MachineDemo.plant.FAULTS)
+	mapping.update({"Robot/Fault": False, "Robot/FaultText": ""})
+	_do(_clearFaults, mapping)
 
 
-def _holdTarget(view):
-	"""Set the Manual view's lift target to the lift's current position."""
-	try:
-		cur = float(system.tag.readBlocking(["[MachineDemo]Robot/Lift_mm"])[0].value)
-		view.custom.liftTarget = cur
-	except Throwable:
-		pass
+def _clearFaults(mapping):
+	left = MachineDemo.plant.simWrite(mapping)
+	if left:
+		raise MachineDemo.plant.NotDone("Cleared, except what is pointed at something else: %s" % ", ".join(left))
 
 
-def _releaseJog():
-	"""Clear both jog bits."""
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/JogUp", "[MachineDemo]Robot/JogDown"], [False, False])
-	except Throwable:
-		pass
+def setGeometry(preset):
+	"""One of the three geometry presets."""
+	_do(MachineDemo.api.setGeometry, preset)
 
 
-def manualStartup(view):
-	"""Start the Manual view with the lift target at the current position and no motion."""
-	_holdTarget(view)
-	view.custom.jog = 0
-	view.custom.seek = False
+def setMode(mode):
+	"""TAKE MANUAL and BACK TO AUTO."""
+	mapping = {"Line/Mode": mode}
+	if mode == "Auto":
+		mapping.update({"Robot/JogUp": False, "Robot/JogDown": False})
+	_request(mapping)
 
 
-def stopMotion(view):
-	"""Stop jog and seek, hold the lift where it is and clear both jog bits."""
-	view.custom.jog = 0
-	view.custom.seek = False
-	_holdTarget(view)
-	_releaseJog()
+def resetAxis():
+	"""Clear the robot's fault."""
+	_request({"Robot/Fault": False, "Robot/FaultText": "", "Faults/RobotAxisFault": False})
 
 
-def jogStart(view, direction):
+def setGripper(closed, vacuum=None):
+	"""Cups down or up, and the vacuum in kPa if given."""
+	mapping = {"Robot/GripperClosed": bool(closed)}
+	if vacuum is not None:
+		mapping["Robot/Vacuum_kPa"] = float(vacuum)
+	_request(mapping)
+
+
+def _refused(why):
+	system.perspective.openPopup("notDone", "Machine/NotDone", title="Not done", modal=True, params={"why": why},
+	                             showCloseIcon=True, draggable=False, resizable=False, viewportBound=True,
+	                             position={"width": 420, "height": 210})
+
+
+def startLine():
+	"""Release every stop the operator has set and put the line in Auto."""
+	mapping = MachineDemo.plant.operatorRelease()
+	mapping["Line/Mode"] = "Auto"
+	_request(mapping)
+
+
+def stopLine():
+	"""Stop the line until startLine()."""
+	_request({"Operator/LineStopped": True})
+
+
+def stopZone(zone, stopped):
+	"""Stop one zone ("Z1".."Z8"), or let it run again."""
+	_request({"Operator/%sStopped" % zone: bool(stopped)})
+
+
+def setMotors(on):
+	"""Switch the robot's motors on or off."""
+	_request({"Operator/MotorsOff": not on})
+
+
+def ejectPallet(station):
+	"""Take the pallet on one station away and leave an empty one."""
+	_request({"Operator/Eject%d" % station: True})
+
+
+def seekLift(target):
+	"""Move the lift to a position in mm; a jog, a stop or an open interlock cancels it."""
+	_request({"Robot/JogUp": False, "Robot/JogDown": False,
+	          "Operator/SeekTo_mm": float(target), "Operator/SeekLift": True})
+
+
+def stopMotion():
+	"""Stop the lift where it is."""
+	_do(_stopMotion)
+
+
+def _stopMotion():
+	# Each bit by itself: one that is missing or refuses must not keep the others from being cleared.
+	P = MachineDemo.plant
+	paths = ["Robot/JogUp", "Robot/JogDown", "Operator/SeekLift"]
+	quals = system.tag.writeBlocking([P.tag(p) for p in paths], [False] * len(paths))
+	bad = ["%s: %s" % (p, q) for p, q in zip(paths, quals) if not q.isGood() and system.tag.exists(P.tag(p))]
+	if bad:
+		raise P.NotDone("Not everything was stopped. %s" % "; ".join(bad))
+	P.act(dict((p, False) for p in paths))
+
+
+def jogStart(component, direction):
 	"""Start a hold-to-run jog: direction 1 is up, -1 is down."""
-	view.custom.seek = False
-	view.custom.jog = direction
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Jog%s" % ("Up" if direction > 0 else "Down")], [True])
-	except Throwable:
-		pass
+	_do(MachineDemo.jog.start, component, direction)
 
 
-def jogStop(view):
-	"""End a hold-to-run jog and clear both jog bits."""
-	view.custom.jog = 0
-	_releaseJog()
+def jogStop(component):
+	"""The jog button was let go, or the pointer left it."""
+	_do(MachineDemo.jog.stop, component)
 
 
-def homeLift(view):
-	"""Seek the lift to 0 mm and set Robot/Homed."""
-	view.custom.seek = True
-	view.custom.jog = 0
-	view.custom.liftTarget = 0.0
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Homed"], [True])
-	except Throwable:
-		pass
-
-
-def liftStep(view):
-	"""Move the lift one tick of the Manual view's jog or seek (16 or 26 mm, within 0..1200); return ""."""
-	try:
-		j = int(view.custom.jog)
-	except Throwable:
-		j = 0
-	try:
-		cur = float(system.tag.readBlocking(["[MachineDemo]Robot/Lift_mm"])[0].value)
-	except Throwable:
-		return ""
-	try:
-		tgt = float(view.custom.liftTarget)
-	except Throwable:
-		tgt = cur
-	nxt = cur
-	if j != 0:
-		nxt = cur + (j * 16.0)
-		if nxt < 0.0:
-			nxt = 0.0
-		if nxt > 1200.0:
-			nxt = 1200.0
-		view.custom.liftTarget = nxt
-	elif view.custom.seek:
-		d = tgt - cur
-		if abs(d) <= 26.0:
-			nxt = tgt
-			view.custom.seek = False
-		elif d > 0:
-			nxt = cur + 26.0
-		else:
-			nxt = cur - 26.0
-	else:
-		return ""
-	try:
-		system.tag.writeBlocking(["[MachineDemo]Robot/Lift_mm"], [nxt])
-	except Throwable:
-		pass
-	return ""
+def jogLost(component):
+	"""The jog button was greyed out while it may have been held."""
+	_do(MachineDemo.jog.lost, component)
 
 
 def alarmMessages(evts):
@@ -395,7 +440,7 @@ def publishAlarms():
 		# Rewritten every 10 s even when unchanged: a re-run setup resets the tags to their defaults.
 		if enc == _published["values"] and now - _published["at"] < 10000:
 			return
-		if MachineDemo.plant.writePaths(ALARM_TAGS, [system.util.jsonEncode(v) for v in vals]):
+		if MachineDemo.plant.writePaths(ALARM_TAGS, [system.util.jsonEncode(v) for v in vals]) == len(ALARM_TAGS):
 			_published["values"] = enc
 			_published["at"] = now
 	except (Exception, Throwable) as e:
@@ -482,3 +527,28 @@ def applyModelChange(custom, payload):
 def webdevUrl(resource, query):
 	"""Path to this project's WebDev resource with query appended; works under any project name."""
 	return "/system/webdev/" + system.project.getProjectName() + "/" + resource + query
+
+
+def account(session):
+	"""The header's account control: sign in, or the account popup for whoever is signed in."""
+	if not session.props.auth.authenticated:
+		system.perspective.login()
+		return
+	system.perspective.togglePopup("account", "Machine/Account", title="Account", modal=False,
+	                               showCloseIcon=False, draggable=False, resizable=False,
+	                               overlayDismiss=True, viewportBound=True,
+	                               position={"right": 12, "top": 64, "width": 280, "height": 190})
+
+
+def accountRoles(roles):
+	"""The signed-in user's roles as one line."""
+	names = [unicode(getattr(r, "value", r)) for r in (roles or [])]
+	return u", ".join(names) or u"no role"
+
+
+def rebuildTags(custom):
+	"""Rebuild every tag from the RebuildTags popup and show what was done there."""
+	try:
+		custom.reply = MachineDemo.setup.rebuildTags()
+	except (Throwable, Exception) as e:
+		custom.reply = u"Not rebuilt: %s" % e

@@ -1,0 +1,212 @@
+{
+  "custom": {
+    "reply": ""
+  },
+  "params": {},
+  "props": {
+    "defaultSize": {
+      "width": 460,
+      "height": 300
+    }
+  },
+  "root": {
+    "type": "ia.container.flex",
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "gap": "10px",
+        "padding": "14px 16px",
+        "overflow": "hidden",
+        "backgroundColor": "var(--md-panel, #1d232a)"
+      }
+    },
+    "children": [
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "Warning"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "text": "This writes every tag of the demo again, over whatever is there.",
+          "style": {
+            "fontSize": "14px",
+            "color": "var(--md-fault-ink, #ff8d92)",
+            "whiteSpace": "normal",
+            "lineHeight": "20px",
+            "fontWeight": "bold"
+          }
+        }
+      },
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "Lost"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "text": "Machine geometry you changed, counts and every other value go back to their defaults. A tag you pointed at a PLC becomes a memory tag again. There is no undo.",
+          "style": {
+            "fontSize": "13px",
+            "color": "var(--md-ink-mid, #cdd6dd)",
+            "whiteSpace": "normal",
+            "lineHeight": "18px"
+          }
+        }
+      },
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "Instead"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "text": "RUN SETUP is the one to use after an upgrade: it adds what is missing and leaves the rest alone.",
+          "style": {
+            "fontSize": "13px",
+            "color": "var(--md-ink-quiet, #98a5b0)",
+            "whiteSpace": "normal",
+            "lineHeight": "18px"
+          }
+        }
+      },
+      {
+        "type": "ia.display.label",
+        "meta": {
+          "name": "Reply"
+        },
+        "position": {
+          "grow": 1,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "text": "",
+          "style": {
+            "fontSize": "13px",
+            "color": "var(--md-ink-mid, #cdd6dd)",
+            "whiteSpace": "normal",
+            "lineHeight": "18px"
+          }
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "type": "expr",
+              "config": {
+                "expression": "{view.custom.reply}"
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "ia.container.flex",
+        "meta": {
+          "name": "Buttons"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "direction": "row",
+          "justify": "flex-end",
+          "style": {
+            "gap": "10px"
+          }
+        },
+        "children": [
+          {
+            "type": "ia.input.button",
+            "meta": {
+              "name": "Rebuild"
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "props": {
+              "text": "Rebuild all tags",
+              "style": {
+                "backgroundColor": "var(--md-fault-bg-2, #2e1a1d)",
+                "color": "var(--md-fault-ink, #ff8d92)",
+                "border": "1px solid var(--md-fault-line, #c2444c)",
+                "borderRadius": "7px",
+                "fontWeight": "bold",
+                "fontSize": "12.5px",
+                "minHeight": "38px",
+                "padding": "0 16px",
+                "alignItems": "center"
+              }
+            },
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tMachineDemo.ui.rebuildTags(self.view.custom)\n"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "ia.input.button",
+            "meta": {
+              "name": "Close"
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "props": {
+              "text": "Close",
+              "style": {
+                "backgroundColor": "var(--md-well, #262e36)",
+                "color": "var(--md-ink-mid, #cdd6dd)",
+                "border": "1px solid var(--md-line-soft, #38424c)",
+                "borderRadius": "7px",
+                "fontWeight": "bold",
+                "fontSize": "12.5px",
+                "minHeight": "38px",
+                "padding": "0 16px",
+                "alignItems": "center"
+              }
+            },
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "type": "script",
+                  "scope": "G",
+                  "config": {
+                    "script": "\tsystem.perspective.closePopup('rebuildTags')\n"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
