@@ -101,7 +101,7 @@ elif batch == "page":
 elif batch == "racking":
     page("cell3d", ("racking.visible = camera.position.x > RACK_X + 0.4;", ";"))
 elif batch == "scenery":
-    page("cell3d", ("    buildRacking();\n", ""), ("put(run, merge(caps), LK.yellow, false);", ""), ("if (by.Guarding) keepClear(by.Guarding);", ""),
+    page("cell3d", ("    buildRacking();\n", ""), ("put(run, merge(caps), LK.yellow, false);", ""), ("{ keepClear(by.Guarding);", "{"),
          ("if (by.Guarding) frameLine(", "if (false) frameLine("), ('ring.name = "statusRing";', ""), ("put(by.foreArm, merge([", "put(by.Robot, merge(["))
 elif batch == "sweeps":
     css = root + "/com.inductiveautomation.perspective/stylesheet/stylesheet.css"
@@ -160,7 +160,8 @@ elif batch == "jog-careless":
     # leaves the button writes. Any button starts a jog, greyed out or not, and a press may come after its own release.
     edit(S + "jog/code.py", ("		if _held().containsKey(key):\n			# A second", "		if False:\n			# A second"), ("		if [k for k in list(_held().keySet()) if", "		if [k for k in [] if"),
          ("	except (Exception, Throwable) as e:\n		# Nobody", "	except ZeroDivisionError as e:\n		# Nobody"), ("	_stop(_key(component), \"the button was let go\")\n", "	_clear()\n	_stop(_key(component), \"the button was let go\")\n"),
-         ("		if event.button != 0 or not event.isPrimary or not component.props.enabled or _released(component, pressed, event):\n", "		if pressed - (_store(\"releases\").get(_button(component)) or {\"at\": 0})[\"at\"] < AFTER_RELEASE_MS:\n"))
+         ("		if event.button != 0 or not event.isPrimary or not component.props.enabled:\n", "		if False:\n"),
+         ("		if _released(component, pressed, event):\n", "		if pressed - (_store(\"releases\").get(_button(component)) or {\"at\": 0})[\"at\"] < AFTER_RELEASE_MS:\n"))
 elif batch == "jog-finger":
     # Only lifting the finger ends its jog: not a touch the browser takes away, nor a second finger or mouse button.
     f = V + "Manual/view.json"
