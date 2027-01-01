@@ -259,7 +259,7 @@ const stays = async (p, re, or) => { const a = await panel.settled(p); if (!re.t
 const rest = ms => new Promise(r => setTimeout(r, ms));
 // The gateway timer that runs the simulation, really stopped or started.
 async function simTimer(on) {
-  execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`]); await L.rig({ scan: true });
+  execFileSync('docker', ['exec', L.GATEWAY, 'sed', '-i', `s/"enabled": ${!on}/"enabled": ${on}/`, `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/resource.json`]); await L.rig({ scan: true });
   await until(`the timer ${on ? 'running' : 'stopped'}`, async () => { const n = await call('sim.ticks'); await rest(1600); return (await call('sim.ticks') !== n) === on; }, 60000);
 }
 test('Setup shows the answer to a press, not that of the check the page runs when it opens', async b => {

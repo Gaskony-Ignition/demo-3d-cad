@@ -109,9 +109,9 @@ test('3d a parts list changed on the gateway rebuilds an open page', async b => 
   // The file is changed where the Designer would save it; the Designer itself is not run here.
   const p = await cell(b), file = `/usr/local/bin/ignition/data/projects/${L.PROJECT}/com.inductiveautomation.perspective/views/Machine/Scene/view.json`;
   const at = () => p.evaluate(() => window.__cellScene.getObjectByName('column').position.y);
-  const was = await at(), docker = (...a) => require('child_process').execFileSync('docker', ['exec', '-u', 'ignition', 'machinehmi-test', ...a], { encoding: 'utf8', maxBuffer: 1e7 });
+  const was = await at(), docker = (...a) => require('child_process').execFileSync('docker', ['exec', '-u', 'ignition', L.GATEWAY, ...a], { encoding: 'utf8', maxBuffer: 1e7 });
   const text = docker('cat', file), doc = JSON.parse(text), column = doc.custom.parts.find(x => x.name === 'column'); column.at[1] = column.at[1] + 0.25;
-  const put = t => require('child_process').execFileSync('docker', ['exec', '-i', '-u', 'ignition', 'machinehmi-test', 'sh', '-c', `cat > '${file}'`], { input: t });
+  const put = t => require('child_process').execFileSync('docker', ['exec', '-i', '-u', 'ignition', L.GATEWAY, 'sh', '-c', `cat > '${file}'`], { input: t });
   try { put(JSON.stringify(doc, null, 2)); await until('the column moved in the open page', async () => Math.abs(await at() - was - 0.25) < 1e-6); } finally { put(text); }
   await until('and back', async () => Math.abs(await at() - was) < 1e-6);
 });

@@ -16,7 +16,7 @@ edition=standard; case $suite in edge|*-edge) edition=edge ;; esac
 case $suite in upgrade*|plc*) export NEW_ZIP=${zip:+$(realpath "$zip")}; zip=$(tools/test/gateway.sh published 1.19.3 $edition) ;; esac
 [ -n "${KEEP:-}" ] || trap 'tools/test/gateway.sh down' EXIT
 GW_URL=$(tools/test/gateway.sh up "$edition" "$zip" | tail -1); export GW_URL EDITION=$edition
-MHD_PROJECT=$(cat tools/test/.gateway/project); export MHD_PROJECT
+MHD_PROJECT=$(cat "tools/test/.gateway${TEST_SLOT:+-$TEST_SLOT}/project"); export MHD_PROJECT
 
 # Runs its arguments side by side; fails if any of them fails.
 together() {

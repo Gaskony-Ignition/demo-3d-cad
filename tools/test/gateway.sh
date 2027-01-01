@@ -8,14 +8,17 @@
 #   tools/test/gateway.sh down                         remove it and its data
 #
 # Without a zip the working tree's project/ is used (standard), or the Edge build
-# made from it by tools/package.sh. One gateway at a time. The admin password is
+# made from it by tools/package.sh. One gateway at a time, or one for each
+# $TEST_SLOT. The admin password is
 # generated into tools/test/.gateway/, which git ignores; nothing prints it.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 IMAGE=${IGNITION_IMAGE:-inductiveautomation/ignition:8.3.10}
-NAME=machinehmi-test
-PORT=${TEST_PORT:-8588}
-STATE=tools/test/.gateway
+# $TEST_SLOT, a number, gives a second gateway beside the first: its own name, port and password.
+SLOT=${TEST_SLOT:-}
+NAME=machinehmi-test${SLOT:+-$SLOT}
+PORT=${TEST_PORT:-$((8588 + ${SLOT:-0}))}
+STATE=tools/test/.gateway${SLOT:+-$SLOT}
 DATA=/usr/local/bin/ignition/data
 
 project_name() { [ "$1" = edge ] && echo Edge || echo Machine_HMI_Demo; }
@@ -60,7 +63,7 @@ case "${1:-}" in
     load "$edition" "$zip"
     docker run -d --name $NAME -p "$PORT:8088" -v "$NAME-data:$DATA" --env-file $STATE/env \
       -e ACCEPT_IGNITION_EULA=Y -e IGNITION_EDITION="$edition" -e DISABLE_QUICKSTART=true -e MALLOC_ARENA_MAX=2 \
-      --memory 4g "$IMAGE" -n "machinehmi-test" -m 2048 >/dev/null
+      --memory 4g "$IMAGE" -n "$NAME" -m 2048 >/dev/null
     wait_running
     if [ "$edition" = edge ]; then
       # Edge starts on Vision. What a person sets under Config, Platform, Ignition Edge,

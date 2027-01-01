@@ -61,7 +61,7 @@ L.run('plc', [
     await inPlc(NAMES.map(t => [t, ...POINTED[t]])); await point(NAMES, t => POINTED[t][0]);
     const w = await writes(5); if (w.n < 5) throw new Error(`only ${w.n} writes counted while the simulator runs: the counter is no use`);
     const timer = `/usr/local/bin/ignition/data/projects/${L.PROJECT}/ignition/timer/CellSim/handleTimerEvent.py`;
-    execFileSync('docker', ['exec', 'machinehmi-test', 'sed', '-i', '/sim.tick()/d', timer]);
+    execFileSync('docker', ['exec', L.GATEWAY, 'sed', '-i', '/sim.tick()/d', timer]);
     await rig({ deleteTags: ['Line/SimEnabled', 'Line/SimSpeed'], scan: true });
     await until('the PLC left alone', async () => !(await writes(2)).n, 30000);
     await L.setTags(Object.fromEntries(NAMES.map(t => [plc(t), POINTED[t][1]])));
@@ -137,7 +137,7 @@ L.run('plc', [
   }],
   ['a restart of the gateway writes nothing to the PLC', async () => {
     await L.leave(); await bitsOff(); await L.setTags(Object.fromEntries(NAMES.map(t => [plc(t), POINTED[t][1]])));
-    execFileSync('docker', ['restart', 'machinehmi-test']); await until('the gateway back', async () => (await json('admin?cmd=version')).ok, 120000, 1000);
+    execFileSync('docker', ['restart', L.GATEWAY]); await until('the gateway back', async () => (await json('admin?cmd=version')).ok, 120000, 1000);
     await until('its tags back', async () => { await healthy(); return true; }, 60000, 500); await none(15, 'after a restart'); await healthy();
     for (const x of Object.values(BIT)) if (await tag(x) !== false) throw new Error(x + ' is on');
   }],

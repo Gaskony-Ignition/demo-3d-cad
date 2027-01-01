@@ -8,6 +8,8 @@ const { settled, watch } = require('../verify/ready.js');
 
 const BASE = process.argv.slice(2).find(a => /^https?:/.test(a)) || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
+// The gateway's container: gateway.sh names it after $TEST_SLOT.
+const SLOT = process.env.TEST_SLOT ? '-' + process.env.TEST_SLOT : '', GATEWAY = 'machinehmi-test' + SLOT;
 const PROJECT = process.env.MHD_PROJECT || 'Machine_HMI_Demo';
 const VIEWS = path.join(__dirname, '..', '..', 'project', 'com.inductiveautomation.perspective', 'views', 'Machine');
 const url = route => `${BASE}/data/perspective/client/${PROJECT}${route === '/' ? '' : route}`;
@@ -59,7 +61,7 @@ async function fresh() {
 // The identity provider's own two pages: the user name, then the password. The account is the
 // throwaway gateway's, made by gateway.sh and never printed.
 async function idpLogin(page) {
-  const env = Object.fromEntries(fs.readFileSync(path.join(__dirname, '.gateway', 'env'), 'utf8').trim().split('\n').map(l => l.split('=')));
+  const env = Object.fromEntries(fs.readFileSync(path.join(__dirname, '.gateway' + SLOT, 'env'), 'utf8').trim().split('\n').map(l => l.split('=')));
   await page.locator('input[name=username]').fill(env.GATEWAY_ADMIN_USERNAME); await page.keyboard.press('Enter');
   await page.locator('input[name=password]').fill(env.GATEWAY_ADMIN_PASSWORD); await page.keyboard.press('Enter');
 }
@@ -145,4 +147,4 @@ async function run(suite, tests, setup) {
   if (!n) { console.log(`${suite}: no test ran`); bad = 1; }
   process.exitCode = bad ? 1 : 0;
 }
-module.exports = { BASE, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits, leave, drop };
+module.exports = { BASE, GATEWAY, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits, leave, drop };
