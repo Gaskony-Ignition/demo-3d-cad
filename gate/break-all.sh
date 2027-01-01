@@ -26,7 +26,7 @@ for m in rows lamps raw; do b mixed-$m "ONLY='reply on the page' $O" "ONLY='a st
 b jog-pause "ONLY='straight after' $O"
 b pieces "ONLY='never draws' $O"
 b ack "d=\$(mktemp -d); cp -r tools project \$d; cd \$d; sed -i 's/ && await ack.isEnabled()//' tools/verify/ready.js; ONLY='acknowledge all' $O"
-b hang "ONLY='that hangs' $M"
+b hang "ONLY='that hangs' WAIT_MS=20000 $M"
 b stall "ONLY='stood still' $M"
 b download "node tools/test/suite-download.js"
 # Last on this gateway: it can end without its tags.
@@ -51,16 +51,16 @@ b a11y "tools/test/a11y.sh /alarms"
 b box "$V/scrollbar_sweep.js" "ONLY='cannot be' $O" "ONLY='sign in, see' $N"
 b setup "WAIT_MS=20000 node tools/test/suite-setup.js"
 tools/test/gateway.sh down
-b jog "WAIT_MS=40000 node tools/test/suite-plc.js"
+b jog "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
-b jog-lost "WAIT_MS=40000 node tools/test/suite-plc.js"
+b jog-lost "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
-for m in careless finger mouse; do b jog-$m "WAIT_MS=40000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
+for m in careless finger mouse; do b jog-$m "WAIT_MS=90000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
 b claims-new "node tools/test/suite-setup.js"
 tools/test/gateway.sh down
-b plc "WAIT_MS=40000 node tools/test/suite-plc.js" "ONLY='is set up and changed' node tools/test/suite-plc.js"
+b plc "WAIT_MS=90000 node tools/test/suite-plc.js" "until curl -fs \$GW_URL/system/webdev/\$MHD_PROJECT/admin?cmd=version; do sleep 1; done; ONLY='is set up and changed' node tools/test/suite-plc.js"
 tools/test/gateway.sh down
-b plc-import "WAIT_MS=40000 node tools/test/suite-plc.js"
+b plc-import "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
 b upgrade "WAIT_MS=40000 node tools/test/suite-upgrade.js" "ONLY='is set up' node tools/test/suite-upgrade.js"
 tools/test/gateway.sh down

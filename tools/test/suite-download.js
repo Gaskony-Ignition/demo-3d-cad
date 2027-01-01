@@ -47,7 +47,7 @@ for n, d in files.items():
 print(json.dumps(out))`, from], { encoding: 'utf8', maxBuffer: 1e8 }));
 // The project under test as it was given to the gateway: the zip, or the working tree as the gateway script copies it.
 function built() {
-  if (process.env.ZIP) return contents(process.env.ZIP);
+  if (process.env.UNDER_TEST) return contents(process.env.UNDER_TEST);
   const to = fs.mkdtempSync(path.join(os.tmpdir(), 'built-'));
   execFileSync('bash', ['-c', `git ls-files -z project | xargs -0 cp --parents -t "$1" && { [ "$2" != edge ] || tools/edge-build.sh "$1/project" >/dev/null; }`, '-', to, EDGE ? 'edge' : ''], { cwd: ROOT });
   const out = contents(path.join(to, 'project')); fs.rmSync(to, { recursive: true }); return out;

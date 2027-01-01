@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 suite=${1:?suite}; zip=${2:-}
-[ -z "$zip" ] || { ZIP=$(realpath "$zip"); export ZIP; }
+[ -z "$zip" ] || { UNDER_TEST=$(realpath "$zip"); export UNDER_TEST; }   # not $ZIP, which the zip program takes for its own options
 edition=standard; case $suite in edge|*-edge) edition=edge ;; esac
 # These start from a published version, 1.19.3 or the one in the suite's name; the zip, or the working tree, goes over it.
 FROM=1.19.3; case $suite in *1204*) FROM=1.20.4 ;; esac; export FROM

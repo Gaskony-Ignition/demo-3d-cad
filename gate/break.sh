@@ -13,7 +13,7 @@ git ls-files -z project | xargs -0 cp --parents -t "$tmp"
 python3 gate/break.py "$batch" "$tmp/project"
 [ $edition = standard ] || tools/edge-build.sh "$tmp/project"
 (cd "$tmp/project" && zip -qr ../broken.zip .)
-[ $batch != download ] || export ZIP=$tmp/broken.zip
+[ $batch != download ] || export UNDER_TEST=$tmp/broken.zip
 case $batch in
   # The first run needs a gateway that has never been set up, the upgrade one with the published version.
   setup|claims-new) tools/test/gateway.sh down; tools/test/gateway.sh up standard "$tmp/broken.zip" ;;

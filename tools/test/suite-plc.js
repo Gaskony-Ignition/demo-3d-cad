@@ -197,8 +197,8 @@ L.run('plc', [
     await L.setTags(OK);
   }],
   ['jog by finger ends when the browser dies under it', async b => {
-    const own = await require('playwright').chromium.launch(), p = await manual(EDGE ? b : own), f = await finger(p); await f.press('JogUp');
-    const cdp = await p.context().newCDPSession(p); cdp.send('Page.crash').catch(() => {}); await ended('the page crashed'); await own.close(); L.drop();
+    const own = await require('playwright').chromium.launch(), p = await manual(EDGE ? b : own);
+    try { const f = await finger(p); await f.press('JogUp'); const cdp = await p.context().newCDPSession(p); cdp.send('Page.crash').catch(() => {}); await ended('the page crashed'); } finally { await own.close(); L.drop(); }
   }],
   ['jog ends after 30 s, whoever holds the button', async b => {
     const p = await manual(b); await press(p, 'JogUp'); const t = Date.now();
@@ -215,8 +215,8 @@ L.run('plc', [
   ['jog ends when its page is left, and when it is closed', async b => {
     let p = await manual(b); await press(p, 'JogUp'); await p.goto('about:blank'); await ended('the page was left');
     // A browser that dies says nothing to anybody.
-    const own = await require('playwright').chromium.launch(); p = await manual(EDGE ? b : own); await press(p, 'JogDown');
-    const cdp = await p.context().newCDPSession(p); cdp.send('Page.crash').catch(() => {}); await ended('the page crashed'); await own.close(); L.drop();
+    const own = await require('playwright').chromium.launch(); p = await manual(EDGE ? b : own);
+    try { await press(p, 'JogDown'); const cdp = await p.context().newCDPSession(p); cdp.send('Page.crash').catch(() => {}); await ended('the page crashed'); } finally { await own.close(); L.drop(); }
   }],
   ['a restart of the gateway writes nothing to the PLC', async () => {
     await L.leave(); await bitsOff(); await L.setTags(Object.fromEntries(NAMES.map(t => [plc(t), POINTED[t][1]])));
