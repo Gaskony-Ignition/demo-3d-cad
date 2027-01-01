@@ -300,7 +300,7 @@ test('Setup shows the answer to what was asked last, whatever ends last', async 
 });
 test('Setup never draws parts of two answers, however slow the gateway', async b => {
   const p = await open(b, '/setup'), names = ['Msg', 'RawBox/Raw']; for (let i = 0; i < 8; i++) for (const k of 'LNS') names.push(`R${i}/${k}`);
-  await panel.answer(p, /^check -> /);
+  await press(p, 'Setup', INSTALL + 'Check'); await panel.answer(p, /^check -> /);      // pressed: on Edge the page still has an older answer
   // Every frame the browser paints is looked at, and each new look of the panel kept.
   await p.evaluate(ids => { let last = ''; window.__drawn = []; const look = () => {
     const e = ids.map(i => document.querySelector(`[data-component-path="${i}"]`)), c = getComputedStyle(e[0]);

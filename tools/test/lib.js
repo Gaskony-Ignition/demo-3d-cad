@@ -90,6 +90,13 @@ const comp = (page, view, names, popup) =>
   page.locator(`[data-component-path="${popup ? 'P' + popup : 'C'}.0:${pathOf(view, names)}"]`);
 
 const EDGE = process.env.EDITION === 'edge';
+// Perspective forgets a view 15 s after its page was left, by the view's name: one of the same name that the same session loads by
+// address at that very moment is forgotten with it, and no press on it arrives (gate/flakes.md). So no page is loaded then.
+function awayFromForgetting(page) {
+  const left = {}, go = page.goto.bind(page), at = u => u.replace(/[?#].*/, '').replace(/\/$/, ''); let now = '';
+  page.on('framenavigated', f => { if (f === page.mainFrame() && at(f.url()) !== now) { left[now] = Date.now(); now = at(f.url()); } });
+  page.goto = async (u, o) => { const ago = Date.now() - (left[at(u)] || 0); if (ago > 11000 && ago < 19000) await new Promise(r => setTimeout(r, 19000 - ago)); return go(u, o); };
+}
 let held = null;
 async function open(browser, route, size = [1366, 640]) {
   // Edge allows one Perspective session, and a closed browser holds it for a minute or
@@ -97,6 +104,7 @@ async function open(browser, route, size = [1366, 640]) {
   let page = EDGE && held && !held.isClosed() ? held : null;
   if (!page) {
     page = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
+    awayFromForgetting(page);
     if (EDGE) { held = page; page.close = async () => {}; }
   }
   await page.setViewportSize({ width: size[0], height: size[1] });

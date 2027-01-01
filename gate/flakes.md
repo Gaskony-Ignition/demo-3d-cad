@@ -1,5 +1,24 @@
 # Flakes
 
+**A press on Edge that never arrived**, once, in the `upgrade-1204-edge` suite on commit `ffdad07`, and in 2 of 15 runs made to find it:
+
+```text
+FAIL  after it the buttons work, and the line fills a pallet to the user's four layers: tag Line/Mode = Manual: not within 20 s (last: "Line/Mode is Auto")
+```
+
+The browser sent the press of TAKE MANUAL, and the gateway's log says what became of it:
+
+```text
+[p.ClientSession] View 'Machine/Manual@C' restarted but missing from session.
+[p.ClientSession] Received event for missing view "Machine/Manual@C"
+```
+
+Perspective forgets a view about 15 s after its page was left. When the same session loads a view of the same name by its address at that
+moment, the new one is forgotten too: the page looks alive and no press on it arrives. Edge has one session, so there the suites load
+page after page in it. Shown by leaving Manual for 13 to 16.5 s and loading it again, on both versions: 9 of 50 views gone with the
+published 1.20.4, 7 of 50 with 1.21.0, all of them between 14.6 and 15.3 s. It is Ignition 8.3.10's own, and loading the page again
+mends it. `tools/test/lib.js` now loads no page by address 11 to 19 s after it was left.
+
 **The HD status ring was counted two pixels short**, once, in the `colours` suite on commit `771623f`:
 
 ```text
