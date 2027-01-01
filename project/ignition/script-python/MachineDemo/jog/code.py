@@ -1,6 +1,7 @@
 """
-Hold-to-run jog of the lift. The bits may be a PLC's: a jog that was started is always ended,
-whatever the tags read and whether the simulation is on or off.
+Hold-to-run jog of the lift, by mouse, finger or pen. The bits may be a PLC's: a jog that was started is
+always ended, whatever the tags read and whether the simulation is on or off; and nothing but a press and
+the end of its own jog writes them. When in doubt the lift stays still.
 """
 
 from java.lang import Boolean, Object, String, System as JSystem, Throwable
@@ -54,20 +55,33 @@ def _button(component):
 
 
 def _clear():
-	"""Write both bits False without reading them first; return what was refused, as text."""
+	"""Write both bits False without reading them first; return what was refused or failed, as text."""
 	# A PLC tag reads its old value until the next poll, so what it reads now decides nothing.
-	quals = system.tag.writeBlocking([P.tag(b) for b in BITS], [False, False])
+	try:
+		quals = system.tag.writeBlocking([P.tag(b) for b in BITS], [False, False])
+	except (Exception, Throwable) as e:
+		# Nobody knows what arrived: the same as refused, so it is tried again.
+		return ["%s: the write failed, %s" % (" and ".join(BITS), e)]
 	return ["%s: %s" % (b, q) for b, q in zip(BITS, quals) if not q.isGood()]
 
 
-def start(component, direction):
-	"""Start a jog for the page component is on: direction 1 is up, -1 is down."""
+def start(component, direction, event):
+	"""A press on a jog button: start a jog for the page component is on, 1 is up and -1 is down.
+
+	event: the button's onPointerDown, which a mouse, a finger and a pen all give."""
 	key = _key(component)
 	pressed = JSystem.currentTimeMillis()
 	_lock(key).lock()
 	try:
-		if pressed - (_store("released").get(_button(component)) or 0) < AFTER_RELEASE_MS:
+		if _held().containsKey(key):
+			# A second finger or button, or a jog whose end was refused: end it, and start nothing.
+			_stop(key, "something else was pressed")
 			return
+		if event.button != 0 or not event.isPrimary or not component.props.enabled or _released(component, pressed, event):
+			return
+		if [k for k in list(_held().keySet()) if (_held().get(k) or {}).get("ending")]:
+			raise P.NotDone("An earlier jog has not been cleared yet. It is tried again twice a second. "
+			                "Use the machine's own stop.")
 		# Noted before the bit is written, so there is no moment when it is on and nobody knows.
 		_held().put(key, {"since": pressed, "ending": ""})
 		try:
@@ -79,30 +93,44 @@ def start(component, direction):
 		_lock(key).unlock()
 
 
-def stop(component):
-	"""End the jog. Clears both bits every time; raise NotDone if they refuse and a jog was under way."""
-	key = _key(component)
-	_store("released").put(_button(component), JSystem.currentTimeMillis())
-	_stop(key, "the button was let go")
+def _released(component, pressed, event):
+	"""Whether the button was let go just before this press, or after it: its release may have been the quicker one."""
+	last = _store("releases").get(_button(component))
+	return last is not None and (pressed - last["at"] < AFTER_RELEASE_MS or
+	                             0 <= last["stamp"] - event.timeStamp < HOLD_MAX_S * 1000)
 
 
-def _stop(key, why):
-	_lock(key).lock()
-	try:
-		under_way = _held().containsKey(key)
-		bad = _end(key, why)
-	finally:
-		_lock(key).unlock()
-	if bad and under_way:
-		raise P.NotDone("The jog bit could not be cleared: %s. It is tried again twice a second. "
-		                "Use the machine's own stop." % "; ".join(bad))
+def stop(component, event):
+	"""End this page's jog, if it has one. Raise NotDone if the bits refuse to be cleared."""
+	# A pointer that only passes over the button leaves it with nothing pressed.
+	if event.buttons or event.type != "pointerleave":
+		_store("releases").put(_button(component), {"at": JSystem.currentTimeMillis(), "stamp": event.timeStamp})
+	_stop(_key(component), "the button was let go")
+
+
+def other(component, event):
+	"""Something was pressed on the page: a second finger or another mouse button ends its jog."""
+	# Only a pointer event says whether it is the first finger; a mouse event does not.
+	if event.button != 0 or not getattr(event, "isPrimary", True):
+		_stop(_key(component), "a second finger or button was pressed")
 
 
 def lost(component):
-	"""End the jog if this page has one: its button was greyed out, or its view was closed."""
-	key = _key(component)
-	if _held().containsKey(key):
-		_stop(key, "its button was greyed out, or its view was closed")
+	"""End this page's jog, if it has one: its button was greyed out, or its view was closed."""
+	_stop(_key(component), "its button was greyed out, or its view was closed")
+
+
+def _stop(key, why):
+	"""End the jog of a page that has one; of a page that has none, write nothing."""
+	# Looked up under the lock: a press that is being written has noted its jog by the time this gets in.
+	_lock(key).lock()
+	try:
+		bad = _end(key, why) if _held().containsKey(key) else []
+	finally:
+		_lock(key).unlock()
+	if bad:
+		raise P.NotDone("The jog bit could not be cleared: %s. It is tried again twice a second. "
+		                "Use the machine's own stop." % "; ".join(bad))
 
 
 def _end(key, why):
@@ -143,10 +171,10 @@ def watch():
 def _forget():
 	"""Drop the notes of pages that have not touched a jog button for an hour."""
 	old = JSystem.currentTimeMillis() - 3600000
-	for button in list(_store("released").keySet()):
+	for button in list(_store("releases").keySet()):
 		key = button.rsplit(" ", 1)[0]
-		if _store("released").get(button) < old and not _held().containsKey(key):
-			_store("released").remove(button)
+		if _store("releases").get(button)["at"] < old and not _held().containsKey(key):
+			_store("releases").remove(button)
 			_store("locks").remove(key)
 
 

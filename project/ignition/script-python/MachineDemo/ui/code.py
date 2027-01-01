@@ -311,14 +311,19 @@ def _stopMotion():
 	P.act(dict((p, False) for p in paths))
 
 
-def jogStart(component, direction):
-	"""Start a hold-to-run jog: direction 1 is up, -1 is down."""
-	_do(MachineDemo.jog.start, component, direction)
+def jogStart(component, direction, event):
+	"""A press on a hold-to-run jog button: direction 1 is up, -1 is down."""
+	_do(MachineDemo.jog.start, component, direction, event)
 
 
-def jogStop(component):
+def jogStop(component, event):
 	"""The jog button was let go, or the pointer left it."""
-	_do(MachineDemo.jog.stop, component)
+	_do(MachineDemo.jog.stop, component, event)
+
+
+def jogOther(component, event):
+	"""Anything pressed on the page, which ends a jog if it is a second finger or button."""
+	_do(MachineDemo.jog.other, component, event)
 
 
 def jogLost(component):
