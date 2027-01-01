@@ -74,6 +74,16 @@ async function acknowledgeAll(page, ms = 40000) {
   return true;
 }
 
+// Perspective forgets a view 15 s after its page was left, by the view's name: one of the same name that the same session loads by
+// address at that very moment is forgotten with it, and no press on it arrives (gate/flakes.md). So no page is loaded then.
+function awayFromForgetting(page) {
+  if (page.__away) return; page.__away = true;
+  const left = {}, go = page.goto.bind(page), at = u => u.replace(/[?#].*/, '').replace(/\/$/, ''); let now = '';
+  page.on('framenavigated', f => { if (f === page.mainFrame() && at(f.url()) !== now) { left[now] = Date.now(); now = at(f.url()); } });
+  page.goto = async (u, o) => { const ago = Date.now() - (left[at(u)] || 0); if (/perspective\/client/.test(u) && ago > 11000 && ago < 19000) await new Promise(r => setTimeout(r, 19000 - ago)); return go(u, o); };
+}
+
+// Every page of a browser that is watched keeps away from that moment.
 // Collects every page error and console error of every page this browser opens.
 //   const errors = watch(browser);  ...  errors.check()  throws if there were any
 // errors.expect(/pattern/) lets one kind through, for a test that causes it on purpose;
@@ -83,6 +93,7 @@ function watch(browser) {
   const listen = c => {
     if (c.__watched) return;
     c.__watched = true;
+    c.pages().forEach(awayFromForgetting); c.on('page', awayFromForgetting);
     c.on('weberror', e => seen.push('page error: ' + e.error().message));
     c.on('console', m => { if (m.type() === 'error') seen.push(`console: ${m.text()} (${m.location().url.replace(/\?.*/, '')})`); });
   };

@@ -42,7 +42,17 @@ Perspective forgets a view about 15 s after its page was left. When the same ses
 moment, the new one is forgotten too: the page looks alive and no press on it arrives. Edge has one session, so there the suites load
 page after page in it. Shown by leaving Manual for 13 to 16.5 s and loading it again, on both versions: 9 of 50 views gone with the
 published 1.20.4, 7 of 50 with 1.21.0, all of them between 14.6 and 15.3 s. It is Ignition 8.3.10's own, and loading the page again
-mends it. `tools/test/lib.js` now loads no page by address 11 to 19 s after it was left.
+mends it. No suite now loads a page by address 11 to 19 s after it was left (`tools/verify/ready.js`).
+
+The `scroll` suite met what is very likely the same on commit `adc2918`, before it kept away from that moment too. It comes back to the 3D
+page after five others, some 15 s later, and the Geometry button it pressed did nothing. The gateway's log was not kept, so this one is
+concluded from the times and not seen:
+
+```text
+locator.waitFor: Timeout 30000ms exceeded.
+  - waiting for getByText('Case (mm)').first() to be visible
+    34 × locator resolved to hidden <span>Case (mm)</span>
+```
 
 **The HD status ring was counted two pixels short**, once, in the `colours` suite on commit `771623f`:
 
