@@ -2,10 +2,12 @@ CAD: IN PROGRESS
 
 # 1.21.0, work in progress
 
-**State.** Started from main. Product and tests are on `cloud/next-1210`; the release candidate will be on `cloud/rc-1.21.0`.
+**State.** Product, tests and documents are finished on `cloud/next-1210` at `ffdad07`. The whole gate is running at that commit.
+The release candidate will be on `cloud/rc-1.21.0`.
 
 ## RESUME
 
-1. `cloud/next-1210` holds the finished steps, one commit each.
-2. The gate: `docs/TESTING.md` has the suites, `gate/run-all.sh` runs them, `gate/break-all.sh` shows that they can fail.
-3. Nothing has passed the whole gate yet.
+1. The gate: `MARK=<marker> A11Y_CHECK=<checker> LANES=3 gate/run-all.sh`, about 40 minutes on 4 cores. Suites are in `docs/TESTING.md`.
+2. Then `gate/break-all.sh`, in parts side by side: give each part its own `$TEST_SLOT`, `$OUT` and batches.
+3. Then `tools/package.sh`, and on `cloud/rc-1.21.0` both zips, their SHA256, `gate/GATE.md` and `gate/breaks.md`.
+4. Any change to product or tests means the whole gate again.
