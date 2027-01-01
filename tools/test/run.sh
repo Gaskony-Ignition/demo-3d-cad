@@ -5,12 +5,13 @@
 #   tools/test/run.sh <suite> [<zip>]
 #
 # Suites: operator, nav, models, routes, scene, colours, look, scroll, a11y, edge, upgrade,
-# upgrade-edge, plc, plc-edge.
+# upgrade-edge, plc, plc-edge, download, download-edge.
 # Without a zip the working tree is what runs; with one, that release zip is.
 # $KEEP=1 leaves the gateway up.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 suite=${1:?suite}; zip=${2:-}
+[ -z "$zip" ] || { ZIP=$(realpath "$zip"); export ZIP; }
 edition=standard; case $suite in edge|*-edge) edition=edge ;; esac
 # These start from the published 1.19.3; the zip, or the working tree, goes over it.
 case $suite in upgrade*|plc*) export NEW_ZIP=${zip:+$(realpath "$zip")}; zip=$(tools/test/gateway.sh published 1.19.3 $edition) ;; esac
@@ -29,7 +30,7 @@ v=tools/verify
 case $suite in upgrade*) node tools/test/suite-upgrade.js; exit ;; plc*) node tools/test/suite-plc.js; exit ;; esac
 node tools/test/suite-setup.js
 case $suite in
-  operator|nav|models|routes) node "tools/test/suite-$suite.js" ;;
+  operator|nav|models|routes|download*) node "tools/test/suite-${suite%-edge}.js" ;;
   # What the 3D page is built from, and what every page reads in.
   scene)   together "node $v/scene_parity.js" "node $v/scene_document_mode.js"
            together "node $v/nav_fit.js" "node $v/md_vars_check.js" "node $v/contrast_sweep.js" ;;

@@ -9,12 +9,14 @@ const ROOT = path.join(__dirname, '..', '..');
 const NEW = process.env.NEW_ZIP ? [process.env.NEW_ZIP] : [];       // none: the working tree
 const gateway = (...args) => execFileSync(path.join(ROOT, 'tools/test/gateway.sh'), args, { cwd: ROOT, encoding: 'utf8' }).trim();
 
-module.exports = async function over(b) {
+module.exports = over;
+module.exports.importProject = importProject;
+async function over(b) {
   if (process.env.EDITION === 'edge') { await L.leave(); gateway('deploy', ...NEW); } else await importProject(b, gateway('zip', ...NEW));
   const meta = NEW.length ? execFileSync('unzip', ['-p', NEW[0], 'project.json'], { encoding: 'utf8' }) : fs.readFileSync(path.join(ROOT, 'project', 'project.json'), 'utf8');
   const want = JSON.parse(meta).title.match(/v([\d.]+)/)[1];
   await L.until(`version ${want}`, async () => { const v = (await L.json('admin?cmd=version')).version; if (v !== want) throw new Error(v); return true; }, 60000, 500);
-};
+}
 
 // Config, Platform, Projects, Import Project, as on the gateway's own page.
 async function importProject(b, zip) {

@@ -96,8 +96,12 @@ def start(component, direction, event):
 def _released(component, pressed, event):
 	"""Whether the button was let go just before this press, or after it: its release may have been the quicker one."""
 	last = _store("releases").get(_button(component))
-	return last is not None and (pressed - last["at"] < AFTER_RELEASE_MS or
-	                             0 <= last["stamp"] - event.timeStamp < HOLD_MAX_S * 1000)
+	if last is None:
+		return False
+	ago = pressed - last["at"]
+	# The browser's own clock says which came first. It counts from when the page was loaded: a page that is
+	# younger than the last release was loaded again since, and its times say nothing about that release.
+	return ago < AFTER_RELEASE_MS or ago < event.timeStamp <= last["stamp"]
 
 
 def stop(component, event):

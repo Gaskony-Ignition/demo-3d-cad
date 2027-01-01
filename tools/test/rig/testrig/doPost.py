@@ -18,6 +18,40 @@ def doPost(request, session):
 		P = MachineDemo.plant
 		if body.get('everyAlarm'):
 			return {'json': {'ok': True, 'result': [unicode(e.getSource()) for e in system.alarm.queryStatus()]}}
+		if 'jogWritesFail' in body:
+			# The jog's own tag writes throw, as they do when a provider goes away under them, until told otherwise.
+			J = MachineDemo.jog
+			class Broken(object):
+				def __getattr__(self, name):
+					return getattr(system, name)
+			class Tag(object):
+				def __getattr__(self, name):
+					return getattr(system.tag, name)
+				def writeBlocking(self, *args):
+					raise Exception('the write was lost')
+			broken = Broken()
+			broken.tag = Tag()
+			J.system = broken if body['jogWritesFail'] else system
+		if body.get('jogOvertaken'):
+			# The gateway runs a quick press and its release in the wrong order, and the press a good while later.
+			class Thing(object):
+				def __init__(self, **kw):
+					self.__dict__.update(kw)
+			from java.lang import Thread
+			button = Thing(session=Thing(props=Thing(id='00000000-0000-0000-0000-000000000000')), page=Thing(props=Thing(pageId='test')),
+				meta=Thing(name='JogUp'), props=Thing(enabled=True))
+			MachineDemo.jog.stop(button, Thing(type='pointerup', buttons=0, timeStamp=2000.0))
+			Thread.sleep(400)
+			MachineDemo.jog.start(button, 1, Thing(button=0, isPrimary=True, timeStamp=body['jogOvertaken']))
+			on = P.read([body['bit']])[0]
+			MachineDemo.jog.lost(button)
+			return {'json': {'ok': True, 'result': on}}
+		if body.get('addUser'):
+			name, password = body['addUser']
+			user = system.user.getNewUser('default', name)
+			user.set(user.Password, password)
+			r = system.user.addUser('default', user)
+			return {'json': {'ok': not r.getErrors(), 'error': unicode(list(r.getErrors())), 'result': None}}
 		if body.get('scan'):
 			system.project.requestScan()
 		if body.get('stamps'):

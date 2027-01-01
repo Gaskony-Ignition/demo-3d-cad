@@ -51,6 +51,18 @@ const manual = async b => {
 };
 // A press within a quarter of a second of a release does not start a jog: MachineDemo.jog.
 const press = async (p, n) => { await comp(p, 'Manual', LIFT + n).hover(); await new Promise(r => setTimeout(r, 400)); await p.mouse.down(); await tagIs(BIT[n], true); };
+const rest = ms => new Promise(r => setTimeout(r, ms));
+// A finger, as the browser's own touch input: what is a scroll or a cancelled touch is decided by the browser.
+async function finger(p) {
+  const c = await p.context().newCDPSession(p); await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const send = (type, ...touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints }).catch(() => {}); let at;
+  const f = { middle: async n => { const b = await comp(p, 'Manual', LIFT + n).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; },
+    down: async n => { at = { ...await f.middle(n), id: 0 }; await send('touchStart', at); },
+    press: async n => { await rest(400); await f.down(n); await tagIs(BIT[n], true); },
+    to: async (x, y) => { for (const k of [0.25, 0.5, 0.75, 1]) await send('touchMove', { x: at.x + (x - at.x) * k, y: at.y + (y - at.y) * k, id: 0 }); },
+    second: q => send('touchStart', at, { ...q, id: 1 }), lift: () => send('touchEnd'), cancel: () => send('touchCancel') };
+  return f;
+}
 const ended = async (what, ms = 4000) => { for (const n of Object.keys(BIT)) await until(`${n} cleared: ${what}`, async () => await tag(BIT[n]) === false, ms); };
 const released = p => p.mouse.up().catch(() => {});
 
@@ -124,6 +136,68 @@ L.run('plc', [
     await press(p, 'JogDown'); await lock(true); await released(p);
     await p.locator('#popup-notDone').getByText('could not be cleared').waitFor(); if (await tag(BIT.JogDown) !== true) throw new Error('the write was not refused: nothing was proved');
     await lock(false); await ended('tried again');
+  }],
+  ['a release the PLC refuses is not forgotten when the other direction is pressed', async b => {
+    const p = await manual(b), lock = on => rig({ configure: { parent: 'MyPlc', tags: [{ name: 'JogDown', readOnly: on }] } }), pop = p.locator('#popup-notDone');
+    const shut = async () => { await pop.getByText('could not be cleared').waitFor(); await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); };
+    await press(p, 'JogDown'); await lock(true); await released(p); await shut();
+    await comp(p, 'Manual', LIFT + 'JogUp').hover(); await rest(400); await p.mouse.down(); await pop.getByText('could not be cleared').waitFor();
+    if (await tag(BIT.JogUp) !== false) throw new Error('up was started while down could not be stopped');
+    // The button is still held: it is not its release that clears the other bit.
+    await lock(false); await ended('the refused one, tried again'); await released(p);
+  }],
+  ['a release whose write fails outright is tried again until it is taken', async b => {
+    const p = await manual(b); await press(p, 'JogUp'); await rig({ jogWritesFail: true });
+    try { await released(p); await p.locator('#popup-notDone').getByText('could not be cleared').waitFor(); if (await tag(BIT.JogUp) !== true) throw new Error('the write did not fail: nothing was proved'); }
+    finally { await rig({ jogWritesFail: false }); }
+    await ended('tried again');
+  }],
+  ['a press that the gateway gets to after its own release starts nothing', async () => {
+    await bitsOff(); await L.setTags(OK);
+    if ((await rig({ jogOvertaken: 2100, bit: BIT.JogUp })).result !== true) throw new Error('a press after the release did not start: nothing is proved');
+    await ended('the proof'); if ((await rig({ jogOvertaken: 1900, bit: BIT.JogUp })).result !== false) throw new Error('a press from before the release started a jog');
+  }],
+  ['a page that is loaded again takes the first press', async b => {
+    const p = await manual(b); for (let i = 0; i < 2; i++) { await rest(4000); await press(p, 'JogUp'); await released(p); await ended('let go'); await p.reload(); await L.settled(p); await comp(p, 'Manual', 'Banner/Sim/SimMt').click();
+      await until('JOG to be enabled', () => comp(p, 'Manual', LIFT + 'JogUp').isEnabled()); await press(p, 'JogUp'); await released(p); await ended('let go after the reload'); }
+  }],
+  ['the mouse passing over JOG, and its other buttons, write nothing', async b => {
+    const p = await manual(b), j = n => comp(p, 'Manual', LIFT + n);
+    // Another session's jog is under way.
+    await L.setTags({ [BIT.JogUp]: true }); const before = (await rig({ stamps: Object.values(BIT) })).result.join();
+    const same = async what => { await rest(700); const now = await L.tags(Object.values(BIT)); if (now.join() !== 'true,false' || (await rig({ stamps: Object.values(BIT) })).result.join() !== before) throw new Error(`${what}: the bits are ${now}, and were written`); };
+    for (let i = 0; i < 3; i++) for (const n of Object.keys(BIT)) { await j(n).hover(); await rest(60); await p.mouse.move(5, 5); } await same('the mouse passed over');
+    for (const button of ['right', 'middle']) for (const n of Object.keys(BIT)) { await j(n).hover(); await rest(400); await p.mouse.down({ button }); await same(`the ${button} button on ${n}`); await p.mouse.up({ button }); await same(`the ${button} button let go on ${n}`); }
+    await bitsOff();
+  }],
+  ['a second mouse button ends a jog, and so does letting go of the first', async b => {
+    const p = await manual(b); await press(p, 'JogUp'); await p.mouse.down({ button: 'right' }); await ended('the right button as well');
+    await p.mouse.up({ button: 'right' }); await rest(600); if (await tag(BIT.JogUp)) throw new Error('it started again'); await released(p);
+  }],
+  ['jog by finger: held it goes on, lifted it ends', async b => {
+    const p = await manual(b), f = await finger(p);
+    for (const n of Object.keys(BIT)) { await f.press(n); await rest(3000); if (await tag(BIT[n]) !== true) throw new Error(n + ' ended by itself'); await f.lift(); await ended('lifted');
+      await rest(700); if (await tag(BIT[n])) throw new Error(n + ' started again by itself'); }
+  }],
+  ['jog by finger ends when it slides off, when a second one comes down, and when the touch is cancelled', async b => {
+    const p = await manual(b), f = await finger(p);
+    for (const n of Object.keys(BIT)) {
+      const other = n === 'JogUp' ? 'JogDown' : 'JogUp', at = await f.middle(n);
+      for (const [what, act] of [['slid off upwards', () => f.to(at.x, at.y - 70)], ['slid off onto the other button', async () => { const o = await f.middle(other); await f.to(o.x, o.y); }],
+        ['a second finger on the other button', async () => f.second(await f.middle(other))], ['a second finger on the same button', () => f.second({ x: at.x + 60, y: at.y })], ['a second finger elsewhere', () => f.second({ x: 200, y: 400 })],
+        ['the touch cancelled', () => f.cancel()]]) {
+        await f.press(n); await act(); await ended(`${n}, ${what}`); await rest(600); if ((await L.tags(Object.values(BIT))).some(Boolean)) throw new Error(`${n}, ${what}: a jog started again`); await f.lift(); await rest(500);
+      }
+    }
+  }],
+  ['a finger on a greyed-out JOG starts nothing', async b => {
+    const p = await manual(b), f = await finger(p); await L.setTags({ 'Safety/GuardsClosed': false }); await until('JOG to be greyed out', () => comp(p, 'Manual', LIFT + 'JogUp').isDisabled());
+    for (const n of Object.keys(BIT)) { await f.down(n); await rest(1000); if (await tag(BIT[n])) throw new Error(n + ' started with the guard open'); await f.lift(); await rest(300); }
+    await L.setTags(OK);
+  }],
+  ['jog by finger ends when the browser dies under it', async b => {
+    const own = await require('playwright').chromium.launch(), p = await manual(EDGE ? b : own), f = await finger(p); await f.press('JogUp');
+    const cdp = await p.context().newCDPSession(p); cdp.send('Page.crash').catch(() => {}); await ended('the page crashed'); await own.close(); L.drop();
   }],
   ['jog ends after 30 s, whoever holds the button', async b => {
     const p = await manual(b); await press(p, 'JogUp'); const t = Date.now();

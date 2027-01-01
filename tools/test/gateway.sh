@@ -80,7 +80,8 @@ case "${1:-}" in
     gather "$(cat $STATE/edition)" "${2:-}"; rm -f $STATE/import.zip
     (cd "$src" && zip -qr - .) > $STATE/import.zip; rm -rf "$src"; echo "$PWD/$STATE/import.zip" ;;
   published)
-    f=Machine_HMI_Demo$([ "$3" != edge ] || echo _Edge)-$2.zip; to=tools/test/.published; mkdir -p $to
+    case $2 in 1.19.*) f=Machine_HMI_Demo v= ;; *) f=3D_CAD_Demo v=v ;; esac   # the zips were renamed after 1.19
+    f=$f$([ "$3" != edge ] || echo _Edge)-$v$2.zip; to=tools/test/.published; mkdir -p $to
     [ -s "$to/$f" ] || { curl -fsSL -o "$to/$f.part" "https://github.com/Gaskony-Ignition/demo-3d-cad/releases/download/v$2/$f" && mv "$to/$f.part" "$to/$f"; }
     grep -E "  $f\$" tools/test/published.sha256 | (cd $to && sha256sum -c --quiet - >&2)
     echo "$PWD/$to/$f" ;;

@@ -133,6 +133,16 @@ test('3d the page says what is wrong: fault, stale data, no gateway', async b =>
 const seenCad = f => f.waitForFunction(() => window.__cad && document.getElementById('boot') && getComputedStyle(document.getElementById('boot')).display === 'none' || window.__cad && !document.getElementById('boot'), null, { timeout: 60000 });
 async function viewer(b, q = '') { const p = await b.newPage({ viewport: { width: 1100, height: 560 } }); await p.goto(web('cadview' + q)); await seenCad(p); return p; }
 const partAt = (p, n) => p.evaluate(x => window.__cad.screenPoint(x), n);
+test('3d a gateway that hangs is called stopped data within 15 s, on an open page and on a new one', async b => {
+  const p = await cell(b), stopped = (q, ms) => until('data has stopped', async () => /data has stopped/.test(await q.locator('#linktext').innerText()), ms);
+  await until('live', async () => /^live from/.test(await p.locator('#linktext').innerText()));
+  // The question arrives and is never answered; the connection stays open.
+  const asked = [], hang = q => q.route(/admin\?cmd=state/, () => { asked.push(Date.now()); });
+  await hang(p); await stopped(p, 15000);
+  if (asked.length > 3) throw new Error(`the page put ${asked.length} questions to a gateway that had not answered the first`);
+  await p.unrouteAll({ behavior: 'ignoreErrors' }); await until('live again', async () => /^live from/.test(await p.locator('#linktext').innerText()), 15000);
+  const q = await b.newPage({ viewport: { width: 900, height: 500 } }); await hang(q); await q.goto(web('cell3d')); await stopped(q, 15000);
+});
 test('cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel', async b => {
   const p = await viewer(b); const pos = () => partAt(p, 'wrist3');
   const shifts = async (what, act) => { const a = await pos(); await act(); await until(what, async () => { const n = await pos(); return Math.hypot(n.x - a.x, n.y - a.y) > 8; }); };

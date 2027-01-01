@@ -59,6 +59,21 @@ const painting = (frame, on) => frame.evaluate(o => {
   }
 }, on);
 
+// Acknowledges everything on the Alarms page the browser is on. True once the page counts nothing unacknowledged.
+// The table keeps rows ticked that are acknowledged already, and then shows an Acknowledge button that is greyed
+// out: the rows are ticked afresh until the button can be pressed.
+async function acknowledgeAll(page, ms = 40000) {
+  const none = () => page.getByText('UNACKED 0', { exact: true }).isVisible();
+  for (const end = Date.now() + ms; !await none();) {
+    if (Date.now() > end) return false;
+    const ack = page.getByRole('button', { name: 'Acknowledge', exact: true });
+    if (await ack.isVisible() && await ack.isEnabled()) await ack.click({ timeout: 2000 }).catch(() => {});
+    else await page.locator('.alarmStatusTable [data-column-id="select"] label').first().click({ timeout: 3000 }).catch(() => {});
+    await until('nothing unacknowledged', none, 2000).catch(() => {});
+  }
+  return true;
+}
+
 // Collects every page error and console error of every page this browser opens.
 //   const errors = watch(browser);  ...  errors.check()  throws if there were any
 // errors.expect(/pattern/) lets one kind through, for a test that causes it on purpose;
@@ -84,4 +99,4 @@ function watch(browser) {
   };
 }
 
-module.exports = { painting, watch, until, settled, open, setTheme };
+module.exports = { acknowledgeAll, painting, watch, until, settled, open, setTheme };
