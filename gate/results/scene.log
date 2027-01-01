@@ -1,0 +1,156 @@
+ok    the opening page is the 3D cell, and says to run Setup (7.3 s)
+ok    before RUN SETUP nothing says that it worked (3.2 s)
+ok    one press of RUN SETUP and every row is green (5.9 s)
+setup: 3 of 3 passed
+scene route: gateway serves 45 parts from Machine/Scene, identical to src/cell3d/scene.json
+hand-coded nodes: 55   document nodes: 55
+joints found: 5
+  Base rotate y <- Robot/J1_deg
+  Carriage translate y <- Robot/Lift_mm
+  Shoulder rotate z <- Robot/J2_deg
+  Elbow rotate z <- Robot/J3_deg
+  Wrist rotate y <- Robot/J4_deg
+
+live tag values drive the document scene:
+  ok   Base      Robot/J1_deg    sent -3.5 -> -0.061087
+  ok   Carriage  Robot/Lift_mm   sent 1200 -> 1.2
+  ok   Shoulder  Robot/J2_deg    sent 39.1 -> 0.682424
+  ok   Elbow     Robot/J3_deg    sent -99.1 -> -1.729621
+  ok   Wrist     Robot/J4_deg    sent 0 -> 0
+
+each joint alone - named axis takes the value, others do not move:
+  ok   Base      y <- 11   => 0.191986
+  ok   Carriage  y <- 18   => 0.018
+  ok   Shoulder  z <- 25   => 0.436332
+  ok   Elbow     z <- 32   => 0.558505
+  ok   Wrist     y <- 39   => 0.680678
+
+photo-eyes: page has 6, document builds 6
+  ok   every eye matches in posts, beam and material type
+  ok   beam opacity is animated on the page (0.55, 0.95), document builds them at 0.85
+  ok   6 of 6 beams own their material
+
+subtree InfeedConveyor: identical across 85 nodes (excluding animated axes)
+  ok   9 of 9 cartons are built hidden (visibility itself is state, excluded above)
+  ok   the pool is evenly pitched at 0.3 m on one level
+  ok   24 rollers are actually spinning
+
+subtree Station1: identical across 18 nodes (excluding animated axes)
+  ok   180 further nodes on the page are the case stacks
+
+subtree Station2: identical across 18 nodes (excluding animated axes)
+  ok   180 further nodes on the page are the case stacks
+
+subtree Gripper: identical across 17 nodes (as a set) (excluding animated axes)
+  ok   3 of 3 held cases are built hidden (visibility itself is state, excluded above)
+
+PARITY: identical across 55 nodes
+
+--- document mode ---
+  ok   joints moving: j1, lift, j2, j3   (j1 1.370657->2.024072, lift 1.226088->1.239154, j2 0.494683->0.392421, j3 -1.249074->-1.0064)
+  ok   rollers spinning: 24
+  ok   photo-eyes disagree while product is on the belt: #46d07c/#f0565e @5  then  #46d07c/#f0565e @5
+  ok   both stations show what the gateway says (+-3, one pick): 0/0 and 0/0   then   0/0 and 0/0   (both empty - this proved little)
+  ok   the belt shows what the gateway says: 5/5 then 5/5   (+-3: a pick leaves the belt in one move)
+
+--- code mode ---
+  ok   joints moving: j1, lift, j2, j3   (j1 2.420512->2.426003, lift 0.920468->1.514492, j2 0.235086->0.311022, j3 -0.79755->-0.828865)
+  ok   rollers spinning: 24
+  ok   photo-eyes disagree while product is on the belt: #46d07c/#f0565e @5  then  #46d07c/#f0565e @6
+  ok   both stations show what the gateway says (+-3, one pick): 0/3 and 0/0   then   3/3 and 0/0
+  ok   the belt shows what the gateway says: 5/6 then 6/6   (+-3: a pick leaves the belt in one move)
+
+BOTH MODES RUN
+60 --md-* variables declared
+
+variable            dark      dark-cool dark-warm light     light-coollight-warm literal
+--md-arrow          #a1a1a1   #878d96   #8f8b8b   #4d5358   #4d5358   #4d5358    --neutral-60
+--md-beam-off       #3a434b   #3a434b   #3a434b   #bdbdbd   #a2a9b0   #ada8a8    #3a434b
+--md-bg             #171b20   #171b20   #171b20   #fafafa   #f2f4f8   #f7f3f2    #171b20
+--md-bg-deep        #12171c   #12171c   #12171c   #fafafa   #f2f4f8   #f7f3f2    #12171c
+--md-block          #28313a   #28313a   #28313a   #d8d8d8   #c1c7cd   #cac5c4    #28313a
+--md-card           #20262d   #20262d   #20262d   #f4f4f4   #dde1e6   #e5e0df    #20262d
+--md-case           #b98a4e   #b98a4e   #b98a4e   #b98a4e   #b98a4e   #b98a4e    #b98a4e
+--md-case-alt       #a8793f   #a8793f   #a8793f   #a8793f   #a8793f   #a8793f    #a8793f
+--md-case-line      #8d6836   #8d6836   #8d6836   #8d6836   #8d6836   #8d6836    #8d6836
+--md-clamp-off      #4a5560   #4a5560   #4a5560   #a1a1a1   #878d96   #8f8b8b    #4a5560
+--md-edge           #39434c   #39434c   #39434c   #bdbdbd   #a2a9b0   #ada8a8    #39434c
+--md-face           #252c34   #252c34   #252c34   #d8d8d8   #c1c7cd   #cac5c4    #252c34
+--md-fault          #f0565e   #f0565e   #f0565e   #c01a20   #c01a20   #c01a20    #f0565e
+--md-fault-bg       #3a1d21   #3a1d21   #3a1d21   #f7dcde   #f7dcde   #f7dcde    #3a1d21
+--md-fault-bg-2     #2e1a1d   #2e1a1d   #2e1a1d   #f9e4e5   #f9e4e5   #f9e4e5    #2e1a1d
+--md-fault-edge     #7a2a2f   #7a2a2f   #7a2a2f   #7a2a2f   #7a2a2f   #7a2a2f    #7a2a2f
+--md-fault-edge-2   #4a3338   #4a3338   #4a3338   #d4b9bd   #d4b9bd   #d4b9bd    #4a3338
+--md-fault-ink      #ff8d92   #ff8d92   #ff8d92   #b3121a   #b3121a   #b3121a    #ff8d92
+--md-fault-ink-2    #e59aa0   #e59aa0   #e59aa0   #a3363c   #a3363c   #a3363c    #e59aa0
+--md-fault-ink-3    #ffb3b6   #ffb3b6   #ffb3b6   #8c1a20   #8c1a20   #8c1a20    #ffb3b6
+--md-fault-line     #c2444c   #c2444c   #c2444c   #9e1a20   #9e1a20   #9e1a20    #c2444c
+--md-floor          #22282f   #22282f   #22282f   #f4f4f4   #dde1e6   #e5e0df    #22282f
+--md-gate-off       #39434b   #39434b   #39434b   #bdbdbd   #a2a9b0   #ada8a8    #39434b
+--md-grid           #2b323a   #2b323a   #2b323a   #d8d8d8   #c1c7cd   #cac5c4    #2b323a
+--md-high           #f2884a   #f2884a   #f2884a   #a04a05   #a04a05   #a04a05    #f2884a
+--md-info           #6cc4e8   #6cc4e8   #6cc4e8   #0d6f96   #0d6f96   #0d6f96    #6cc4e8
+--md-info-bg        #152f3b   #152f3b   #152f3b   #d6ecf7   #d6ecf7   #d6ecf7    #152f3b
+--md-info-bg-2      #14313e   #14313e   #14313e   #e0f0f9   #e0f0f9   #e0f0f9    #14313e
+--md-info-ink       #9fdcf5   #9fdcf5   #9fdcf5   #0b5f81   #0b5f81   #0b5f81    #9fdcf5
+--md-info-ink-2     #cfeafa   #cfeafa   #cfeafa   #0a4f6b   #0a4f6b   #0a4f6b    #cfeafa
+--md-info-line      #1e546c   #1e546c   #1e546c   #1e546c   #1e546c   #1e546c    #1e546c
+--md-ink            #dde4e9   #dde4e9   #dde4e9   #323232   #21272a   #272525    #dde4e9
+--md-ink-body       #cfd8df   #cfd8df   #cfd8df   #515151   #343a3f   #3c3838    #cfd8df
+--md-ink-bright     #e6eef4   #e6eef4   #e6eef4   #323232   #21272a   #272525    #e6eef4
+--md-ink-dim        #929ea8   #929ea8   #929ea8   #767676   #697077   #736f6f    #929ea8
+--md-ink-max        #f2f6f8   #f2f6f8   #f2f6f8   #161616   #121619   #171414    #f2f6f8
+--md-ink-mid        #cdd6dd   #cdd6dd   #cdd6dd   #515151   #343a3f   #3c3838    #cdd6dd
+--md-ink-quiet      #98a5b0   #98a5b0   #98a5b0   #767676   #697077   #736f6f    #98a5b0
+--md-ink-soft       #b7c2ca   #b7c2ca   #b7c2ca   #515151   #343a3f   #3c3838    #b7c2ca
+--md-ink-strong     #d5dde3   #d5dde3   #d5dde3   #323232   #21272a   #272525    #d5dde3
+--md-inset          #232a31   #232a31   #232a31   #d8d8d8   #c1c7cd   #cac5c4    #232a31
+--md-line           #2c343d   #2c343d   #2c343d   #bdbdbd   #a2a9b0   #ada8a8    #2c343d
+--md-line-soft      #38424c   #38424c   #38424c   #bdbdbd   #a2a9b0   #ada8a8    #38424c
+--md-pallet         #7a5b2e   #7a5b2e   #7a5b2e   #7a5b2e   #7a5b2e   #7a5b2e    #7a5b2e
+--md-pallet-deck    #8a6b41   #8a6b41   #8a6b41   #8a6b41   #8a6b41   #8a6b41    #8a6b41
+--md-panel          #1d232a   #1d232a   #1d232a   #f4f4f4   #dde1e6   #e5e0df    #1d232a
+--md-rule           #3b4650   #3b4650   #3b4650   #bdbdbd   #a2a9b0   #ada8a8    #3b4650
+--md-run            #46d07c   #46d07c   #46d07c   #0e7038   #0e7038   #0e7038    #46d07c
+--md-run-bg         #1c3b2a   #1c3b2a   #1c3b2a   #d8f0e2   #d8f0e2   #d8f0e2    #1c3b2a
+--md-run-bg-2       #16261d   #16261d   #16261d   #e3f5ea   #e3f5ea   #e3f5ea    #16261d
+--md-run-ink        #bff0d2   #bff0d2   #bff0d2   #10502c   #10502c   #10502c    #bff0d2
+--md-run-line       #2c7a4a   #2c7a4a   #2c7a4a   #2c7a4a   #2c7a4a   #2c7a4a    #2c7a4a
+--md-tab-quiet      #b7c2ca   #b7c2ca   #b7c2ca   #4d5358   #4d5358   #4d5358    #b7c2ca
+--md-teal           #7ee2d2   #7ee2d2   #7ee2d2   #0a6b62   #0a6b62   #0a6b62    #7ee2d2
+--md-warn           #eebf5e   #eebf5e   #eebf5e   #8f5c05   #8f5c05   #8f5c05    #eebf5e
+--md-warn-bg        #3a301a   #3a301a   #3a301a   #f6e9c9   #f6e9c9   #f6e9c9    #3a301a
+--md-warn-bg-2      #2b2418   #2b2418   #2b2418   #f8f0dc   #f8f0dc   #f8f0dc    #2b2418
+--md-warn-ink       #f4dda2   #f4dda2   #f4dda2   #6b4a05   #6b4a05   #6b4a05    #f4dda2
+--md-warn-line      #7d6427   #7d6427   #7d6427   #7d6427   #7d6427   #7d6427    #7d6427
+--md-well           #262e36   #262e36   #262e36   #d8d8d8   #c1c7cd   #cac5c4    #262e36
+
+dark-theme values that differ from the literal they replaced: 0
+1280  /        ok   6 tabs, 1 row(s)
+1280  /cad     ok   6 tabs, 1 row(s)
+1280  /overview ok   6 tabs, 1 row(s)
+1280  /manual  ok   6 tabs, 1 row(s)
+1280  /alarms  ok   6 tabs, 1 row(s)
+ramp=dark  theme=session default  texts=435  below 3.0 = 0
+1280  /setup   ok   6 tabs, 1 row(s)
+1366  /        ok   6 tabs, 1 row(s)
+1366  /cad     ok   6 tabs, 1 row(s)
+1366  /overview ok   6 tabs, 1 row(s)
+1366  /manual  ok   6 tabs, 1 row(s)
+1366  /alarms  ok   6 tabs, 1 row(s)
+1366  /setup   ok   6 tabs, 1 row(s)
+1600  /        ok   6 tabs, 1 row(s)
+1600  /cad     ok   6 tabs, 1 row(s)
+1600  /overview ok   6 tabs, 1 row(s)
+1600  /manual  ok   6 tabs, 1 row(s)
+1600  /alarms  ok   6 tabs, 1 row(s)
+1600  /setup   ok   6 tabs, 1 row(s)
+1920  /        ok   6 tabs, 1 row(s)
+1920  /cad     ok   6 tabs, 1 row(s)
+1920  /overview ok   6 tabs, 1 row(s)
+1920  /manual  ok   6 tabs, 1 row(s)
+1920  /alarms  ok   6 tabs, 1 row(s)
+1920  /setup   ok   6 tabs, 1 row(s)
+
+the nav bar fits everywhere
+test-mark: scene passed for 483648cabfb3

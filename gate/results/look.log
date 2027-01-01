@@ -1,0 +1,7 @@
+ok    the opening page is the 3D cell, and says to run Setup (8.1 s)
+ok    before RUN SETUP nothing says that it worked (3.0 s)
+ok    one press of RUN SETUP and every row is green (7.9 s)
+setup: 3 of 3 passed
+cell3d-look: 403 checks passed
+cell3d-look: 403 checks passed
+test-mark: look passed for 483648cabfb3

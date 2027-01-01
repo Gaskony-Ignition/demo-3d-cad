@@ -1,0 +1,8 @@
+ok    1.19.3 is set up, and the user makes it their own (5.8 s)
+ok    the new version goes over it (30.2 s)
+ok    before RUN SETUP every button that needs a new tag says that Setup must be run (14.2 s)
+ok    RUN SETUP adds what is missing, turns every row green and leaves the rest alone (2.9 s)
+ok    pressing it a second time changes nothing (0.2 s)
+ok    after it the buttons work, and the line fills a pallet to the user's four layers (42.2 s)
+upgrade: 6 of 6 passed
+test-mark: upgrade-edge passed for 483648cabfb3

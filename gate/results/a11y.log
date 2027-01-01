@@ -1,0 +1,27 @@
+ok    the opening page is the 3D cell, and says to run Setup (7.5 s)
+ok    before RUN SETUP nothing says that it worked (3.0 s)
+ok    one press of RUN SETUP and every row is green (6.5 s)
+setup: 3 of 3 passed
+a11y-check: / 0 finding(s)
+a11y-check: /alarms 0 finding(s)
+a11y-check: /cad 0 finding(s)
+a11y-check: /cell3d 0 finding(s)
+a11y-check: /manual 0 finding(s)
+a11y-check: /overview 0 finding(s)
+a11y-check: /setup 0 finding(s)
+Machine_HMI_Demo/  "3D Cell"  0 finding(s), 10 tab stops
+       excepted (platform/repo): frame-title 1, html-has-lang 1, keyboard:perspective-shell 5, focus:no-focus-ring 1
+Machine_HMI_Demo/alarms  "Alarms"  0 finding(s), 12 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5, keyboard:unreachable-click-target 18
+Machine_HMI_Demo/cad  "CAD Model"  0 finding(s), 11 tab stops
+       excepted (platform/repo): frame-title 1, html-has-lang 1, label 1, keyboard:perspective-shell 5, focus:no-focus-ring 1
+Machine_HMI_Demo/cell3d  "3D Cell"  0 finding(s), 10 tab stops
+       excepted (platform/repo): frame-title 1, html-has-lang 1, keyboard:perspective-shell 5, focus:no-focus-ring 1
+Machine_HMI_Demo/manual  "Manual Control"  0 finding(s), 17 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+Machine_HMI_Demo/overview  "Line Overview"  0 finding(s), 41 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+Machine_HMI_Demo/setup  "Setup"  0 finding(s), 39 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+7 page(s), 0 finding(s), 0 error(s)
+test-mark: a11y passed for 483648cabfb3

@@ -1,0 +1,7 @@
+ok    1.20.4 is set up, and the user makes it their own (4.1 s)
+ok    the new version goes over it (6.9 s)
+ok    before RUN SETUP every button works already (18.7 s)
+ok    RUN SETUP adds what is missing, turns every row green and leaves the rest alone (3.4 s)
+ok    pressing it a second time changes nothing (0.3 s)
+ok    after it the buttons work, and the line fills a pallet to the user's four layers (35.4 s)
+upgrade: 6 of 6 passed
