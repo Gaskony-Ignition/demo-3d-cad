@@ -5,6 +5,7 @@ Event handlers and script transforms for the Machine views, called from one-line
 from java.lang import Throwable
 from java.util.concurrent import ConcurrentHashMap
 from java.util.concurrent.atomic import AtomicLong
+from java.util.concurrent.locks import ReentrantLock
 
 
 def _isDict(v):
@@ -162,8 +163,10 @@ def consoleResult(key, call, rows=8, noteOverflow=True):
 	return out
 
 
-# How many times something was asked on each open page.
+# What was asked on each open page.
 _ASKED = ConcurrentHashMap()
+
+LAMPS = {"ok": "var(--md-run, #46d07c)", "bad": "var(--md-fault, #f0565e)"}
 
 
 def ask(component, key, call, opening=False):
@@ -175,12 +178,44 @@ def ask(component, key, call, opening=False):
 	if _ASKED.size() > 500:
 		_ASKED.clear()
 	page = "%s %s" % (component.session.props.id, component.page.props.pageId)
-	_ASKED.putIfAbsent(page, AtomicLong())
-	asked = _ASKED.get(page) or AtomicLong()
-	mine = asked.get() if opening else asked.incrementAndGet()
+	_ASKED.putIfAbsent(page, _Asked())
+	asked = _ASKED.get(page) or _Asked()
+	mine = asked.count.get() if opening else asked.count.incrementAndGet()
 	answer = consoleResult(key, call)
-	if asked.get() == mine and not (opening and component.view.custom.check.msg):
-		component.view.custom.check = answer
+	panel = component.view.rootContainer.getChild("Body").getChild("Left").getChild("Status").getChild("Body")
+	asked.lock.lock()
+	try:
+		if asked.count.get() == mine and not (opening and panel.getChild("Msg").props.text):
+			_showAnswer(panel, answer)
+	finally:
+		asked.lock.unlock()
+
+
+class _Asked(object):
+	"""The questions of one open page: how many there were, and whose turn it is to write the answer."""
+
+	def __init__(self):
+		self.count = AtomicLong()
+		self.lock = ReentrantLock()
+
+
+def _showAnswer(panel, answer):
+	"""Put one answer on the Setup panel, so that the browser never draws parts of two."""
+	# Changes reach the browser in the order they are made, in a bundle every tenth of a second. An answer can
+	# fall in two bundles, so the panel is out of sight from before the first change until after the last.
+	panel.props.style.visibility = "hidden"
+	try:
+		panel.getChild("Msg").props.text = answer["msg"]
+		panel.getChild("RawBox").getChild("Raw").props.text = answer["raw"]
+		for i, row in enumerate(answer["rows"]):
+			line = panel.getChild("R%d" % i)
+			line.getChild("N").props.text = row["name"]
+			line.getChild("S").props.text = row["state"]
+			lamp = line.getChild("L").props.style
+			lamp.backgroundColor = LAMPS.get(row["led"], "var(--md-ink-dim, #74808a)")
+			lamp.opacity = 0 if row["led"] == "blank" else 1
+	finally:
+		panel.props.style.visibility = "visible"
 
 
 def _do(call, *args):

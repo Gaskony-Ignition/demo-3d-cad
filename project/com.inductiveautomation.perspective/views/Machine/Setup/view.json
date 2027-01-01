@@ -1,52 +1,5 @@
 {
-  "custom": {
-    "check": {
-      "msg": "",
-      "raw": "",
-      "rows": [
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        },
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        },
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        },
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        },
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        },
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        },
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        },
-        {
-          "name": "",
-          "state": "",
-          "led": "blank"
-        }
-      ]
-    }
-  },
+  "custom": {},
   "params": {},
   "props": {
     "defaultSize": {
@@ -1129,7 +1082,8 @@
                         "gap": "0px",
                         "minHeight": "0px",
                         "minWidth": "0px",
-                        "overflow": "hidden"
+                        "overflow": "hidden",
+                        "visibility": "visible"
                       }
                     },
                     "position": {
@@ -1172,31 +1126,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[0].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[0].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[0].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1217,16 +1154,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[0].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1249,16 +1176,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[0].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -1297,31 +1214,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[1].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[1].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[1].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1342,16 +1242,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[1].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1374,16 +1264,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[1].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -1422,31 +1302,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[2].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[2].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[2].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1467,16 +1330,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[2].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1499,16 +1352,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[2].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -1547,31 +1390,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[3].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[3].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[3].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1592,16 +1418,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[3].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1624,16 +1440,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[3].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -1672,31 +1478,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[4].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[4].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[4].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1717,16 +1506,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[4].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1749,16 +1528,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[4].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -1797,31 +1566,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[5].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[5].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[5].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1842,16 +1594,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[5].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1874,16 +1616,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[5].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -1922,31 +1654,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[6].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[6].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[6].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1967,16 +1682,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[6].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -1999,16 +1704,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[6].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -2047,31 +1742,14 @@
                                 "minWidth": "10px",
                                 "borderRadius": "50%",
                                 "backgroundColor": "var(--neutral-40, #3a434b)",
-                                "border": "1px solid var(--mc-lamp-rim)"
+                                "border": "1px solid var(--mc-lamp-rim)",
+                                "opacity": 0
                               }
                             },
                             "position": {
                               "grow": 0,
                               "shrink": 0,
                               "basis": "10px"
-                            },
-                            "propConfig": {
-                              "props.style.backgroundColor": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[7].led} = \"ok\", \"var(--md-run, #46d07c)\", if({view.custom.check.rows[7].led} = \"bad\", \"var(--md-fault, #f0565e)\", \"var(--md-ink-dim, #74808a)\"))"
-                                  }
-                                }
-                              },
-                              "props.style.opacity": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "if({view.custom.check.rows[7].led} = \"blank\", 0, 1)"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -2092,16 +1770,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "126px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[7].name}"
-                                  }
-                                }
-                              }
                             }
                           },
                           {
@@ -2124,16 +1792,6 @@
                               "grow": 1,
                               "shrink": 1,
                               "basis": "0px"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.rows[7].state}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -2156,16 +1814,6 @@
                           "grow": 0,
                           "shrink": 0,
                           "basis": "18px"
-                        },
-                        "propConfig": {
-                          "props.text": {
-                            "binding": {
-                              "type": "expr",
-                              "config": {
-                                "expression": "{view.custom.check.msg}"
-                              }
-                            }
-                          }
                         }
                       },
                       {
@@ -2231,16 +1879,6 @@
                               "grow": 0,
                               "shrink": 0,
                               "basis": "auto"
-                            },
-                            "propConfig": {
-                              "props.text": {
-                                "binding": {
-                                  "type": "expr",
-                                  "config": {
-                                    "expression": "{view.custom.check.raw}"
-                                  }
-                                }
-                              }
                             }
                           }
                         ]
@@ -2248,6 +1886,33 @@
                     ]
                   }
                 ]
+              },
+              {
+                "type": "ia.display.view",
+                "meta": {
+                  "name": "Download"
+                },
+                "props": {
+                  "path": "ProjectDownload",
+                  "params": {
+                    "after": "Import it under Projects, then press RUN SETUP here once: it makes the tags, the database and the journal. Uploaded CAD models are not in the file.",
+                    "rowClass": "dl-row",
+                    "titleClass": "dl-title",
+                    "textClass": "dl-text",
+                    "buttonClass": "dl-button"
+                  },
+                  "style": {
+                    "backgroundColor": "var(--neutral-20, #1d232a)",
+                    "border": "1px solid var(--md-line, #2c343d)",
+                    "borderRadius": "8px",
+                    "overflow": "hidden"
+                  }
+                },
+                "position": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "basis": "auto"
+                }
               }
             ]
           },
