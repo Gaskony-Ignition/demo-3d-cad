@@ -2,7 +2,7 @@ CAD: IN PROGRESS
 
 # 1.21.0, work in progress
 
-**State.** Product, tests and documents are finished on `cloud/next-1210` at `ffdad07`. The whole gate is running at that commit.
+**State.** Product, tests and documents are finished on `cloud/next-1210` at `adc2918`. The whole gate is running at that commit.
 The release candidate will be on `cloud/rc-1.21.0`.
 
 ## RESUME
