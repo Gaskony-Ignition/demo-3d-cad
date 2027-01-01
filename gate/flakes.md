@@ -1,6 +1,6 @@
 # Flakes
 
-**A press on Edge that never arrived**, once, in the `upgrade-1204-edge` suite on commit `ffdad07`, and in 2 of 15 runs made to find it:
+**A press on Edge that never arrived**, once, in the `upgrade-1204-edge` suite on commit `ffdad07`, and in 2 of 12 runs made to find it:
 
 ```text
 FAIL  after it the buttons work, and the line fills a pallet to the user's four layers: tag Line/Mode = Manual: not within 20 s (last: "Line/Mode is Auto")
