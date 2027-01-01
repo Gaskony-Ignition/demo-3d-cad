@@ -335,9 +335,10 @@ async function rings(browser, quality) {
   });
   await p.goto(DOC(`cell3d?theme=dark-cool&camera=robot&hud=0&quality=${quality}`));
   await p.waitForFunction(() => window.__cellScene && window.__cellScene.getObjectByName('statusRing'), null, { timeout: 60000 });
-  // What stands in front of the ring from this camera comes away, and the ring is made a band: as
+  // What stands in front of the ring from this camera comes away, the page's line of text about the link included, and the ring is made a band: as
   // drawn it is three pixels thick, nearly all of them blended with what is behind.
   await p.evaluate(() => window.__cellScene.traverse(o => { if (/^(fenceRun|InfeedConveyor|Gripper)/.test(o.name)) o.visible = false; if (o.name === 'statusRing') o.scale.z = 6; }));
+  await p.evaluate(() => { for (const e of document.querySelectorAll('#link, .tag3d')) e.style.visibility = 'hidden'; });
   for (const state of ['running', 'stopped', 'fault']) {
     told = state;
     await until(() => p.evaluate(c => document.getElementById('statepill').classList.contains(c), { running: 'run', stopped: 'idle', fault: 'flt' }[state]), 60000);

@@ -5,7 +5,7 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "jog", "jog-pause", "jog-lost", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 added or tightened;
+"stopped", "jog", "jog-pause", "jog-lost", "jog-careless", "jog-finger", "jog-mouse", "hang", "stall", "views", "badge", "pieces", "ack", "download", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 and later added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
 their colours, "a11y" a header control; "racking", "scenery", "paint" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
@@ -154,13 +154,57 @@ elif batch == "stopped":
     edit(W + "admin/doGet.py", ("				'star': len(", "				'gatewayWideSources': [unicode(e.getSource()) for e in system.alarm.queryStatus()],\n				'star': len("))
 elif batch == "jog":
     # As 1.20.2 did: letting go writes only if a bit reads on.
-    edit(S + "jog/code.py", ("		under_way = _held().containsKey(key)\n", "		under_way = _held().containsKey(key)\n		if not any(P.read(BITS)):\n			_held().remove(key)\n			return\n"))
+    edit(S + "jog/code.py", ("		bad = _end(key, why) if _held().containsKey(key) else []\n", "		if not any(P.read(BITS)):\n			_held().remove(key)\n			return\n		bad = _end(key, why) if _held().containsKey(key) else []\n"))
+elif batch == "jog-careless":
+    # A press forgets a release that was refused, a write that throws ends the retry, and every pointer that
+    # leaves the button writes. Any button starts a jog, greyed out or not, and a press may come after its own release.
+    edit(S + "jog/code.py", ("		if _held().containsKey(key):\n			# A second", "		if False:\n			# A second"), ("		if [k for k in list(_held().keySet()) if", "		if [k for k in [] if"),
+         ("	except (Exception, Throwable) as e:\n		# Nobody", "	except ZeroDivisionError as e:\n		# Nobody"), ("	_stop(_key(component), \"the button was let go\")\n", "	_clear()\n	_stop(_key(component), \"the button was let go\")\n"),
+         ("		if event.button != 0 or not event.isPrimary or not component.props.enabled or _released(component, pressed, event):\n", "		if pressed - (_store(\"releases\").get(_button(component)) or {\"at\": 0})[\"at\"] < AFTER_RELEASE_MS:\n"))
+elif batch == "jog-finger":
+    # Only lifting the finger ends its jog: not a touch the browser takes away, nor a second finger or mouse button.
+    f = V + "Manual/view.json"
+    s = open(f, encoding="utf-8").read()
+    for a in ("onPointerCancel", "onPointerLeave"):
+        if s.count('"%s"' % a) != 2:
+            sys.exit("break.py: Manual has no two " + a)
+        s = s.replace('"%s"' % a, '"onKeyUp"' if a == "onPointerLeave" else '"onKeyDown"')
+    open(f, "w", encoding="utf-8").write(s)
+    edit(S + "jog/code.py", ("	if event.button != 0 or not getattr(event, \"isPrimary\", True):\n", "	if False:\n"), ("			_stop(key, \"something else was pressed\")\n", ""))
+elif batch == "jog-mouse":
+    # The buttons listen for a mouse only. And a page that was loaded again loses its first press.
+    f = V + "Manual/view.json"
+    s = open(f, encoding="utf-8").read()
+    for a in ("onPointerDown", "onPointerUp"):
+        if '"%s"' % a not in s:
+            sys.exit("break.py: Manual has no " + a)
+        s = re.sub(r'"%s": \{(\s+"config": \{\s+"script": "[^"]*jogSt)' % a, r'"%s": {\1' % a.replace("Pointer", "Mouse"), s)
+    open(f, "w", encoding="utf-8").write(s)
+    edit(S + "jog/code.py", ("not event.isPrimary or ", ""), ("ago < event.timeStamp <= last[\"stamp\"]", "event.timeStamp <= last[\"stamp\"]"))
+elif batch == "hang":
+    page("cell3d", ("var STATE_LIMIT_S = 8;", "var STATE_LIMIT_S = 8e6;"))
+elif batch == "stall":
+    page("cell3d", ("if (--left <= 0) stop.abort(); }, 1000);", "stop.abort(); }, 8000);"))
+elif batch == "views":
+    # The fence stays in front of a close camera, the Robot camera cuts the mast and hides station 1.
+    page("cell3d", ("    clearView(sph.r);\n", ""), ('r: 5.0,  theta: -0.55, phi: 1.10, t: [-0.3, 1.50, -0.15]', 'r: 4.6,  theta: -0.55, phi: 1.08, t: [0.0, 1.40, 0]'))
+elif batch == "badge":
+    page("cell3d", ("  html.light .pill.run ", "  html.none .pill.run "), ("  html.light .pill.idle ", "  html.none .pill.idle "))
+elif batch == "pieces":
+    # The parts of an answer reach the browser one after the other, in sight.
+    edit(S + "ui/code.py", ("	panel.props.style.visibility = \"hidden\"\n", ""), ("			line = panel.getChild(\"R%d\" % i)\n", "			line = panel.getChild(\"R%d\" % i)\n			from java.lang import Thread\n			Thread.sleep(40)\n"))
+elif batch == "ack":
+    pass    # the break is in the checks' own way of acknowledging: gate/break-all.sh
+elif batch == "download":
+    # Anybody gets the file, and it comes without its licence.
+    edit(root + "/ignition/script-python/projectdownload/code.py", ("	if not session.props.auth.authenticated:\n", "	if False:\n"), ("	user = unicode(session.props.auth.user.userName)\n	now", "	user = unicode(getattr(session.props.auth.user, \"userName\", \"\"))\n	now"))
+    edit(root + "/ignition/script-python/projectnotices/code.py", ('	("LICENSE", [', '	("LICENCE", ['))
 elif batch == "jog-pause":
     # A press straight after a release starts a jog, whichever of the two came last.
-    edit(S + "jog/code.py", ("		if pressed - (_store(\"released\").get(_button(component)) or 0) < AFTER_RELEASE_MS:\n", "		if False:\n"))
+    edit(S + "jog/code.py", ("	return ago < AFTER_RELEASE_MS or ago < event", "	return ago < event"))
 elif batch == "jog-lost":
     # Only the release itself ends a jog, and it is tried once.
-    edit(S + "jog/code.py", ("	if _held().containsKey(key):\n		_stop(key, ", "	if False:\n		_stop(key, "), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))
+    edit(S + "jog/code.py", ("	_stop(_key(component), \"its button was greyed out, or its view was closed\")\n", "	pass\n"), ("		for key in list(_held().keySet()):\n", "		for key in []:\n"))
 elif batch == "refused-page":
     edit(S + "ui/code.py", ("	if result.get(\"errors\") or (result.get(\"ok\") is not None and not result.get(\"ok\")):\n", "	if False:\n"))
 elif batch == "setup-undoes":
@@ -170,13 +214,12 @@ elif batch == "setup-undoes":
          ("		if key == \"simulation\":\n			# Only", "		if False:\n			# Only"), ("	if enabled:\n		# The mode", "	if False:\n		# The mode"))
 elif batch in ("mixed-rows", "mixed-lamps", "mixed-raw"):
     # The panel of Setup stays mixed: the message is new, and the rows, their lamps or the raw reply are those of the answer before.
-    old = {"mixed-rows": "answer[\"rows\"] = [{\"name\": r.name, \"state\": r.state, \"led\": r.led} for r in was.rows]",
-           "mixed-lamps": "answer[\"rows\"] = [dict(n, led=r.led) for n, r in zip(answer[\"rows\"], was.rows)]",
-           "mixed-raw": "answer[\"raw\"] = was.raw"}[batch]
-    edit(S + "ui/code.py", ("	if asked.get() == mine and not (opening and component.view.custom.check.msg):\n", "	was = component.view.custom.check\n	if was.msg:\n		" + old + "\n	if asked.get() == mine and not (opening and component.view.custom.check.msg):\n"))
+    edit(S + "ui/code.py", {"mixed-rows": ("			line.getChild(\"N\").props.text = row[\"name\"]\n			line.getChild(\"S\").props.text = row[\"state\"]\n", ""),
+                            "mixed-lamps": ("			lamp.backgroundColor = LAMPS.get(row[\"led\"], \"var(--md-ink-dim, #74808a)\")\n			lamp.opacity = 0 if row[\"led\"] == \"blank\" else 1\n", ""),
+                            "mixed-raw": ("		panel.getChild(\"RawBox\").getChild(\"Raw\").props.text = answer[\"raw\"]\n", "")}[batch])
 elif batch == "answers":
     # As 1.20.3 did: whichever command ends last writes the panel.
-    edit(S + "ui/code.py", ("	if asked.get() == mine and not (opening and component.view.custom.check.msg):\n", "	if True:\n"))
+    edit(S + "ui/code.py", ("		if asked.count.get() == mine and not (opening and panel.getChild(\"Msg\").props.text):\n", "		if True:\n"))
 elif batch == "setup-blind":
     # A simulation that is on is always said to run.
     edit(S + "setup/code.py", ("	if not _simRuns():\n", "	if False:\n"))

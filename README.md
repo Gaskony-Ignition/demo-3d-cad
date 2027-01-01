@@ -14,9 +14,9 @@ the part an alarm is on.
 
 Around them are the screens an operator or a fitter stands in front of, reading and
 writing the same tags: a line overview, manual control with permissives and
-hold-to-run jog, and alarms. They stay as the demo's second half: a 3D picture alone does not show a working machine.
+hold-to-run jog by mouse or finger, and alarms.
 
-Everything runs on **Ignition Edge** as well as the standard platform, CAD upload
+It all runs on **Ignition Edge** too, CAD upload
 and STEP included ([docs/EDGE.md](docs/EDGE.md)); one button installs what the demo needs.
 
 ## What it looks like
@@ -24,7 +24,7 @@ and STEP included ([docs/EDGE.md](docs/EDGE.md)); one button installs what the d
 ![The 3D palletising cell inside a Perspective session](docs/img/final-3d-overview.jpg)
 
 *The header and state chip are Perspective components bound to tags; the
-scene below is a WebGL page served by this project's own WebDev resource. It is the page the project opens on.
+scene below is a WebGL page served by this project's own WebDev resource. The project opens on it.
 Both pallets build a real 4×3 interlocked pattern because the robot is
 genuinely placing cases.*
 
@@ -38,8 +38,7 @@ The ring round the base is green while the cell runs, grey when it is stopped an
 ![A robot fault and a conveyor jam, highlighted on the model](docs/img/final-3d-fault.jpg)
 
 *Faults are injected with one button each: here a robot axis fault and a
-conveyor jam. Both pulse red in the model, the banner names the first in plain words, and the cell status flips to FAULT — so a
-fitter knows where to walk before reading anything.*
+conveyor jam. Both pulse red in the model, the banner names the first in plain words, and the cell status flips to FAULT.*
 
 ![The CAD tab with a robot fault standing](docs/img/final-cad-alarms.jpg)
 
@@ -65,7 +64,7 @@ screen as STL, a zip of STLs, or STEP.*
 | **OVERVIEW** | The line: eight zones, the mimic, per-zone start/stop and the alarm strip. |
 | **MANUAL** | Jog, permissives, service routines, access by security zone. |
 | **ALARMS** | Status and journal, this machine only. |
-| **SETUP** | One-button install, health checks, and the presenter console. |
+| **SETUP** | One-button install, health checks, the presenter console, and the project as a download. |
 
 ## How to use it
 
@@ -78,8 +77,9 @@ screen as STL, a zip of STLs, or STEP.*
 
 Setup writes 143 tags and 15 alarms into its own `MachineDemo` tag provider, makes
 a `MachineDemoDB` SQLite connection with an alarm journal in it, and starts the
-simulator. No config scan, no restart. Pressing it again adds only what is missing: your values,
-re-pointed tags and alarm settings stay. **REBUILD TAGS** puts every default back; it warns first.
+simulator. No restart. Pressing it again adds only what is missing: your values, tags and alarm settings stay. **REBUILD TAGS** puts every default back; it warns first.
+
+**Download this project**, on SETUP, gives a signed-in user the project as a zip for another gateway. Signed out, no file is made. Uploaded CAD models are not in it.
 
 Edge has its own zip, `3D_CAD_Demo_Edge-v<version>.zip`, and its own steps: [docs/EDGE.md](docs/EDGE.md).
 

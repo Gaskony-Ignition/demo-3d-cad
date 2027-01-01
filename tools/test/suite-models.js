@@ -134,6 +134,7 @@ const seenCad = f => f.waitForFunction(() => window.__cad && document.getElement
 async function viewer(b, q = '') { const p = await b.newPage({ viewport: { width: 1100, height: 560 } }); await p.goto(web('cadview' + q)); await seenCad(p); return p; }
 const partAt = (p, n) => p.evaluate(x => window.__cad.screenPoint(x), n);
 test('3d a gateway that hangs is called stopped data within 15 s, on an open page and on a new one', async b => {
+  L.expectError(/falling back to the built-in geometry/);      // a page that opens without an answer has no sizes to build the parts list with
   const p = await cell(b), stopped = (q, ms) => until('data has stopped', async () => /data has stopped/.test(await q.locator('#linktext').innerText()), ms);
   await until('live', async () => /^live from/.test(await p.locator('#linktext').innerText()));
   // The question arrives and is never answered; the connection stays open.
@@ -142,6 +143,14 @@ test('3d a gateway that hangs is called stopped data within 15 s, on an open pag
   if (asked.length > 3) throw new Error(`the page put ${asked.length} questions to a gateway that had not answered the first`);
   await p.unrouteAll({ behavior: 'ignoreErrors' }); await until('live again', async () => /^live from/.test(await p.locator('#linktext').innerText()), 15000);
   const q = await b.newPage({ viewport: { width: 900, height: 500 } }); await hang(q); await q.goto(web('cell3d')); await stopped(q, 15000);
+});
+test('3d a page that stood still itself for ten seconds does not say that the data has stopped', async b => {
+  const p = await cell(b); await until('live', async () => /^live from/.test(await p.locator('#linktext').innerText()));
+  // Right after a question went out the page does nothing at all for ten seconds, as in a very slow frame.
+  await p.evaluate(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById('linktext').textContent)).observe(document.getElementById('linktext'), { childList: true, characterData: true, subtree: true });
+    const ask = window.fetch; window.fetch = (...a) => { const r = ask(...a); if (/cmd=state/.test(a[0]) && !window.__stood) { window.__stood = 1; for (const end = Date.now() + 10000; Date.now() < end;); window.__stood = 2; window.fetch = ask; } return r; }; });
+  await until('the page to have stood still', () => p.evaluate(() => window.__stood === 2), 30000); await new Promise(r => setTimeout(r, 1500));
+  const said = await p.evaluate(() => window.__said.filter(t => /stopped/.test(t))); if (said.length) throw new Error('it said: ' + said[0]);
 });
 test('cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel', async b => {
   const p = await viewer(b); const pos = () => partAt(p, 'wrist3');

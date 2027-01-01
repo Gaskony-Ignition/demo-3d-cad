@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Every break in gate/break.py, one after the other on two gateways (standard, then Edge), and the
-# output kept in $OUT (gate/breaks_md.py turns it into gate/breaks.md on the candidate branch): gate/break-all.sh [batch...]. About 90 minutes.
+# output kept in $OUT (gate/breaks_md.py turns it into gate/breaks.md on the candidate branch): gate/break-all.sh [batch...]. About 90 minutes
+# one after the other; $TEST_SLOT lets several of them, each with its own batches, run at the same time.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export A11Y_CHECK=${A11Y_CHECK:?}
@@ -23,6 +24,11 @@ b setup-blind "ONLY='whose timer is stopped' WAIT_MS=60000 $O"
 b answers "ONLY='Setup shows the answer' WAIT_MS=60000 $O"
 for m in rows lamps raw; do b mixed-$m "ONLY='reply on the page' $O" "ONLY='a step that fails' $O" "ONLY='with the line stopped changes' $O"; done
 b jog-pause "ONLY='straight after' $O"
+b pieces "ONLY='never draws' $O"
+b ack "d=\$(mktemp -d); cp -r tools project \$d; cd \$d; sed -i 's/ && await ack.isEnabled()//' tools/verify/ready.js; ONLY='acknowledge all' $O"
+b hang "ONLY='that hangs' $M"
+b stall "ONLY='stood still' $M"
+b download "node tools/test/suite-download.js"
 # Last on this gateway: it can end without its tags.
 rows=(); for r in simulation tags udt config alarms journal database tagProvider; do rows+=("WAIT_MS= node gate/mend.js; ONLY='repairs the $r row' $R"); done
 rows[0]="ONLY='starts a simulation' $R"
@@ -36,6 +42,8 @@ b scenery "$V/cell3d_look.js --quality=sd"
 b paint "$V/cell3d_look.js --quality=hd"
 b labels "$V/cell3d_look.js --quality=sd"
 b sweeps "$V/nav_fit.js" "$V/md_vars_check.js" "$V/contrast_sweep.js" "$V/scene_document_mode.js" "ONLY='old address' $N" "ONLY='page options' $M" "ONLY='TAKE MANUAL' WAIT_MS=20000 $O"
+b views "$V/cell3d_look.js --quality=sd"
+b badge "$V/status_colours.js --part=hud"
 b parity "$V/scene_parity.js"
 b overview "$V/status_colours.js --part=overview"
 b hud "$V/status_colours.js --part=hud"
@@ -47,6 +55,7 @@ b jog "WAIT_MS=40000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
 b jog-lost "WAIT_MS=40000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
+for m in careless finger mouse; do b jog-$m "WAIT_MS=40000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
 b claims-new "node tools/test/suite-setup.js"
 tools/test/gateway.sh down
 b plc "WAIT_MS=40000 node tools/test/suite-plc.js" "ONLY='is set up and changed' node tools/test/suite-plc.js"

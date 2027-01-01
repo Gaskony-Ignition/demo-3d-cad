@@ -2917,14 +2917,16 @@
     });
   }
 
-  // The cell's state, or a failure after STATE_LIMIT_MS: a gateway can hang with the connection open, and
-  // without a limit the page would go on showing its last answer as live.
-  var STATE_LIMIT_MS = 8000;
+  // The cell's state, or a failure after STATE_LIMIT_S: a gateway can hang with the connection open, and
+  // without a limit the page would go on showing its last answer as live. Counted second by second, so that
+  // a page that stood still itself (a slow frame, a laptop that slept) gets to read an answer that is there.
+  var STATE_LIMIT_S = 8;
   function askState() {
-    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, STATE_LIMIT_MS);
+    var stop = new AbortController(), left = STATE_LIMIT_S;
+    var timer = setInterval(function () { if (--left <= 0) stop.abort(); }, 1000);
     return fetch("admin?cmd=state", { cache: "no-store", signal: stop.signal })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-      .finally(function () { clearTimeout(timer); });
+      .finally(function () { clearInterval(timer); });
   }
 
   Promise.all([

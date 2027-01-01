@@ -1,4 +1,4 @@
-// An upgrade as a person does it: a gateway running the published 1.19.3, set up and then
+// An upgrade as a person does it: a gateway running a published version, 1.19.3 or $FROM, set up and then
 // made its own (other dimensions, tags pointed elsewhere, an alarm retuned, a tag added),
 // gets the new version put over it. Before RUN SETUP every operator button works or says
 // what to do; after it everything works and nothing the user changed has moved.
@@ -9,6 +9,7 @@ const L = require('./lib.js');
 const over = require('./over.js');
 const { until, comp, open, tag, tagIs, tagHolds, rig, json } = L;
 
+const FROM = process.env.FROM || '1.19.3', OLD = FROM === '1.19.3';      // OLD: it lacks tags that the buttons of today write
 const EDGE = process.env.EDITION === 'edge';
 const version = async () => (await json('admin?cmd=version')).version;
 const press = async (p, view, name) => { const c = comp(p, view, name); await until(`${name} to be enabled`, () => c.isEnabled()); await c.click(); };
@@ -56,12 +57,12 @@ async function buttons(p, check) {
 const said = p => p.locator('#popup-notDone');
 
 L.run('upgrade', [
-  ['1.19.3 is set up, and the user makes it their own', async () => {
-    if (await version() !== '1.19.3') throw new Error(`the gateway runs ${await version()}, not the published 1.19.3`);
+  [`${FROM} is set up, and the user makes it their own`, async () => {
+    if (await version() !== FROM) throw new Error(`the gateway runs ${await version()}, not the published ${FROM}`);
     await L.call('setup.run');
     // 1.19.3 leaves the journal's name empty on about one new gateway in twenty (gate/flakes.md). That gateway
     // is upgraded too, so the name is emptied here every time and RUN SETUP of the new version has to mend it.
-    await until('1.19.3 set up', async () => { const red = (await json('admin?cmd=check')).check.items.filter(i => !i.ok && !/JournalName reads ''/.test(i.detail));
+    await until(FROM + ' set up', async () => { const red = (await json('admin?cmd=check')).check.items.filter(i => !i.ok && !/JournalName reads ''/.test(i.detail));
       if (red.length) throw new Error(red.map(i => i.key + ': ' + i.detail).join('; ')); return true; }, 60000, 1000);
     await rig({ configure: { tags: [{ name: 'MyPlc', tagType: 'Folder', tags: [{ name: 'PalletWidth', tagType: 'AtomicTag', valueSource: 'memory', dataType: 'Int4', value: 1165 }] }], policy: 'o' } });
     await rig({ configure: { parent: 'Line', tags: [{ name: 'MyOwnNote', tagType: 'AtomicTag', valueSource: 'memory', dataType: 'String', value: 'keep me' }], policy: 'o' } });
@@ -79,7 +80,7 @@ L.run('upgrade', [
     // And they stay so once the new version's own timer has run.
     const n = await L.call('sim.ticks'); await until('four ticks of the new version', async () => await L.call('sim.ticks') >= n + 4); await kept();
   }],
-  ['before RUN SETUP every button that needs a new tag says that Setup must be run', async b => {
+  ...!OLD ? [] : [['before RUN SETUP every button that needs a new tag says that Setup must be run', async b => {
     if ((await json('admin?cmd=check')).check.ok) throw new Error('Setup says nothing is missing');
     await on(true); const p = await open(b, '/overview');
     await buttons(p, async (p, view, name) => {
@@ -94,7 +95,12 @@ L.run('upgrade', [
     await tagHolds('Line/Running', true);
     await L.setTags({ 'Faults/ConveyorJam': true }); await tagIs('Zones/Z8/Fault', true); await L.setTags({ 'Faults/ConveyorJam': false }); await tagIs('Zones/Z8/Fault', false);
     await L.call('sim.switchOff'); await kept();
-  }],
+  }]],
+  ...OLD ? [] : [['before RUN SETUP every button works already', async b => {
+    await on(true); const p = await open(b, '/overview');
+    await buttons(p, async (p, view, name, want) => { await press(p, view, name); for (const [t, v] of Object.entries(want)) await tagHolds(t, v); });
+    if (await said(p).count()) throw new Error('a button says it was not done'); await L.call('sim.switchOff'); await kept();
+  }]],
   ['RUN SETUP adds what is missing, turns every row green and leaves the rest alone', async b => {
     const p = await open(b, '/setup');
     await press(p, 'Setup', 'Body/Left/Install/Body/R/Setup');

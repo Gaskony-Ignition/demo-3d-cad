@@ -7,6 +7,7 @@
 const { execFileSync } = require('child_process');
 const L = require('./lib.js');
 const panel = require('./panel.js');
+const { acknowledgeAll } = require('../verify/ready.js');
 const { until, tagIs, tagHolds, tag, call, comp, open, fresh } = L;
 
 const press = (p, view, name, popup) => comp(p, view, name, popup).click();
@@ -246,6 +247,16 @@ test('acknowledge and shelve on the status table, history in the journal', async
   await until('the guard alarm shelved', async () => (await L.rig({ shelved: true })).result.some(a => a.includes('GuardsClosed') || a.includes('GuardOpen')));
 });
 
+test('acknowledge all, when the rows that are ticked have been acknowledged already', async b => {
+  await L.call('api.setFault', 'ConveyorJam', true); await until('the jam alarm', async () => jam(await alarms()));
+  const p = await open(b, '/alarms'), boxes = p.locator('.alarmStatusTable [data-column-id="select"] label'), ack = p.getByRole('button', { name: 'Acknowledge', exact: true });
+  if (!await acknowledgeAll(p)) throw new Error('the jam was not acknowledged');
+  // Ticked, acknowledged, still standing: the button is there and greyed out.
+  await until('the button greyed out', async () => { if (!await ack.isVisible()) await boxes.last().click({ timeout: 2000 }); return await ack.isVisible() && !await ack.isEnabled(); });
+  await L.call('api.setFault', 'GuardOpen', true); await until('the guard alarms', async () => (await alarms()).filter(a => !a.acked).length >= 2); await p.getByText(/^UNACKED [1-9]/).waitFor();
+  if (!await acknowledgeAll(p)) throw new Error('the page still counts unacknowledged alarms'); await until('all acknowledged', async () => (await alarms()).every(a => a.acked));
+});
+
 // ---- Setup -----------------------------------------------------------------
 // The journal's name is put back whatever the test finds, so that the next one starts from a sound gateway.
 const journalNamed = fn => async b => { const name = await tag('Line/JournalName'); try { await fn(b); } finally { await L.setTags({ 'Line/JournalName': name }); } };
@@ -286,6 +297,25 @@ test('Setup shows the answer to what was asked last, whatever ends last', async 
     await stays(p, /^status -> OK/, 'the answer to RUN SETUP replaced the answer to STATUS, asked after it');
   }
   await press(p, 'Setup', INSTALL + 'Setup'); await panel.answer(p, /^setup -> OK/);
+});
+test('Setup never draws parts of two answers, however slow the gateway', async b => {
+  const p = await open(b, '/setup'), names = ['Msg', 'RawBox/Raw']; for (let i = 0; i < 8; i++) for (const k of 'LNS') names.push(`R${i}/${k}`);
+  await panel.answer(p, /^check -> /);
+  // Every frame the browser paints is looked at, and each new look of the panel kept.
+  await p.evaluate(ids => { let last = ''; window.__drawn = []; const look = () => {
+    const e = ids.map(i => document.querySelector(`[data-component-path="${i}"]`)), c = getComputedStyle(e[0]);
+    const now = c.visibility === 'hidden' ? '' : JSON.stringify(e.map(x => [x.textContent, getComputedStyle(x).opacity, getComputedStyle(x).backgroundColor]));
+    if (now && now !== last) { last = now; window.__drawn.push(now); } requestAnimationFrame(look); }; look(); }, names.map(panel.id));
+  const cpus = n => execFileSync('docker', ['update', '--cpus', String(n), L.GATEWAY]);
+  cpus(0.25);                    // the changes of one answer reach the browser a tenth of a second apart at most, and here that happens
+  try {
+    for (let i = 0; i < 24; i++) {
+      await p.evaluate(() => { window.__drawn = []; });
+      await press(p, 'Setup', INSTALL + (i % 2 ? 'Check' : 'Status')); await panel.answer(p, i % 2 ? /^check -> / : /^status -> /, 30000); await rest(150);
+      const drawn = await p.evaluate(() => window.__drawn);
+      if (drawn.length !== 1) throw new Error(`answer ${i + 1} was drawn in ${drawn.length} steps: ${drawn.map(d => d.slice(0, 60)).join(' then ')}`);
+    }
+  } finally { cpus(require('os').cpus().length); }
 });
 test('RUN SETUP puts back what is missing', journalNamed(async b => {
   const p = await open(b, '/setup');
