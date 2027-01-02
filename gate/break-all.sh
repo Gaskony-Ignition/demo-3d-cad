@@ -57,11 +57,12 @@ b jog "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
 b jog-lost "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
-for m in careless finger mouse reload killed killed-all screens instant; do b jog-$m "WAIT_MS=90000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
+for m in careless finger mouse reload killed killed-all screens; do b jog-$m "WAIT_MS=90000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
 # One after the other, each on a gateway that has forgotten the jog the one before could not end.
 P="WAIT_MS=40000 node tools/test/suite-plc.js" again="docker restart machinehmi-test\${TEST_SLOT:+-\$TEST_SLOT} >/dev/null; until curl -fs \$GW_URL/system/webdev/\$MHD_PROJECT/admin?cmd=version >/dev/null; do sleep 1; done"
 b jog-limit "ONLY='set up and changed' $P" "ONLY='goes over it' $P" "ONLY='RUN SETUP: no' $P" "ONLY='reads what was written: letting' $P" "ONLY='stands still' $P" "$again; ONLY='gets through' $P" "$again; ONLY='page is left' $P"
 tools/test/gateway.sh down
+for m in instant instant-control; do b jog-$m "ONLY='set up and changed' $P" "ONLY='goes over it' $P" "ONLY='RUN SETUP: no' $P" "ONLY='reads what was written: letting' $P" "ONLY='same instant' $P"; tools/test/gateway.sh down; done
 b jog-twice "ONLY='set up and changed' $P" "ONLY='goes over it' $P" "ONLY='RUN SETUP: no' $P" "ONLY='reads what was written: letting' $P" "ONLY='is not forgotten' $P"
 tools/test/gateway.sh down
 b claims-new "node tools/test/suite-setup.js"

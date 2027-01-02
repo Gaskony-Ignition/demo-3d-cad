@@ -1,0 +1,9 @@
+ok    1.19.3 is set up, and the user makes it their own (14.9 s)
+ok    the new version goes over it (5.2 s)
+ok    before RUN SETUP every button that needs a new tag says that Setup must be run (11.9 s)
+ok    RUN SETUP adds what is missing, turns every row green and leaves the rest alone (2.6 s)
+ok    the upgrade replaced the parts list, and copying the user's own back keeps it (41.0 s)
+ok    pressing it a second time changes nothing (0.3 s)
+ok    after it the buttons work, and the line fills a pallet to the user's four layers (37.0 s)
+upgrade: 7 of 7 passed
+test-mark: upgrade passed for 26a8074b384a

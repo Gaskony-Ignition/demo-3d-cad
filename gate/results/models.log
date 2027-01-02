@@ -1,0 +1,23 @@
+ok    the opening page is the 3D cell, and says to run Setup (6.1 s)
+ok    before RUN SETUP nothing says that it worked (2.5 s)
+ok    one press of RUN SETUP and every row is green (5.1 s)
+setup: 3 of 3 passed
+ok    3d cameras: all six buttons, and ?camera= opens on each (33.7 s)
+ok    3d mouse: drag turns, shift-drag pans, wheel zooms; each lets go of the preset (6.4 s)
+ok    3d touch: a pinch zooms (2.7 s)
+ok    3d page options: hud, watermark, theme, scene (1.1 s)
+ok    3d HD button switches the page to HD and back (15.7 s)
+ok    3d Geometry drawer: opens, all fifteen fields write their tag, closes (8.1 s)
+ok    3d Geometry presets (6.8 s)
+ok    3d a parts list changed on the gateway rebuilds an open page (2.3 s)
+ok    3d the page says what is wrong: fault, stale data, no gateway (4.4 s)
+ok    3d a gateway that hangs is called stopped data within 15 s, on an open page and on a new one (20.7 s)
+ok    3d a page that stood still itself for ten seconds does not say that the data has stopped (13.2 s)
+ok    cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel (1.0 s)
+ok    cad viewer: a part picks and filters its alarms, a row frames its part (1.0 s)
+ok    cad upload: STL, zip of STLs and STEP, each shown with its parts and kept byte for byte (3.4 s)
+ok    cad upload: what is refused, and why (1.9 s)
+ok    cad delete: two presses, and the page falls back to the built-in model (2.7 s)
+ok    cad simulate: raise on four parts, a fifth is refused, acknowledge and clear each, then all (11.0 s)
+models: 17 of 17 passed
+test-mark: models passed for 26a8074b384a
