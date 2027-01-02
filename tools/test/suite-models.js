@@ -109,9 +109,9 @@ test('3d a parts list changed on the gateway rebuilds an open page', async b => 
   // The file is changed where the Designer would save it; the Designer itself is not run here.
   const p = await cell(b), file = `/usr/local/bin/ignition/data/projects/${L.PROJECT}/com.inductiveautomation.perspective/views/Machine/Scene/view.json`;
   const at = () => p.evaluate(() => window.__cellScene.getObjectByName('column').position.y);
-  const was = await at(), docker = (...a) => require('child_process').execFileSync('docker', ['exec', '-u', 'ignition', 'machinehmi-test', ...a], { encoding: 'utf8', maxBuffer: 1e7 });
+  const was = await at(), docker = (...a) => require('child_process').execFileSync('docker', ['exec', '-u', 'ignition', L.GATEWAY, ...a], { encoding: 'utf8', maxBuffer: 1e7 });
   const text = docker('cat', file), doc = JSON.parse(text), column = doc.custom.parts.find(x => x.name === 'column'); column.at[1] = column.at[1] + 0.25;
-  const put = t => require('child_process').execFileSync('docker', ['exec', '-i', '-u', 'ignition', 'machinehmi-test', 'sh', '-c', `cat > '${file}'`], { input: t });
+  const put = t => require('child_process').execFileSync('docker', ['exec', '-i', '-u', 'ignition', L.GATEWAY, 'sh', '-c', `cat > '${file}'`], { input: t });
   try { put(JSON.stringify(doc, null, 2)); await until('the column moved in the open page', async () => Math.abs(await at() - was - 0.25) < 1e-6); } finally { put(text); }
   await until('and back', async () => Math.abs(await at() - was) < 1e-6);
 });
@@ -133,6 +133,25 @@ test('3d the page says what is wrong: fault, stale data, no gateway', async b =>
 const seenCad = f => f.waitForFunction(() => window.__cad && document.getElementById('boot') && getComputedStyle(document.getElementById('boot')).display === 'none' || window.__cad && !document.getElementById('boot'), null, { timeout: 60000 });
 async function viewer(b, q = '') { const p = await b.newPage({ viewport: { width: 1100, height: 560 } }); await p.goto(web('cadview' + q)); await seenCad(p); return p; }
 const partAt = (p, n) => p.evaluate(x => window.__cad.screenPoint(x), n);
+test('3d a gateway that hangs is called stopped data within 15 s, on an open page and on a new one', async b => {
+  L.expectError(/falling back to the built-in geometry/);      // a page that opens without an answer has no sizes to build the parts list with
+  const p = await cell(b), stopped = (q, ms) => until('data has stopped', async () => /data has stopped/.test(await q.locator('#linktext').innerText()), ms);
+  await until('live', async () => /^live from/.test(await p.locator('#linktext').innerText()));
+  // The question arrives and is never answered; the connection stays open.
+  const asked = [], hang = q => q.route(/admin\?cmd=state/, () => { asked.push(Date.now()); });
+  await hang(p); await stopped(p, 15000);
+  if (asked.length > 3) throw new Error(`the page put ${asked.length} questions to a gateway that had not answered the first`);
+  await p.unrouteAll({ behavior: 'ignoreErrors' }); await until('live again', async () => /^live from/.test(await p.locator('#linktext').innerText()), 15000);
+  const q = await b.newPage({ viewport: { width: 900, height: 500 } }); await hang(q); await q.goto(web('cell3d')); await stopped(q, 15000);
+});
+test('3d a page that stood still itself for ten seconds does not say that the data has stopped', async b => {
+  const p = await cell(b); await until('live', async () => /^live from/.test(await p.locator('#linktext').innerText()));
+  // Right after a question went out the page does nothing at all for ten seconds, as in a very slow frame.
+  await p.evaluate(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById('linktext').textContent)).observe(document.getElementById('linktext'), { childList: true, characterData: true, subtree: true });
+    const ask = window.fetch; window.fetch = (...a) => { const r = ask(...a); if (/cmd=state/.test(a[0]) && !window.__stood) { window.__stood = 1; for (const end = Date.now() + 10000; Date.now() < end;); window.__stood = 2; window.fetch = ask; } return r; }; });
+  await until('the page to have stood still', () => p.evaluate(() => window.__stood === 2), 30000); await new Promise(r => setTimeout(r, 1500));
+  const said = await p.evaluate(() => window.__said.filter(t => /stopped/.test(t))); if (said.length) throw new Error('it said: ' + said[0]);
+});
 test('cad viewer: Fit, Wireframe, Turntable, drag, right-drag, wheel', async b => {
   const p = await viewer(b); const pos = () => partAt(p, 'wrist3');
   const shifts = async (what, act) => { const a = await pos(); await act(); await until(what, async () => { const n = await pos(); return Math.hypot(n.x - a.x, n.y - a.y) > 8; }); };

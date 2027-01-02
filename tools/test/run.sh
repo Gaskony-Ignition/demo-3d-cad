@@ -5,18 +5,20 @@
 #   tools/test/run.sh <suite> [<zip>]
 #
 # Suites: operator, nav, models, routes, scene, colours, look, scroll, a11y, edge, upgrade,
-# upgrade-edge, plc, plc-edge.
+# upgrade-edge, upgrade-1204, upgrade-1204-edge, plc, plc-edge, download, download-edge.
 # Without a zip the working tree is what runs; with one, that release zip is.
 # $KEEP=1 leaves the gateway up.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 suite=${1:?suite}; zip=${2:-}
+[ -z "$zip" ] || { UNDER_TEST=$(realpath "$zip"); export UNDER_TEST; }   # not $ZIP, which the zip program takes for its own options
 edition=standard; case $suite in edge|*-edge) edition=edge ;; esac
-# These start from the published 1.19.3; the zip, or the working tree, goes over it.
-case $suite in upgrade*|plc*) export NEW_ZIP=${zip:+$(realpath "$zip")}; zip=$(tools/test/gateway.sh published 1.19.3 $edition) ;; esac
+# These start from a published version, 1.19.3 or the one in the suite's name; the zip, or the working tree, goes over it.
+FROM=1.19.3; case $suite in *1204*) FROM=1.20.4 ;; esac; export FROM
+case $suite in upgrade*|plc*) export NEW_ZIP=${zip:+$(realpath "$zip")}; zip=$(tools/test/gateway.sh published $FROM $edition) ;; esac
 [ -n "${KEEP:-}" ] || trap 'tools/test/gateway.sh down' EXIT
 GW_URL=$(tools/test/gateway.sh up "$edition" "$zip" | tail -1); export GW_URL EDITION=$edition
-MHD_PROJECT=$(cat tools/test/.gateway/project); export MHD_PROJECT
+MHD_PROJECT=$(cat "tools/test/.gateway${TEST_SLOT:+-$TEST_SLOT}/project"); export MHD_PROJECT
 
 # Runs its arguments side by side; fails if any of them fails.
 together() {
@@ -29,7 +31,7 @@ v=tools/verify
 case $suite in upgrade*) node tools/test/suite-upgrade.js; exit ;; plc*) node tools/test/suite-plc.js; exit ;; esac
 node tools/test/suite-setup.js
 case $suite in
-  operator|nav|models|routes) node "tools/test/suite-$suite.js" ;;
+  operator|nav|models|routes|download*) node "tools/test/suite-${suite%-edge}.js" ;;
   # What the 3D page is built from, and what every page reads in.
   scene)   together "node $v/scene_parity.js" "node $v/scene_document_mode.js"
            together "node $v/nav_fit.js" "node $v/md_vars_check.js" "node $v/contrast_sweep.js" ;;

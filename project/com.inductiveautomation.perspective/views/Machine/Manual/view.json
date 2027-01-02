@@ -3727,7 +3727,8 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "62px"
+                                "height": "62px",
+                                "userSelect": "none"
                               }
                             },
                             "position": {
@@ -3767,37 +3768,37 @@
                             },
                             "events": {
                               "dom": {
-                                "onMouseDown": {
+                                "onPointerDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(self, -1)"
+                                    "script": "\tMachineDemo.ui.jogStart(self, -1, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
-                                "onMouseUp": {
+                                "onPointerUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
-                                "onMouseLeave": {
+                                "onPointerLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
-                                "onTouchEnd": {
+                                "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -3824,7 +3825,8 @@
                                 "whiteSpace": "normal",
                                 "lineHeight": "1.2",
                                 "textAlign": "center",
-                                "height": "62px"
+                                "height": "62px",
+                                "userSelect": "none"
                               }
                             },
                             "position": {
@@ -3864,37 +3866,37 @@
                             },
                             "events": {
                               "dom": {
-                                "onMouseDown": {
+                                "onPointerDown": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStart(self, 1)"
+                                    "script": "\tMachineDemo.ui.jogStart(self, 1, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
-                                "onMouseUp": {
+                                "onPointerUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
-                                "onMouseLeave": {
+                                "onPointerLeave": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
                                 "onPointerCancel": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
                                 },
-                                "onTouchEnd": {
+                                "onMouseUp": {
                                   "config": {
-                                    "script": "\tMachineDemo.ui.jogStop(self)"
+                                    "script": "\tMachineDemo.ui.jogStop(self, event)"
                                   },
                                   "scope": "G",
                                   "type": "script"
@@ -9352,6 +9354,22 @@
           "config": {
             "script": "\tMachineDemo.jog.lost(self)"
           }
+        }
+      },
+      "dom": {
+        "onPointerDown": {
+          "config": {
+            "script": "\tMachineDemo.ui.jogOther(self, event)"
+          },
+          "scope": "G",
+          "type": "script"
+        },
+        "onMouseDown": {
+          "config": {
+            "script": "\tMachineDemo.ui.jogOther(self, event)"
+          },
+          "scope": "G",
+          "type": "script"
         }
       }
     }

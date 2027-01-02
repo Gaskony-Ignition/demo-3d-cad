@@ -8,14 +8,17 @@
 #   tools/test/gateway.sh down                         remove it and its data
 #
 # Without a zip the working tree's project/ is used (standard), or the Edge build
-# made from it by tools/package.sh. One gateway at a time. The admin password is
+# made from it by tools/package.sh. One gateway at a time, or one for each
+# $TEST_SLOT. The admin password is
 # generated into tools/test/.gateway/, which git ignores; nothing prints it.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 IMAGE=${IGNITION_IMAGE:-inductiveautomation/ignition:8.3.10}
-NAME=machinehmi-test
-PORT=${TEST_PORT:-8588}
-STATE=tools/test/.gateway
+# $TEST_SLOT, a number, gives a second gateway beside the first: its own name, port and password.
+SLOT=${TEST_SLOT:-}
+NAME=machinehmi-test${SLOT:+-$SLOT}
+PORT=${TEST_PORT:-$((8588 + ${SLOT:-0}))}
+STATE=tools/test/.gateway${SLOT:+-$SLOT}
 DATA=/usr/local/bin/ignition/data
 
 project_name() { [ "$1" = edge ] && echo Edge || echo Machine_HMI_Demo; }
@@ -47,7 +50,7 @@ wait_running() {
        curl -fs "http://localhost:$PORT/system/webdev/$(cat $STATE/project)/admin?cmd=version" 2>/dev/null | grep -q '"ok"'; then return 0; fi
     sleep 1
   done
-  echo "gateway: not running the project after 120 s" >&2; docker logs --tail 40 $NAME >&2; return 1
+  echo "gateway: not running the project after 120 s" >&2; docker logs $NAME 2>&1 | grep -vE '\|\s+at ' | tail -60 >&2; curl -s "http://localhost:$PORT/system/webdev/$(cat $STATE/project)/admin?cmd=version" | head -c 1000 >&2; return 1
 }
 
 case "${1:-}" in
@@ -60,7 +63,7 @@ case "${1:-}" in
     load "$edition" "$zip"
     docker run -d --name $NAME -p "$PORT:8088" -v "$NAME-data:$DATA" --env-file $STATE/env \
       -e ACCEPT_IGNITION_EULA=Y -e IGNITION_EDITION="$edition" -e DISABLE_QUICKSTART=true -e MALLOC_ARENA_MAX=2 \
-      --memory 4g "$IMAGE" -n "machinehmi-test" -m 2048 >/dev/null
+      --memory 4g "$IMAGE" -n "$NAME" -m 2048 >/dev/null
     wait_running
     if [ "$edition" = edge ]; then
       # Edge starts on Vision. What a person sets under Config, Platform, Ignition Edge,
@@ -77,7 +80,8 @@ case "${1:-}" in
     gather "$(cat $STATE/edition)" "${2:-}"; rm -f $STATE/import.zip
     (cd "$src" && zip -qr - .) > $STATE/import.zip; rm -rf "$src"; echo "$PWD/$STATE/import.zip" ;;
   published)
-    f=Machine_HMI_Demo$([ "$3" != edge ] || echo _Edge)-$2.zip; to=tools/test/.published; mkdir -p $to
+    case $2 in 1.19.*) f=Machine_HMI_Demo v= ;; *) f=3D_CAD_Demo v=v ;; esac   # the zips were renamed after 1.19
+    f=$f$([ "$3" != edge ] || echo _Edge)-$v$2.zip; to=tools/test/.published; mkdir -p $to
     [ -s "$to/$f" ] || { curl -fsSL -o "$to/$f.part" "https://github.com/Gaskony-Ignition/demo-3d-cad/releases/download/v$2/$f" && mv "$to/$f.part" "$to/$f"; }
     grep -E "  $f\$" tools/test/published.sha256 | (cd $to && sha256sum -c --quiet - >&2)
     echo "$PWD/$to/$f" ;;

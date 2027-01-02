@@ -1,7 +1,6 @@
-// The reply panel of Setup, read as one thing. Its message, its eight rows with their lamps and the raw reply
-// are bound one by one, and for about a tenth of a second a browser can show parts of two answers. So a test
-// waits for the message, and then until everything on the panel belongs to it: two seconds at most, and a
-// panel that is still mixed is a failure.
+// The reply panel of Setup, read as one thing: its message, its eight rows with their lamps and the raw reply. While the
+// gateway changes them the panel is out of sight, so a test waits for the message, and then until all of it is there and
+// belongs together: two seconds at most. That no mixture is ever drawn is a test of its own, in suite-operator.js.
 const L = require('./lib.js');
 const TITLES = ['Tag provider', 'Cell tags', 'Robot UDT', 'Machine geometry', 'Alarm definitions', 'Database connection', 'Alarm journal', 'Cell simulation'];
 const SETTLE_MS = 2000;
@@ -13,12 +12,13 @@ const look = p => p.evaluate(ids => {
   const probe = document.body.appendChild(document.createElement('span'));
   const drawn = c => { probe.style.backgroundColor = c; return getComputedStyle(probe).backgroundColor; };
   const led = { [drawn('var(--md-ink-dim, #74808a)')]: 'na', [drawn('var(--md-run, #46d07c)')]: 'ok', [drawn('var(--md-fault, #f0565e)')]: 'bad' }; probe.remove();
-  return { msg: said(ids.msg), raw: said(ids.raw), rows: ids.rows.map(r => { const s = el(r.L) && getComputedStyle(el(r.L));
+  return { shown: !!el(ids.msg) && getComputedStyle(el(ids.msg)).visibility !== 'hidden', msg: said(ids.msg), raw: said(ids.raw), rows: ids.rows.map(r => { const s = el(r.L) && getComputedStyle(el(r.L));
     return { name: said(r.N), state: said(r.S), led: !s || +s.opacity === 0 ? 'blank' : led[s.backgroundColor] || s.backgroundColor }; }) };
 }, { msg: id('Msg'), raw: id('RawBox/Raw'), rows: TITLES.map((_, i) => ({ L: id(`R${i}/L`), N: id(`R${i}/N`), S: id(`R${i}/S`) })) });
 
 // What on the panel does not belong to its message, or '' if all of it does.
-function mixed({ msg, raw, rows }) {
+function mixed({ shown, msg, raw, rows }) {
+  if (!shown) return 'it is out of sight';
   const m = /^(\w+) -> (OK|FAILED)(?:([:;]) (.*))?$/.exec(msg); if (!m) return `no answer in "${msg}"`;
   const [, key, verdict, mark, more] = m, start = raw.search(/^\{/m), names = rows.map(r => r.name).join();
   if (start < 0) return verdict === 'FAILED' && !mark && rows.every(r => r.led === 'blank' && !r.name) ? '' : `"${msg}" over the raw reply "${raw.slice(0, 60)}" and the rows ${names}`;
@@ -56,4 +56,4 @@ async function answer(p, re, ms) {
   await L.until(`the panel to say ${re}`, async () => { const { msg } = await look(p); if (!re.test(msg)) throw new Error(`it says "${msg}"`); return true; }, ms);
   const a = await settled(p); if (!re.test(a.msg)) throw new Error(`the panel said ${re}, and then "${a.msg}"`); return a;
 }
-module.exports = { TITLES, look, mixed, settled, answer };
+module.exports = { TITLES, id, look, mixed, settled, answer };

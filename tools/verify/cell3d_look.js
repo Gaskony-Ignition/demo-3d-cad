@@ -8,13 +8,15 @@
 //   scenery   racking, fence caps, floor paint, hoses and ring are there, on the
 //             screen from the Overview camera; the racking steps aside when it
 //             would stand between the camera and the cell
+//   views     no fence between a close camera and what it is for; the Robot camera has the
+//             whole mast and all of station 1, clear of the cards
 //   paint     the yellow lines on the floor are the same yellow in standard and HD
 //   arm       the wrist is drawn where the simulator solves it, so a case rides
 //             level with the belt it came from and the layer it goes to
 //
 //   node tools/verify/cell3d_look.js <gateway-url> [--quality=sd|hd]
 const { chromium } = require('playwright');
-const { until, painting } = require('./ready.js');
+const { until, painting, unpainted } = require('./ready.js');
 
 const BASE = process.argv.slice(2).find(a => !a.startsWith('--')) || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -40,11 +42,11 @@ async function look(browser, quality, theme, [w, h]) {
     j.pallets.forEach((d, i) => Object.assign(d, { present: true, cases: 27 + 6 * i, layer: 2, complete: false }));
     await r.fulfill({ response: a, json: j });
   });
+  await unpainted(p);          // what is looked at first is where things are; it is painted at the end
   await p.goto(`${BASE}/system/webdev/${PROJECT}/cell3d?theme=${theme}&camera=overview&quality=${quality}`);
   await p.waitForFunction(() => window.__cellScene && document.getElementById('statepill').textContent.length > 1, null, { timeout: 60000 });
   check(await p.evaluate(() => !!window.THREE_HD) === (quality === 'hd'), `${at}: the page is not in ${quality}`);
 
-  await painting(p, false);
   // At rest when nothing moved over ten frames that the page did draw, and 400 ms. Time alone does not say it: a page
   // that stands still for half a second on a busy machine has a camera that seems to.
   const rest = () => until('the arm and the camera to rest', () => p.evaluate(async () => {
@@ -54,6 +56,7 @@ async function look(browser, quality, theme, [w, h]) {
     for (let i = 0; i < 10 || performance.now() - t < 400; i++) { await new Promise(done => requestAnimationFrame(done)); if (at() !== first) return false; }
     return true; }), 90000, 100);
 
+  const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
   for (const camera of ['Overview', 'Robot']) {
     await p.getByRole('button', { name: camera, exact: true }).click();
     await rest();
@@ -66,7 +69,6 @@ async function look(browser, quality, theme, [w, h]) {
         cards: [...document.querySelectorAll('.hud.card, #cams, #link, #wm')].filter(shown).map(e => ({ id: e.id, box: box(e) })),
         page: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth, scrolls };
     });
-    const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
     const need = camera === 'Overview' ? ['lbl-grip', 'lbl-st1', 'lbl-st2', 'lbl-conv'] : ['lbl-grip', 'lbl-st1', 'lbl-st2'];
     for (const id of need) check(r.labels.find(l => l.id === id).shown, `${at} ${camera}: label ${id} is hidden`);
     const on = r.labels.filter(l => l.shown);
@@ -98,6 +100,33 @@ async function look(browser, quality, theme, [w, h]) {
   // Caps on each of the runs of fence, two stations outlined, one keep-clear line, the racking's guards.
   check(s.yellow >= 8, `${at}: ${s.yellow} yellow parts (fence caps and floor paint), wanted 8 or more`);
   check(s.hoses.length === 2 && s.hoses.every(n => n >= 1), `${at}: the arm has no hoses`);
+
+  // From close up, nothing of the guarding stands in front of what the camera is for: rays to a grid of points on it.
+  for (const [camera, name] of [['Pallet 1', 'Station1'], ['Pallet 2', 'Station2'], ['Infeed', 'InfeedConveyor'], ['Robot', 'Robot']]) {
+    await p.getByRole('button', { name: camera, exact: true }).click(); await rest();
+    const r = await p.evaluate(n => {
+      const sc = window.__cellScene, cam = window.__cellCamera, fence = [], box = new THREE.Box3().setFromObject(sc.getObjectByName(n));
+      sc.traverse(o => { if (/^fenceRun/.test(o.name)) o.traverseVisible(m => { if (m.isMesh && m.name === 'look') fence.push(m); }); });
+      // The infeed goes out through the guarding; what counts is the part of it inside.
+      const yard = new THREE.Box3(); sc.traverse(o => { if (/^fenceRun/.test(o.name)) yard.expandByObject(o); }); box.intersect(yard.expandByScalar(-0.15));
+      const ray = new THREE.Raycaster(); let hit = 0;
+      for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) for (let k = 0; k <= 4; k++) {
+        const to = new THREE.Vector3(i / 20, j / 20, k / 4).multiply(box.getSize(new THREE.Vector3())).add(box.min), far = to.distanceTo(cam.position);
+        ray.set(cam.position, to.sub(cam.position).normalize()); ray.far = far; if (fence.some(m => ray.intersectObject(m, false).length)) hit++; }
+      let all = 0; sc.traverse(o => { if (/^fenceRun/.test(o.name)) all++; });
+      // Where things are on the page, as the box round their corners.
+      const on = b => { const q = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+        for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const v = new THREE.Vector3(x, y, z).project(cam), X = (v.x + 1) / 2 * innerWidth, Y = (1 - v.y) / 2 * innerHeight;
+          q.l = Math.min(q.l, X); q.r = Math.max(q.r, X); q.t = Math.min(q.t, Y); q.b = Math.max(q.b, Y); } return q; };
+      const card = id => { const c = document.getElementById(id).getBoundingClientRect(); return { l: c.left, t: c.top, r: c.right, b: c.bottom }; };
+      return { hit, all, mast: on(new THREE.Box3().setFromObject(sc.getObjectByName('column'))), station: on(new THREE.Box3().setFromObject(sc.getObjectByName('Station1'))), card: card('pallets'), pill: card('wm') };
+    }, name);
+    check(r.all > 3, `${at} ${camera}: no guarding found, so nothing was proved`);
+    check(!r.hit, `${at} ${camera}: the fence is in front of ${r.hit} of 2205 points on ${name}`);
+    if (camera !== 'Robot') continue;
+    check(r.mast.t >= r.pill.b, `${at} Robot: the top of the mast is at ${r.mast.t.toFixed(0)} px, under the line of text that ends at ${r.pill.b.toFixed(0)}`);
+    check(r.station.l >= 0 && r.station.b <= h && !over(r.station, r.card), `${at} Robot: station 1 (${Object.values(r.station).map(Math.round)}) is not clear of the PALLET BUILD card (${Object.values(r.card).map(Math.round)})`);
+  }
 
   // Round to the far side: the racking must not stand in the way.
   await p.getByRole('button', { name: 'Overview', exact: true }).click(); await rest();

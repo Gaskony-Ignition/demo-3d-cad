@@ -4,6 +4,7 @@
 const path = require('path');
 const L = require('./test/lib.js');
 const { until, comp, open } = L;
+const { painting } = require('./verify/ready.js');
 const { chromium } = require('playwright');
 const SET = process.argv.includes('readme') ? 'readme' : 'looks';
 const OUT = path.join(__dirname, '..', 'docs', SET === 'looks' ? 'looks' : 'img');
@@ -22,11 +23,15 @@ async function cell(p, theme, camera, hd) {
   await go(p, theme, 'NavCell3d');
   if (hd) await comp(p, 'Cell3D', 'HeaderSlot/Header/HdToggle').click();
   const f = await until('the cell', async () => { const x = p.frames().find(y => y.url().includes('/cell3d') && y.url().includes('quality=hd') === !!hd); return x && await x.evaluate(() => !!window.__cellCamera && document.getElementById('statepill').textContent.length > 1).catch(() => false) && x; }, 90000);
-  await f.getByRole('button', { name: camera, exact: true }).click({ timeout: 90000 });
+  // Without a graphics card one frame of HD takes many seconds: nothing is painted until the picture is taken.
+  await painting(f, false);
+  await f.evaluate(n => [...document.querySelectorAll('.cam')].find(b => b.textContent === n).click(), camera);
   let last = ''; await until('the camera to rest', async () => { const n = await f.evaluate(() => window.__cellCamera.position.toArray().map(v => v.toFixed(2)).join()), same = n === last; last = n; return same; }, 120000, 1500);
   return f;
 }
-const snap = async (p, name, type = 'png') => { await p.mouse.move(700, 30); await p.screenshot({ path: path.join(OUT, name + '.' + (type === 'png' ? 'png' : 'jpg')), type, ...(type === 'jpeg' ? { quality: 84 } : {}), timeout: 120000 }); console.log(name); };
+const snap = async (p, name, type = 'png') => {
+  const f = p.frames().find(x => x.url().includes('/cell3d')); if (f) { await painting(f, true); await f.evaluate(() => new Promise(done => { let n = 4; const next = () => n-- ? requestAnimationFrame(next) : done(); next(); })); }
+  await p.mouse.move(700, 30); await p.screenshot({ path: path.join(OUT, name + '.' + (type === 'png' ? 'png' : 'jpg')), type, ...(type === 'jpeg' ? { quality: 84 } : {}), timeout: 120000 }); console.log(name); if (f) await painting(f, false); };
 // The arm down over a pallet with cases in the cups, so that the picture shows it at work.
 async function placing(p) {
   await L.setTags({ 'Operator/Eject1': true, 'Operator/Eject2': true }); await L.tagIs('Operator/Eject2', false); await L.call('api.setSpeed', 10);

@@ -95,7 +95,7 @@
                       "name": "Heading"
                     },
                     "props": {
-                      "text": "Zone 2 \u00b7 Robot Cell 2 \u2014 CAD model",
+                      "text": "Zone 2 \u00b7 Robot Cell 2 \u2014 CAD",
                       "style": {
                         "fontSize": "16px",
                         "color": "var(--md-ink-max, #f2f6f8)",
@@ -115,7 +115,7 @@
                       "name": "Subheading"
                     },
                     "props": {
-                      "text": "Built-in or uploaded STL / STEP - alarms linked by part number",
+                      "text": "Built-in, STL or STEP - alarms by part number",
                       "style": {
                         "fontSize": "11.5px",
                         "color": "var(--md-ink-quiet, #8b98a3)",

@@ -14,6 +14,10 @@ find "$d" -type f \( -name '*.json' -o -name '*.py' \) -print0 | xargs -0 sed -i
   -e 's/\xc2\xb7 MachineDemo \xc2\xb7/\xc2\xb7 edge \xc2\xb7/g' \
   -e 's/\\u00b7 MachineDemo \\u00b7/\\u00b7 edge \\u00b7/g'
 sed -i 's/^PROVIDER = "MachineDemo"/PROVIDER = "edge"/' "$d/ignition/script-python/MachineDemo/plant/code.py"
+# Edge has no Import Project, no database connection and no journal of ours.
+setup=$d/com.inductiveautomation.perspective/views/Machine/Setup/view.json
+sed -i 's/Import it under Projects, then press RUN SETUP here once: it makes the tags, the database and the journal\./Unzip it over data\/projects\/Edge on another Edge, scan the file system, then press RUN SETUP once./' "$setup"
+grep -q 'Unzip it over data/projects/Edge' "$setup" || { echo "edge-build: the Edge build did not reword the download row" >&2; exit 1; }
 left=$(grep -rlE '\[MachineDemo\]|prov:MachineDemo:' "$d" || true)
 [ -z "$left" ] || { echo "edge-build: the Edge build still names the standard provider in:" >&2; echo "$left" >&2; exit 1; }
 grep -q '^PROVIDER = "edge"' "$d/ignition/script-python/MachineDemo/plant/code.py" || { echo "edge-build: the Edge build did not rename PROVIDER" >&2; exit 1; }
