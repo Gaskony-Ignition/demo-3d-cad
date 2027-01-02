@@ -1,23 +1,13 @@
-CAD: DONE 483648cabfb3fabb2bcabc258e0707cf44b3c3f6
+CAD: IN PROGRESS
 
-# 1.21.0, release candidate
+# 1.21.0, second candidate
 
-**State.** Finished and tested. Product, tests and documents are commit `483648c` on `cloud/next-1210`. The candidate is `cloud/rc-1.21.0`
-at `de73fb76518e208877cd1287246e79fef3acfe3d`: the same, with both zips and their SHA256 in `dist/`, `gate/GATE.md`, `gate/breaks.md` and the logs.
-
-**What passed.** All 18 suites at that commit, each on a fresh gateway (Ignition 8.3.10); the release zips over the published 1.20.4 on
-both editions, with settings changed first; lint, accessibility, scroll bars and README. Every test was seen to fail on a project broken on purpose.
-
-**How to run the gate.** `MARK=<marker> A11Y_CHECK=<checker> LANES=3 gate/run-all.sh`, about 40 minutes on 4 cores; then
-`gate/break-all.sh`, in parts with a `$TEST_SLOT` and `$OUT` each. Suites are in `docs/TESTING.md`.
-
-## Not proven
-
-- A hand on a real touch panel, and touch in a browser that is not Chromium.
-- A network that drops without a word, and a real graphics card.
-- Saving the parts list in the Designer.
-- Why one test gateway did not come up, once: `gate/flakes.md`.
+**State.** The product change is commit `ccf75c379b5d7a691742c207807d02ae5be1e510` on `cloud/next-1210` and can be reviewed. Documents, the upgrade suite and the breaks
+follow; then the whole gate at one commit. The candidate will be `cloud/rc-1.21.0-b`.
 
 ## RESUME
 
-Nothing is left to do on these branches. A change to product or tests means the whole gate again, and a new candidate.
+1. Jog: `project/ignition/script-python/MachineDemo/jog/code.py`, tests in `suite-plc.js` and `suite-operator.js`. Done.
+2. Upgrade with an edited parts list: documents and `suite-upgrade.js`, both editions.
+3. Breaks for the new tests in `gate/break.py`.
+4. The gate: `MARK=<marker> A11Y_CHECK=<checker> LANES=3 gate/run-all.sh`, then `gate/break-all.sh`, `tools/package.sh`, and the records on the candidate.
