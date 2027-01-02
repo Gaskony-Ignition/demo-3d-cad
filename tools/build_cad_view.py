@@ -35,8 +35,8 @@ COL_BG = "var(--md-bg, #171b20)"
 
 WEBDEV_RES = "cadview"
 
-TITLE = "Zone 2 · Robot Cell 2 — CAD model"
-SUBTITLE = "Built-in or uploaded STL / STEP - alarms linked by part number"
+TITLE = "Zone 2 · Robot Cell 2 — CAD"
+SUBTITLE = "Built-in, STL or STEP - alarms by part number"
 
 POPUP_VIEW = "Machine/CadModels"
 SIM_VIEW = "Machine/CadSim"

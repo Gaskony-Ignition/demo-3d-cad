@@ -97,6 +97,11 @@ test('sign in, see who is signed in on every page, and sign out', async b => {
   await comp(p, 'Account', 'Buttons/SignOut', 'account').click();
   await until('signed out', async () => /Sign in/.test(await userText(p, '/setup')), 30000);
 });
+test('no text in the header of any page is cut off, signed out and signed in', async b => {
+  const p = await open(b, '/overview'); await L.headersFit(p, 'signed out');
+  await p.goto(L.url('/overview')); await L.settled(p); await comp(p, 'Overview', 'TopBar/User').click(); await p.locator('input[name=username]').waitFor(); await L.idpLogin(p);
+  await until('the user in the header', async () => /admin/.test(await comp(p, 'Overview', 'TopBar/User').innerText())); await L.headersFit(p, 'signed in');
+});
 test('/signin asks a stranger to sign in, then opens the home page', async b => {
   const p = await b.newPage({ viewport: { width: 1366, height: 640 } });
   await p.goto(L.url('/signin')); await onIdp(p); await L.idpLogin(p);

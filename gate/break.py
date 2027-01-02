@@ -5,7 +5,7 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "jog", "jog-pause", "jog-lost", "jog-careless", "jog-finger", "jog-mouse", "jog-reload", "jog-killed", "lift-killed", "jog-killed-all", "jog-passing", "jog-screens", "jog-instant", "jog-limit", "jog-twice", "hang", "stall", "views", "badge", "pieces", "ack", "download", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 and later added or tightened;
+"stopped", "jog", "jog-pause", "jog-lost", "jog-careless", "jog-finger", "jog-mouse", "jog-reload", "jog-killed", "lift-killed", "jog-killed-all", "jog-passing", "jog-screens", "jog-instant", "jog-instant-control", "jog-limit", "jog-twice", "header", "edge-header", "hang", "stall", "views", "badge", "pieces", "ack", "download", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 and later added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
 their colours, "a11y" a header control; "racking", "scenery", "paint" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
@@ -159,7 +159,7 @@ elif batch == "jog-careless":
     # A press forgets a release that was refused, a write that throws ends the retry, and every pointer that
     # leaves the button writes. Any button starts a jog, greyed out or not, and a press may come after its own release.
     edit(S + "jog/code.py", ("		if _held().containsKey(key):\n			# A second", "		if False:\n			# A second"), ("		if [j for j in others if j[\"ending\"]]:\n", "		if False:\n"), ("		if others:\n", "		if False:\n"),
-         ("	except (Exception, Throwable) as e:\n		# Nobody", "	except ZeroDivisionError as e:\n		# Nobody"), ("	_stop(_key(component), \"the button was let go\")\n", "	_clear(BITS)\n	_stop(_key(component), \"the button was let go\")\n"),
+         ("	except (Exception, Throwable) as e:\n		# Nobody", "	except ZeroDivisionError as e:\n		# Nobody"), ("	_stop(_key(component), \"the button was let go\", button=", "	_clear(BITS)\n	_stop(_key(component), \"the button was let go\", button="),
          ("		if event.button != 0 or not event.isPrimary or not component.props.enabled:\n", "		if False:\n"),
          ("		if _released(component, pressed, event):\n", "		if pressed - (_store(\"releases\").get(_button(component)) or {\"at\": 0})[\"at\"] < AFTER_RELEASE_MS:\n"))
 elif batch == "jog-finger":
@@ -171,7 +171,7 @@ elif batch == "jog-finger":
             sys.exit("break.py: Manual has no two " + a)
         s = s.replace('"%s"' % a, '"onKeyUp"' if a == "onPointerLeave" else '"onKeyDown"')
     open(f, "w", encoding="utf-8").write(s)
-    edit(S + "jog/code.py", ("	if event.button != 0 or not getattr(event, \"isPrimary\", True):\n", "	if False:\n"), ("			_stop(key, \"something else was pressed\", True)\n", ""))
+    edit(S + "jog/code.py", ("	if event.button != 0 or not getattr(event, \"isPrimary\", True):\n", "	if False:\n"), ("			_stop(key, \"something else was pressed\", again=True)\n", ""))
 elif batch == "jog-reload":
     # A page that is loaded again counts as the one that was there, because its id is the same.
     edit(S + "jog/code.py", ("	return now is None or (now != 0 and then in (None, now))\n", "	return now is None or now != 0\n"))
@@ -187,9 +187,12 @@ elif batch == "jog-killed-all":
 elif batch == "jog-screens":
     # Every page jogs as it likes.
     edit(S + "jog/code.py", ("		if others:\n", "		if False:\n"))
-elif batch == "jog-instant":
-    # Each press looks by itself whether another page holds a jog: they do not take turns.
-    edit(S + "jog/code.py", ("	return locks.get(\"all\")\n", "	return ReentrantLock()\n"))
+elif batch in ("jog-instant", "jog-instant-control"):
+    # Each press looks by itself whether another page holds a jog: they do not take turns. What lies between looking and noting
+    # is made to last a third of a second, so that two presses meet there every time. The control has that and takes turns.
+    edit(S + "jog/code.py", ("		bit = BITS[0] if direction > 0 else BITS[1]\n", "		from java.lang import Thread\n		Thread.sleep(300)\n		bit = BITS[0] if direction > 0 else BITS[1]\n"))
+    if batch == "jog-instant":
+        edit(S + "jog/code.py", ("	return locks.get(\"all\")\n", "	return ReentrantLock()\n"))
 elif batch == "jog-limit":
     # The gateway ends no jog by itself: not one that lasts too long, nor one whose page is gone.
     edit(S + "jog/code.py", ("	why = jog[\"ending\"]\n	if jog.get(\"cleared\"):\n", "	why = jog[\"ending\"]\n	if not why:\n		return\n	if jog.get(\"cleared\"):\n"))
@@ -208,6 +211,9 @@ elif batch == "jog-mouse":
     edit(S + "jog/code.py", ("not event.isPrimary or ", ""), ("ago + LOAD_MARGIN_MS < event.timeStamp <= last[\"stamp\"]", "event.timeStamp <= last[\"stamp\"]"))
 elif batch == "hang":
     page("cell3d", ("var STATE_LIMIT_S = 8;", "var STATE_LIMIT_S = 8e6;"))
+elif batch in ("header", "edge-header"):
+    # The CAD page has a title and a line under it that are too long for the narrowest window.
+    edit(V + "CadModel/view.json", ("\\u2014 CAD\"", "\\u2014 CAD model, yours or ours\""), ("Built-in, STL or STEP - alarms by part number", "Built-in or uploaded STL / STEP - alarms linked by part number"))
 elif batch == "stall":
     page("cell3d", ("if (--left <= 0) stop.abort(); }, 1000);", "stop.abort(); }, 8000);"))
 elif batch == "views":

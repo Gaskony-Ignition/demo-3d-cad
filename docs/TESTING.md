@@ -58,6 +58,8 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | Sign in, account popup, Sign out | every page | `tools/test/suite-nav.js` "Sign in in", "sign in, see" | nav |
 | Open `/signin`: signed out, and signed in already | page route | `tools/test/suite-nav.js` "/signin asks" | nav |
 | Nav tabs, by click, Enter and Space, on all six pages | every page | `tools/test/suite-nav.js` "nav bar on" | nav |
+| Header text of every page, 1366x640 and 1920x1080, signed out and signed in: none cut off | every page | `tools/test/suite-nav.js` "no text in the header" | nav |
+| The same | every page on Edge | `tools/test/suite-edge.js` "no text in the header" | edge |
 | Open by address: `/`, `/cell3d`, `/cad`, `/overview`, `/manual`, `/alarms`, `/setup` | page routes | `tools/test/suite-nav.js` "nav bar on", "old address" | nav |
 | Theme menu | Overview, Manual, Alarms, Setup | `tools/test/suite-nav.js` "theme menu" | nav |
 | Six theme buttons, followed by the 3D page | Setup | `tools/test/suite-nav.js` "theme buttons" | nav |

@@ -58,4 +58,9 @@ L.run('edge', [
     if (!/projects\/Edge\//.test(names)) throw new Error('the backup does not hold the project either: nothing was proved');
     if (/machine-demo-cad/.test(names)) throw new Error('the backup carries uploads now: docs/EDGE.md and docs/CAD-VIEWER.md say it does not');
   }],
+  ['no text in the header of any page is cut off, signed out and signed in', async b => {
+    const p = await open(b, '/overview'); await L.headersFit(p, 'signed out');
+    await p.goto(L.url('/overview')); await L.settled(p); await comp(p, 'Overview', 'TopBar/User').click(); await p.locator('input[name=username]').waitFor(); await L.idpLogin(p);
+    await until('the user in the header', async () => /admin/.test(await comp(p, 'Overview', 'TopBar/User').innerText())); await L.headersFit(p, 'signed in');
+  }],
 ]);

@@ -117,6 +117,27 @@ async function kill(page) {
   docker('kill'); await page.context().close(); drop(); docker('start');
   await until('the gateway back', async () => (await json('admin?cmd=version')).ok, 120000, 250);
 }
+// Every page with the header on it. What of a header's text does not fit: wider than its own box, or cut by a box round it.
+const HEADERS = { '/': ['Cell3D', 'HeaderSlot/Header'], '/cad': ['CadModel', 'HeaderSlot/Header'], '/overview': ['Overview', 'TopBar'], '/manual': ['Manual', 'TopBar'], '/alarms': ['Alarms', 'TopBar'], '/setup': ['Setup', 'TopBar'] };
+const headerCuts = header => header.evaluate(root => {
+  const out = []; let texts = 0;
+  for (const e of root.querySelectorAll('*')) {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    const range = document.createRange(); range.selectNodeContents(e); const t = range.getBoundingClientRect(); if (!t.width) continue;
+    texts++; let why = e.clientWidth && e.scrollWidth > e.clientWidth ? `needs ${e.scrollWidth} px and has ${e.clientWidth}` : '';
+    for (let p = e; p && !why && p !== root.parentElement; p = p.parentElement) { const b = p.getBoundingClientRect(); if (getComputedStyle(p).overflowX !== 'visible' && (t.right > b.right + 0.5 || t.left < b.left - 0.5)) why = `is ${t.width.toFixed(0)} px wide in a box of ${b.width.toFixed(0)}`; }
+    if (!why && (t.right > innerWidth || t.left < 0)) why = 'runs off the page';
+    if (why) out.push(`"${e.textContent}" ${why}`);
+  }
+  if (texts < 9) out.push(`only ${texts} texts found: a title, six tabs and the account were expected`);
+  return out; });
+// All headers at both sizes, as the page is now: signed out, or signed in.
+async function headersFit(page, who) {
+  const bad = [];
+  for (const [width, height] of [[1366, 640], [1920, 1080]]) { await page.setViewportSize({ width, height });
+    for (const [route, [view, names]] of Object.entries(HEADERS)) { await page.goto(url(route)); await settled(page); for (const cut of await headerCuts(comp(page, view, names))) bad.push(`${route} at ${width}x${height}, ${who}: ${cut}`); } }
+  if (bad.length) throw new Error(bad.join('; '));
+}
 // Before a test takes the gateway away: no page is left open to lose it.
 // The kept page is of no more use: a test crashed it.
 const drop = () => { held = null; };
@@ -154,4 +175,4 @@ async function run(suite, tests, setup) {
   if (!n) { console.log(`${suite}: no test ran`); bad = 1; }
   process.exitCode = bad ? 1 : 0;
 }
-module.exports = { BASE, GATEWAY, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits, leave, drop, kill };
+module.exports = { BASE, GATEWAY, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits, leave, drop, kill, headersFit };
