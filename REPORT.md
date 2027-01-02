@@ -1,13 +1,25 @@
-CAD: IN PROGRESS
+CAD: DONE 26a8074b384af886fcdc94a4c474ac2c7e35d7a6
 
 # 1.21.0, second candidate
 
-**State.** The product is commit `26a8074b384af886fcdc94a4c474ac2c7e35d7a6` on `cloud/next-1210`. All 18 suites of the gate pass at it, and the release zips pass theirs; the breaks are running. It holds one more
-change to the jog than `ccf75c3`: a press counts when the pointer comes straight from the other button. The candidate will be `cloud/rc-1.21.0-b`.
+**State.** Finished and tested. Product, tests and documents are commit `26a8074` on `cloud/next-1210`. The candidate is `cloud/rc-1.21.0-b`
+at `e204d209bf1e75bfb50d64ebe5b13003d0ac60e3`: the same, with both zips and their SHA256 in `dist/`, `gate/GATE.md`, `gate/breaks.md` and the logs. It takes the place
+of `cloud/rc-1.21.0`.
+
+**What passed.** All 18 suites at that commit, each on a fresh gateway (Ignition 8.3.10); the release zips over the published 1.20.4 on both
+editions, with settings and the parts list changed first; lint, accessibility, scroll bars and README. Every test was seen to fail on a project
+broken on purpose.
+
+**How to run the gate.** `MARK=<marker> A11Y_CHECK=<checker> LANES=3 gate/run-all.sh`, about 50 minutes on 4 cores; then
+`gate/break-all.sh`, in parts with a `$TEST_SLOT` and `$OUT` each. Suites are in `docs/TESTING.md`.
+
+## Not proven
+
+- A hand on a real touch panel, and touch in a browser that is not Chromium.
+- A cable that is pulled, a loss of power, and a real graphics card.
+- Saving the parts list in the Designer.
+- Why one test gateway did not come up, once: `gate/flakes.md`.
 
 ## RESUME
 
-1. Jog: `project/ignition/script-python/MachineDemo/jog/code.py`, tests in `suite-plc.js` and `suite-operator.js`. Done.
-2. Upgrade with an edited parts list: documents and `suite-upgrade.js`, both editions.
-3. Breaks for the new tests in `gate/break.py`.
-4. The gate: `MARK=<marker> A11Y_CHECK=<checker> LANES=3 gate/run-all.sh`, then `gate/break-all.sh`, `tools/package.sh`, and the records on the candidate.
+Nothing is left to do on these branches. A change to product or tests means the whole gate again, and a new candidate.
