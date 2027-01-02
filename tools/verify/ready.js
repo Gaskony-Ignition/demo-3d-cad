@@ -51,13 +51,16 @@ async function setTheme(page, theme) {
 // Without a graphics card one frame of the HD view takes seconds, and the cameras ease
 // frame by frame. Where things are does not depend on painting them: with the GPU calls
 // off the page runs its own loop at full speed and only the picture stops.
-const painting = (frame, on) => frame.evaluate(o => {
+const switchPainting = o => {
   for (const c of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear']) {
     const p = c && c.prototype; if (!p || !p[f]) continue;
     p.__was = p.__was || {}; p.__was[f] = p.__was[f] || p[f];
     p[f] = o ? p.__was[f] : function () {};
   }
-}, on);
+};
+const painting = (frame, on) => frame.evaluate(switchPainting, on);
+// The same from before a page's first frame, for one that is yet to be opened.
+const unpainted = page => page.addInitScript(switchPainting, false);
 
 // Acknowledges everything on the Alarms page the browser is on. True once the page counts nothing unacknowledged.
 // The table keeps rows ticked that are acknowledged already, and then shows an Acknowledge button that is greyed
@@ -110,4 +113,4 @@ function watch(browser) {
   };
 }
 
-module.exports = { acknowledgeAll, painting, watch, until, settled, open, setTheme };
+module.exports = { acknowledgeAll, painting, unpainted, watch, until, settled, open, setTheme };

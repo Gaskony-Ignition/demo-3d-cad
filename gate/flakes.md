@@ -1,5 +1,16 @@
 # Flakes
 
+**The HD pages were not ready in a minute**, in `look` on commit `c7511d9`:
+
+```text
+cell3d-look: page.waitForFunction: Timeout 60000ms exceeded.
+```
+
+The limit was near all along. Without a graphics card one HD frame at 1920x1080 takes some 20 s, and two pages open side by side: measured with
+nothing else on the machine, the second was ready after 46 s. That day two suites beside it were killing and starting gateways. Where things are does
+not depend on painting them, and the check had switched painting off as soon as the page was ready; it now does so before the page opens, and
+paints at the end as before.
+
 **A press on JOG just after a gateway had started again**, in `plc` on commit `1766cbd`, two tests:
 
 ```text

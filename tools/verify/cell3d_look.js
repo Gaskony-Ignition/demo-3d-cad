@@ -16,7 +16,7 @@
 //
 //   node tools/verify/cell3d_look.js <gateway-url> [--quality=sd|hd]
 const { chromium } = require('playwright');
-const { until, painting } = require('./ready.js');
+const { until, painting, unpainted } = require('./ready.js');
 
 const BASE = process.argv.slice(2).find(a => !a.startsWith('--')) || process.env.GW_URL;
 if (!BASE) { console.error('give the gateway URL as the first argument, or set $GW_URL'); process.exit(2); }
@@ -42,11 +42,11 @@ async function look(browser, quality, theme, [w, h]) {
     j.pallets.forEach((d, i) => Object.assign(d, { present: true, cases: 27 + 6 * i, layer: 2, complete: false }));
     await r.fulfill({ response: a, json: j });
   });
+  await unpainted(p);          // what is looked at first is where things are; it is painted at the end
   await p.goto(`${BASE}/system/webdev/${PROJECT}/cell3d?theme=${theme}&camera=overview&quality=${quality}`);
   await p.waitForFunction(() => window.__cellScene && document.getElementById('statepill').textContent.length > 1, null, { timeout: 60000 });
   check(await p.evaluate(() => !!window.THREE_HD) === (quality === 'hd'), `${at}: the page is not in ${quality}`);
 
-  await painting(p, false);
   // At rest when nothing moved over ten frames that the page did draw, and 400 ms. Time alone does not say it: a page
   // that stands still for half a second on a busy machine has a camera that seems to.
   const rest = () => until('the arm and the camera to rest', () => p.evaluate(async () => {
