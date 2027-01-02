@@ -12,7 +12,7 @@ const { until, comp, open, web, json } = L;
 
 const ROOT = path.join(__dirname, '..', '..');
 const STEP = fs.readFileSync(path.join(__dirname, 'fixtures', 'bracket.step'));
-const inGateway = (...cmd) => execFileSync('docker', ['exec', 'machinehmi-test', ...cmd], { encoding: 'utf8' });
+const inGateway = (...cmd) => execFileSync('docker', ['exec', L.GATEWAY, ...cmd], { encoding: 'utf8' });
 const PARTS = 'base_plate,pin,post';
 
 async function shownParts(b) {
@@ -45,7 +45,7 @@ L.run('edge', [
     if (!inGateway('ls', 'data/machine-demo-cad/bracket').includes('model.step')) throw new Error('it is not in data/machine-demo-cad');
   }],
   ['it is still there after a restart of the gateway', async b => {
-    await L.leave(); execFileSync('docker', ['restart', 'machinehmi-test']); await back();
+    await L.leave(); execFileSync('docker', ['restart', L.GATEWAY]); await back();
     await stored(); await shownParts(b);
   }],
   ['it is still there after the project folder is replaced, as an upgrade does', async b => {
@@ -54,8 +54,13 @@ L.run('edge', [
   }],
   ['a gateway backup does not carry it', async () => {
     inGateway('./gwcmd.sh', '-b', '/tmp/check.gwbk');
-    const names = execFileSync('bash', ['-c', "docker exec machinehmi-test cat /tmp/check.gwbk > /tmp/check.gwbk && unzip -Z1 /tmp/check.gwbk; rm -f /tmp/check.gwbk"], { encoding: 'utf8', maxBuffer: 1e8 });
+    const names = execFileSync('bash', ['-c', `f=$(mktemp) && docker exec ${L.GATEWAY} cat /tmp/check.gwbk > $f && unzip -Z1 $f; rm -f $f`], { encoding: 'utf8', maxBuffer: 1e8 });
     if (!/projects\/Edge\//.test(names)) throw new Error('the backup does not hold the project either: nothing was proved');
     if (/machine-demo-cad/.test(names)) throw new Error('the backup carries uploads now: docs/EDGE.md and docs/CAD-VIEWER.md say it does not');
+  }],
+  ['no text in the header of any page is cut off, signed out and signed in', async b => {
+    const p = await open(b, '/overview'); await L.headersFit(p, 'signed out');
+    await p.goto(L.url('/overview')); await L.settled(p); await comp(p, 'Overview', 'TopBar/User').click(); await p.locator('input[name=username]').waitFor(); await L.idpLogin(p);
+    await until('the user in the header', async () => /admin/.test(await comp(p, 'Overview', 'TopBar/User').innerText())); await L.headersFit(p, 'signed in');
   }],
 ]);

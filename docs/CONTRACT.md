@@ -526,6 +526,9 @@ reasons and neither is "in case we change our minds":
   the page falls back to code, rather than showing an empty cell in front of a
   customer.
 
+**An upgrade replaces the document**, like every other view:
+[how to keep an edited one](CHANGING-THE-3D-CELL.md#keeping-your-parts-list-through-an-upgrade).
+
 **An edit to the document reaches a running session.** `?cmd=state` carries
 `sceneRev` — mtime and size of `Machine/Scene`'s `view.json`, a `stat` not a
 read, so the 4 Hz poll pays almost nothing for it. When it moves, the page

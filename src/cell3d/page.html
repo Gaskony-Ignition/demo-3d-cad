@@ -198,6 +198,8 @@
   html.light { --acc: #0a6b62; }
   html.light .row .v.acc, html.light .pal-h .n { color: var(--acc); }
   html.light .sig { color: var(--ink); }
+  html.light .pill.run  { background: #d8f0e2; color: #10502c; border-color: #2c7a4a; }
+  html.light .pill.idle { background: #e1e6ea; color: #3d4a54; border-color: #a9b4bc; }
   html.light .bar { background: #dfe5ea; }
   html.light .layers span { background: #cfd7de; }
   html.light .layers span.done { background: var(--run); }
@@ -1179,7 +1181,7 @@
         for (k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * len / 0.05, uv.getY(k) * 1.77 / 0.15);
       });
     });
-    if (by.Guarding) keepClear(by.Guarding);
+    if (by.Guarding) { keepClear(by.Guarding); watchFence(by.Guarding, all("fenceRun")); }
   }
   // The keep-clear line round the outside of the guarding, wherever the document
   // put the guarding: dashes, broken where the infeed comes through.
@@ -1193,6 +1195,20 @@
     for (s = z0; s < z1; s += 0.42) [x0, x1].forEach(function (x) { dash.push([new THREE.PlaneGeometry(0.1, 0.24).rotateZ(0.5), x, 0, s, q]); });
     var m = put(guarding, merge(dash), LK.mark, false);
     m.position.y = 0.004; m.userData.noAO = true;
+  }
+  // The runs of fence, each with the side of it the machine is on. A view from close up, outside the
+  // guarding, is a view of what the fence would stand in front of: the runs in between step aside.
+  var fences = [], FENCE_NEAR = 6.5;
+  function watchFence(guarding, runs) {
+    var b = new THREE.Box3();
+    runs.forEach(function (o) { b.expandByObject(o); });
+    var mid = b.getCenter(new THREE.Vector3());
+    fences = runs.map(function (o) { return { run: o, side: Math.sign(o.worldToLocal(mid.clone()).z) }; });
+  }
+  function clearView(r) {
+    fences.forEach(function (f) {
+      f.run.visible = r > FENCE_NEAR || f.run.worldToLocal(camera.position.clone()).z * f.side >= 0;
+    });
   }
   // A painted outline on the floor.
   function frameLine(parent, w, d, t, x, z, material) {
@@ -2201,7 +2217,7 @@
   // button is pressed - a function, because the stations move with the tags.
   var PRESETS = [
     { name: "Overview", r: 8.8,  theta: -0.30, phi: 0.90, t: [-0.20, 0.95, 0.15] },
-    { name: "Robot",    r: 4.6,  theta: -0.55, phi: 1.08, t: [0.0, 1.40, 0] },
+    { name: "Robot",    r: 5.0,  theta: -0.55, phi: 1.10, t: [-0.3, 1.50, -0.15] },
     { name: "Pallet 1", r: 3.3,  theta: -2.05, phi: 1.14, t: function () { return [M.st1.x, 0.80, M.st1.z]; } },
     { name: "Pallet 2", r: 3.3,  theta: -2.60, phi: 1.14, t: function () { return [M.st2.x, 0.80, M.st2.z]; } },
     { name: "Infeed",   r: 4.4,  theta: -0.10, phi: 1.14, t: [1.62, 1.15, 0.85] },
@@ -2299,9 +2315,12 @@
   var linkOK = !!initialState, usingFallback = false;
   var sim = { t: 0 };
 
+  var asking = false;
   function poll() {
-    fetch("admin?cmd=state", { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    // One question at a time: a gateway that hangs would otherwise collect four more every second.
+    if (asking) return;
+    asking = true;
+    askState()
       .then(function (j) {
         if (!j || j.ok === false) throw new Error("bad payload");
         live = j; lastGood = performance.now(); linkOK = true; usingFallback = false;
@@ -2314,7 +2333,8 @@
         // tag edit does.
         if (j.sceneRev) checkSceneRevision(j.sceneRev, j.config, j.geometry);
       })
-      .catch(function () { linkOK = false; });
+      .catch(function () { linkOK = false; })
+      .then(function () { asking = false; });
   }
   setInterval(poll, 250);
 
@@ -2681,7 +2701,7 @@
       // Fetch itself failing: the page is on fabricated fallback motion.
       els.link.className = "stale";
       els.linkLed.className = "led wrn";
-      els.linkText.textContent = "no tag data — showing local motion";
+      els.linkText.textContent = "data has stopped — showing local motion";
     } else if (qualityBad) {
       // Fetch is fine; what it returned is not live. Different wording, same
       // amber tone as the fault banner's, because both mean "do not trust
@@ -2821,6 +2841,7 @@
     camera.lookAt(target);
     // Seen from behind, the racking would stand between the camera and the cell.
     if (racking) racking.visible = camera.position.x > RACK_X + 0.4;
+    clearView(sph.r);
 
     var s = (linkOK && live) ? live : fallbackState(dt);
     applyState(s, dt);
@@ -2896,9 +2917,20 @@
     });
   }
 
-  Promise.all([
-    fetch("admin?cmd=state", { cache: "no-store" })
+  // The cell's state, or a failure after STATE_LIMIT_S: a gateway can hang with the connection open, and
+  // without a limit the page would go on showing its last answer as live. Counted second by second, so that
+  // a page that stood still itself (a slow frame, a laptop that slept) gets to read an answer that is there.
+  var STATE_LIMIT_S = 8;
+  function askState() {
+    var stop = new AbortController(), left = STATE_LIMIT_S;
+    var timer = setInterval(function () { if (--left <= 0) stop.abort(); }, 1000);
+    return fetch("admin?cmd=state", { cache: "no-store", signal: stop.signal })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .finally(function () { clearInterval(timer); });
+  }
+
+  Promise.all([
+    askState()
       .then(function (j) {
         if (!j || j.ok === false) throw new Error("bad payload");
         return j;

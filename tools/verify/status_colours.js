@@ -30,7 +30,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { watch } = require('./ready.js');
+const { watch, acknowledgeAll } = require('./ready.js');
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const RECORD = process.argv.includes('--record');
@@ -224,14 +224,8 @@ async function overview(browser) {
     if (!await until(async () => !Object.values((await gatewayState()).faults).some(Boolean))) say('setup: the injected faults did not clear');
     // Leave no pile of unacknowledged alarms behind for whoever looks next.
     await p.goto(`${BASE}/data/perspective/client/${PROJECT}/alarms`);
-    const none = () => p.getByText('UNACKED 0', { exact: true }).isVisible();
-    if (!await until(async () => {
-      if (await none()) return true;
-      const ack = p.getByRole('button', { name: 'Acknowledge', exact: true });
-      if (!await ack.isVisible()) await p.locator('.alarmStatusTable [data-column-id="select"] label').first().click({ timeout: 3000 }).catch(() => {});
-      await ack.click({ timeout: 2000 }).catch(() => {});
-      return until(none, 2000);
-    }, 40000)) say('alarms: the alarms raised here could not all be acknowledged');
+    await p.getByText(/^UNACKED \d+$/).waitFor({ timeout: 40000 });
+    if (!await acknowledgeAll(p)) say('alarms: the alarms raised here could not all be acknowledged');
   }
   for (const v of ['--md-run', '--md-fault', '--md-warn', '--md-beam-off']) if (!seen.has(v)) say(`overview: no lamp was seen in ${v}`);
   await p.close();
@@ -280,6 +274,10 @@ async function hud(browser, theme) {
     const px = await pixels(p, hexAt, Object.values(r.pts));
     Object.keys(r.pts).forEach((k, i) => { r.out[k] = px[i]; });
     got.hud[theme][name] = r.out;
+    // Whatever the recorded colours are, the badge has to be readable: WCAG AA, 4.5 to 1.
+    const light = h => [1, 3, 5].map(k => parseInt(h.substr(k, 2), 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((t, c, k) => t + c * [0.2126, 0.7152, 0.0722][k], 0);
+    const [hi, lo] = [light(r.out['badge color']), light(r.out['badge backgroundColor'])].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
+    if (ratio < 4.5) say(`3D ${theme}: the badge ${name} has a contrast of ${ratio.toFixed(1)}, wanted 4.5`);
   }
   await p.unrouteAll({ behavior: 'ignoreErrors' });
   await p.close();
@@ -337,9 +335,10 @@ async function rings(browser, quality) {
   });
   await p.goto(DOC(`cell3d?theme=dark-cool&camera=robot&hud=0&quality=${quality}`));
   await p.waitForFunction(() => window.__cellScene && window.__cellScene.getObjectByName('statusRing'), null, { timeout: 60000 });
-  // What stands in front of the ring from this camera comes away, and the ring is made a band: as
+  // What stands in front of the ring from this camera comes away, the page's line of text about the link included, and the ring is made a band: as
   // drawn it is three pixels thick, nearly all of them blended with what is behind.
   await p.evaluate(() => window.__cellScene.traverse(o => { if (/^(fenceRun|InfeedConveyor|Gripper)/.test(o.name)) o.visible = false; if (o.name === 'statusRing') o.scale.z = 6; }));
+  await p.evaluate(() => { for (const e of document.querySelectorAll('#link, .tag3d')) e.style.visibility = 'hidden'; });
   for (const state of ['running', 'stopped', 'fault']) {
     told = state;
     await until(() => p.evaluate(c => document.getElementById('statepill').classList.contains(c), { running: 'run', stopped: 'idle', fault: 'flt' }[state]), 60000);

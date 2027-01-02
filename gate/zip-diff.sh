@@ -28,6 +28,11 @@ bad = 0
 for n in names(a):
     x, y = (open(os.path.join(r, n), "rb").read() for r in (a, b))
     if x == y: continue
+    # The one sentence that says where the download goes differs by design.
+    after = rb'"after": "[^"]*"'
+    if n.endswith("/Setup/view.json"):
+        print("  %-72s   1 x the download row says how the file goes in: %s" % (n, re.search(after, y).group().decode()))
+        x, y = (re.sub(after, b"", v) for v in (x, y))
     # Word by word: what is taken out, and what is put in its place.
     tok = lambda s: re.findall(r"\w+|\W", s.decode("utf-8"))
     p, q = tok(x), tok(y); swaps = {}

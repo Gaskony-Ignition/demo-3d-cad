@@ -53,6 +53,7 @@ for d, _dirs, files in os.walk(src):
 if bad:
     sys.exit("package: " + "\npackage: ".join(bad))
 PY
+  "$HERE/tools/download/check.sh" "$HERE/project" || exit 1
 }
 
 pkg_postbuild() {
