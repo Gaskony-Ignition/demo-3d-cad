@@ -1,0 +1,14 @@
+ok    the opening page is the 3D cell, and says to run Setup (6.4 s)
+ok    before RUN SETUP nothing says that it worked (2.6 s)
+ok    one press of RUN SETUP and every row is green (4.5 s)
+setup: 3 of 3 passed
+ok    signed out, the row asks for a sign-in, and a press gives no file (3.5 s)
+ok    signed out, a page that says it is signed in gets no file (5.2 s)
+ok    signed in, the file is this project, with its licence and notice, and it is on record (6.3 s)
+ok    a user with no role at all may download too (3.8 s)
+      ok    the downloaded file goes in (3.8 s)
+      ok    RUN SETUP makes the rest, and the 3D cell runs (7.3 s)
+      ok    and gives the same file in its turn (3.8 s)
+      download-second: 3 of 3 passed
+ok    the file works on another gateway (39.2 s)
+download: 5 of 5 passed

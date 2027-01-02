@@ -1,0 +1,16 @@
+commit 96d8b6bf1a91b9e92b2313fbaa66fe1fbc47375c, tree clean
+20993b8c1bf1be5dd32ab52af1d5ceceaf2228d1281a21efce212a1c9d54fcb9  3D_CAD_Demo-v1.21.0.zip
+67315a8cb35cbf704255e027e7f4d580595f5063fc0acb562933a6e6e81c6e9e  3D_CAD_Demo_Edge-v1.21.0.zip
+standard zip = project/ of the commit, less .gaskony: 97 files, no difference
+Edge zip = the standard zip after tools/edge-build.sh: 97 files, no difference
+
+Files that differ between the two zips, and in how many places the provider's name or the title does:
+  com.inductiveautomation.perspective/views/Machine/Alarms/view.json         7 x 'MachineDemo' -> 'edge'
+  com.inductiveautomation.perspective/views/Machine/Cell3D/view.json        35 x 'MachineDemo' -> 'edge'
+  com.inductiveautomation.perspective/views/Machine/Manual/view.json        53 x 'MachineDemo' -> 'edge'
+  com.inductiveautomation.perspective/views/Machine/Overview/view.json     149 x 'MachineDemo' -> 'edge'
+  com.inductiveautomation.perspective/views/Machine/Setup/view.json          1 x the download row says how the file goes in: "after": "Unzip it over data/projects/Edge on another Edge, scan the file system, then press RUN SETUP once. Uploaded CAD models are not in the file."
+  com.inductiveautomation.perspective/views/Machine/Setup/view.json         21 x 'MachineDemo' -> 'edge'
+  com.inductiveautomation.webdev/resources/cell3d/config.json                1 x 'MachineDemo' -> 'edge'
+  ignition/script-python/MachineDemo/plant/code.py                           2 x 'MachineDemo' -> 'edge'
+  project.json                                                               1 x '' -> ' (Edge)'

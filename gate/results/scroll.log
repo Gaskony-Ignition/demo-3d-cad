@@ -1,0 +1,11 @@
+ok    the opening page is the 3D cell, and says to run Setup (7.5 s)
+ok    before RUN SETUP nothing says that it worked (3.0 s)
+ok    one press of RUN SETUP and every row is green (5.8 s)
+setup: 3 of 3 passed
+allowed x4: pallet stations and interlock list, scrolls only on a short window
+allowed x8: RAW REPLY: the full JSON reply, a text pane labelled "scrolls"
+allowed x2: RUNNING ORDER: six-step list, scrolls only on a short window
+allowed x6: table body - a table scrolls its rows
+allowed x2: MESSAGES: list of up to 20 live alarm lines
+scrollbar-sweep: none
+test-mark: scroll passed for 96d8b6bf1a91

@@ -1,0 +1,9 @@
+ok    the opening page is the 3D cell, and says to run Setup (6.2 s)
+ok    before RUN SETUP nothing says that it worked (2.6 s)
+ok    one press of RUN SETUP and every row is green (6.3 s)
+setup: 3 of 3 passed
+status-colours: 371 values as recorded
+status-colours: 11 values as recorded
+status-colours: 792 values as recorded
+status-colours: 5 values as recorded
+test-mark: colours passed for 96d8b6bf1a91
