@@ -2,8 +2,8 @@ CAD: IN PROGRESS
 
 # 1.21.0, second candidate
 
-**State.** The product change is commit `ccf75c379b5d7a691742c207807d02ae5be1e510` on `cloud/next-1210` and can be reviewed. Documents, the upgrade suite and the breaks
-follow; then the whole gate at one commit. The candidate will be `cloud/rc-1.21.0-b`.
+**State.** The product change is commit `ccf75c379b5d7a691742c207807d02ae5be1e510` on `cloud/next-1210` and can be reviewed. Documents, upgrade suite
+and breaks are at `1766cbd14564fa683f0e69e30f2ecb2433c04caa`, where the whole gate is running; the product is the same there. The candidate will be `cloud/rc-1.21.0-b`.
 
 ## RESUME
 
