@@ -2,8 +2,8 @@ CAD: IN PROGRESS
 
 # 1.21.0, second candidate
 
-**State.** The product change is commit `ccf75c379b5d7a691742c207807d02ae5be1e510` on `cloud/next-1210` and can be reviewed. Documents, upgrade suite
-and breaks are at `57cb1d54cd891f3e79230d7c0239e692b24fb154`, where the whole gate is running; the product is the same there. The candidate will be `cloud/rc-1.21.0-b`.
+**State.** The product is commit `26a8074b384af886fcdc94a4c474ac2c7e35d7a6` on `cloud/next-1210` and can be reviewed. The whole gate is running at it. It holds one more
+change to the jog than `ccf75c3`: a press counts when the pointer comes straight from the other button. The candidate will be `cloud/rc-1.21.0-b`.
 
 ## RESUME
 
