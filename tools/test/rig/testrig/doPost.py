@@ -52,6 +52,19 @@ def doPost(request, session):
 			user.set(user.Password, password)
 			r = system.user.addUser('default', user)
 			return {'json': {'ok': not r.getErrors(), 'error': unicode(list(r.getErrors())), 'result': None}}
+		if body.get('exported'):
+			# A file of the project as the gateway itself holds it, which is not always what lies in the folder.
+			from com.inductiveautomation.ignition.gateway import IgnitionGateway
+			from java.io import ByteArrayInputStream, ByteArrayOutputStream
+			from java.lang import String
+			from java.util.zip import ZipInputStream
+			out = ByteArrayOutputStream()
+			IgnitionGateway.get().getProjectManager().export(system.util.getProjectName(), out)
+			zipped = ZipInputStream(ByteArrayInputStream(out.toByteArray()))
+			entry = zipped.getNextEntry()
+			while entry is not None and entry.getName() != body['exported']:
+				entry = zipped.getNextEntry()
+			return {'json': {'ok': entry is not None, 'error': 'not in the project', 'result': entry and unicode(String(zipped.readAllBytes(), 'UTF-8'))}}
 		if body.get('scan'):
 			system.project.requestScan()
 		if body.get('stamps'):

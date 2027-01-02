@@ -7,13 +7,11 @@ module, no internet and one zip to import. The machine's operator screens come w
 
 ## Why this exists
 
-People ask whether Ignition can show a machine in 3D, and whether it can show *their*
-CAD. This answers both with something you can import and open: a robotic palletising
+Can Ignition show a machine in 3D, and *your* CAD? This answers both with a robotic palletising
 cell that moves with its tags, and a page that takes an STL or STEP file and lights up
 the part an alarm is on.
 
-Around them are the screens an operator or a fitter stands in front of, reading and
-writing the same tags: a line overview, manual control with permissives and
+Around them are an operator's and a fitter's screens on the same tags: a line overview, manual control with permissives and
 hold-to-run jog by mouse or finger, and alarms.
 
 It all runs on **Ignition Edge** too, CAD upload
@@ -51,7 +49,7 @@ screen as STL, a zip of STLs, or STEP.*
 
 | | |
 | --- | --- |
-| **3D model rendering** | Robot, infeed, two pallet stations, guarding — animated from live tags, with camera presets, orbit, pinch-zoom and faults highlighted on the geometry. The standard view needs no graphics card; the **HD** button adds the building, finer shadows and ambient occlusion. The shape is a parts list edited in the Designer, not code. |
+| **3D model rendering** | Robot, infeed, two pallet stations, guarding — animated from live tags, with camera presets, orbit, pinch-zoom and faults highlighted on the geometry. The standard view needs no graphics card; the **HD** button adds the building, finer shadows and ambient occlusion. The shape is a parts list edited in the Designer, not code; an upgrade replaces it ([keep yours](docs/CHANGING-THE-3D-CELL.md#keeping-your-parts-list-through-an-upgrade)). |
 | **Your own CAD on a screen** | The **CAD** tab shows the built-in model or one uploaded from the screen — binary STL, a zip of STLs, or STEP read in the browser — with orbit, zoom, pan and pick. Alarms carrying a `CadPart` part number are listed beside the model and tint their part; any part can take a simulated alarm. No module, no internet. See [docs/CAD-VIEWER.md](docs/CAD-VIEWER.md). |
 | **Operator control** | Hold-to-run jog, a permissive list that answers "why won't it move?", service moves, start and stop by line and by zone. |
 | **Access control by security zone** | The Manual screen is live for maintenance and read-only for an operator, with the reason stated on screen. |
@@ -71,7 +69,8 @@ screen as STL, a zip of STLs, or STEP.*
 1. Download `3D_CAD_Demo-v<version>.zip` from
    [Releases](https://github.com/Gaskony-Ignition/demo-3d-cad/releases).
 2. Import it in the Designer or on the gateway's Projects page, as `Machine_HMI_Demo`.
-   Importing over an earlier version upgrades it; press RUN SETUP once afterwards.
+   Importing over an earlier version upgrades it; press RUN SETUP once afterwards. It replaces views and scripts you
+   changed **without a message**, the 3D cell's parts list too: [copy it out first](docs/CHANGING-THE-3D-CELL.md#keeping-your-parts-list-through-an-upgrade).
 3. Open `http://<gateway>:8088/data/perspective/client/Machine_HMI_Demo`, go to
    **SETUP** and press **RUN SETUP**.
 
@@ -101,7 +100,7 @@ MachineDemo.api.setMode("Auto")                 # back to auto
 
 ## How the 3D page works
 
-Perspective has no native 3D component, so the scene is a WebGL page served
+Perspective has no 3D component: the scene is a WebGL page served
 by this project's own WebDev resource, shown in an inline-frame and vendoring
 three.js so it works air-gapped.
 
@@ -122,7 +121,7 @@ three.js so it works air-gapped.
 
 Point the repo at your own gateway once (`cp tools/env.example.sh
 tools/env.local.sh`, then edit it — gitignored, holds the container name,
-projects directory and gateway URL). Deploy and scan:
+projects directory and gateway URL). Deploy:
 
 ```bash
 source tools/env.local.sh
@@ -133,11 +132,11 @@ cd project && tar cf - . | docker exec -i "$GW_CONTAINER" \
 
 `chown` the files you wrote to the account the gateway runs as, never
 `chown -R` the whole projects directory — that stops every scan silently.
-Pull the gateway's copy back over `project/` before editing.
+Pull its copy back over `project/` before editing.
 
 Every button, menu, route and script call has a test that uses it on a real gateway:
 [docs/TESTING.md](docs/TESTING.md). `tools/test/run.sh <suite>` starts a throwaway
-gateway, sets the demo up from its page, runs the suite and removes the gateway. `dockers/` holds longer-lived ones, a standard and an Edge.
+gateway, sets the demo up from its page, runs the suite and removes the gateway. `dockers/` holds longer-lived ones.
 
 ## What this demo proves
 

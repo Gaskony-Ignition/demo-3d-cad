@@ -33,12 +33,18 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | The same upgrade by replacing the project folder | Edge | `tools/test/suite-upgrade.js` | upgrade-edge |
 | Upgrade from the published 1.20.4, changed in the same way | standard gateway | `tools/test/suite-upgrade.js` | upgrade-1204 |
 | The same | Edge | `tools/test/suite-upgrade.js` | upgrade-1204-edge |
+| An edited parts list: replaced by the upgrade, and kept by copying it out and back | standard gateway | `tools/test/suite-upgrade.js` "parts list" | upgrade-1204 |
+| The same | Edge | `tools/test/suite-upgrade.js` "parts list" | upgrade-1204-edge |
 | A gateway changed over to a PLC (`docs/REAL-DATA.md`): the import, RUN SETUP, 30 s after it, and the simulation's buttons write nothing to it | standard gateway | `tools/test/suite-plc.js` | plc |
 | The same on Edge | Edge | `tools/test/suite-plc.js` | plc-edge |
 | Jog on a PLC's bits that read late, badly or right: let go, slide off, twelve quick presses | Manual | `tools/test/suite-plc.js` "jog, on a tag" | plc |
 | Jog by finger: hold, lift, slide off, a second finger, a cancelled touch, a browser that dies, a greyed-out button | Manual | `tools/test/suite-plc.js` "jog by finger", "a finger on" | plc |
 | JOG passed over by the mouse, or pressed with another mouse button | Manual | `tools/test/suite-plc.js` "the mouse passing", "a second mouse button" | plc |
 | A release the PLC refuses, then the other direction; a release whose write fails; a press that arrives after its release; a page loaded again, before a press and during a jog | Manual | `tools/test/suite-plc.js` "is not forgotten", "fails outright", "after its own release", "loaded again" | plc |
+| The gateway killed during a jog, on a PLC's bits: that bit ends at the start, or when the PLC takes the write; the other bit, and bits set by something else, stay | Manual | `tools/test/suite-plc.js` "a gateway killed" | plc |
+| The gateway killed during a jog of the simulated lift | Manual | `tools/test/suite-operator.js` "is killed during one" | operator |
+| Two screens: every pair of the two buttons, and both pressed in the same instant | Manual | `tools/test/suite-plc.js` "two screens" | plc |
+| A jog held while the gateway stands still, and while nothing gets through to it | Manual | `tools/test/suite-plc.js` "stands still", "no longer gets through" | plc |
 | Jog ended by a permissive, the mode, 30 s, a page left, a page crashed, a refused write | Manual | `tools/test/suite-plc.js` "jog ends", "a release the PLC" | plc |
 | Geometry drawer and presets with the size set by a PLC | 3D cell | `tools/test/suite-plc.js` "the machine's size" | plc |
 | Restart of a gateway on a PLC | standard gateway, Edge | `tools/test/suite-plc.js` "a restart" | plc |
@@ -144,6 +150,6 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
   that needs a screen and a person. What is tested is the step after Save: the file is changed on the
   gateway, and an open page rebuilds the cell from it.
 - **JOG by finger in a browser that is not Chromium.** The touches of the tests are Chromium's own touch input, not a hand on glass.
-- **A network that drops without a word.** The 30 s limit that ends such a jog is tested, the drop itself is not.
+- **A cable that is pulled.** Tested is a page whose connection stays open and from which nothing more arrives; its jog ends at the 30 s limit.
 - **A real graphics card and a real touch panel.** Frame rate and touch feel are judged on the
   hardware.

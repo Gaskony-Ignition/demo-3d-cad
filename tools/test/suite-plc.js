@@ -65,6 +65,12 @@ async function finger(p) {
 }
 const ended = async (what, ms = 4000) => { for (const n of Object.keys(BIT)) await until(`${n} cleared: ${what}`, async () => await tag(BIT[n]) === false, ms); };
 const ended1 = (n, what, ms = 4000) => until(`${n} cleared: ${what}`, async () => await tag(BIT[n]) === false, ms);
+// How many times the gateway has told this page to open the popup that says why: one that is open already is opened again unseen.
+async function popups(p) {
+  const c = await p.context().newCDPSession(p); let n = 0; await c.send('Network.enable');
+  c.on('Network.webSocketFrameReceived', e => { const t = e.response.payloadData; if (process.env.FRAMES && /notDone/.test(t)) console.log(t.slice(0, 300)); n += (t.match(/"viewPath":"Machine\/NotDone"/g) || []).length; });
+  return () => n;
+}
 // Another screen on Manual: a session of its own, or on Edge, which has only one, another tab.
 async function second(b, p) {
   let t; if (EDGE) { [t] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(u => { window.open(u, '_blank', 'noopener'); }, L.url('/manual'))]); await t.setViewportSize({ width: 1366, height: 640 }); await L.settled(t); } else t = await L.open(b, '/manual');
@@ -146,7 +152,7 @@ L.run('plc', [
   ['a release the PLC refuses is not forgotten when the other direction is pressed', async b => {
     const p = await manual(b), lock = on => rig({ configure: { parent: 'MyPlc', tags: [{ name: 'JogDown', readOnly: on }] } }), pop = p.locator('#popup-notDone');
     const shut = async () => { await pop.getByText('could not be cleared').waitFor(); await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); };
-    await press(p, 'JogDown'); await lock(true); await released(p); await shut(); await rest(1000); if (await pop.isVisible()) throw new Error('one release was reported twice');
+    const told = await popups(p); await press(p, 'JogDown'); await lock(true); await released(p); await pop.waitFor(); await rest(1000); if (told() !== 1) throw new Error(`one release was reported ${told()} times`); await shut();
     await comp(p, 'Manual', LIFT + 'JogUp').hover(); await rest(400); await p.mouse.down(); await pop.getByText('could not be cleared').waitFor();
     if (await tag(BIT.JogUp) !== false) throw new Error('up was started while down could not be stopped');
     // The button is still held: it is not its release that clears the other bit.

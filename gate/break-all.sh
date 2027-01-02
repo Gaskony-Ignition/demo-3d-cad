@@ -24,6 +24,7 @@ b setup-blind "ONLY='whose timer is stopped' WAIT_MS=60000 $O"
 b answers "ONLY='Setup shows the answer' WAIT_MS=60000 $O"
 for m in rows lamps raw; do b mixed-$m "ONLY='reply on the page' $O" "ONLY='a step that fails' $O" "ONLY='with the line stopped changes' $O"; done
 b jog-pause "ONLY='straight after' $O"
+b lift-killed "ONLY='is killed' WAIT_MS=40000 $O"
 b pieces "ONLY='never draws' $O"
 b ack "d=\$(mktemp -d); cp -r tools project \$d; cd \$d; sed -i 's/ && await ack.isEnabled()//' tools/verify/ready.js; ONLY='acknowledge all' $O"
 b hang "ONLY='that hangs' WAIT_MS=20000 $M"
@@ -55,7 +56,13 @@ b jog "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
 b jog-lost "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
-for m in careless finger mouse reload; do b jog-$m "WAIT_MS=90000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
+for m in careless finger mouse reload killed killed-all screens instant; do b jog-$m "WAIT_MS=90000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
+# One after the other, each on a gateway that has forgotten the jog the one before could not end.
+P="WAIT_MS=40000 node tools/test/suite-plc.js" again="docker restart machinehmi-test\${TEST_SLOT:+-\$TEST_SLOT} >/dev/null; until curl -fs \$GW_URL/system/webdev/\$MHD_PROJECT/admin?cmd=version >/dev/null; do sleep 1; done"
+b jog-limit "ONLY='set up and changed' $P" "ONLY='goes over it' $P" "ONLY='RUN SETUP: no' $P" "ONLY='reads what was written: letting' $P" "ONLY='stands still' $P" "$again; ONLY='gets through' $P" "$again; ONLY='page is left' $P"
+tools/test/gateway.sh down
+b jog-twice "ONLY='set up and changed' $P" "ONLY='goes over it' $P" "ONLY='RUN SETUP: no' $P" "ONLY='reads what was written: letting' $P" "ONLY='is not forgotten' $P"
+tools/test/gateway.sh down
 b claims-new "node tools/test/suite-setup.js"
 tools/test/gateway.sh down
 b plc "WAIT_MS=90000 node tools/test/suite-plc.js" "until curl -fs \$GW_URL/system/webdev/\$MHD_PROJECT/admin?cmd=version >/dev/null; do sleep 1; done; ONLY='is set up and changed' node tools/test/suite-plc.js"

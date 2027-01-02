@@ -68,18 +68,23 @@ Geometry drawer and cannot be edited there, and the presets refuse as long as an
 **Jog.** What writes the two jog bits:
 
 - **A press** of the main mouse button, a finger or a pen on a JOG button that is not greyed out writes its bit on.
-- **The end of that jog** writes both bits off, whatever the tags read at that moment. A jog ends when the button is let go, the
+- **The end of that jog** writes the same bit off, whatever the tag reads at that moment. A jog ends when the button is let go, the
   pointer or finger slides off, a second finger or mouse button comes down, the browser cancels the touch, the button is
   greyed out, the page is closed, loaded again or loses its connection, or 30 s have passed.
+- **A start of the gateway**, if it stopped or was killed during a jog: the bit that jog had set is written off as soon as the tag takes it, and no
+  other. Which one it is stands in `data/machine-demo-jog.txt`, written before the bit.
 - **Nothing else does.** A mouse that passes over the buttons, a right click, and a page that has no jog of its own write nothing.
   MOVE TO, STOP MOTION and BACK TO AUTO write both bits off, as in the table.
+
+**One page jogs at a time.** While one holds a jog, a press on any other, in either direction, starts nothing and says so; letting go frees it. So the
+demo never has both bits on.
 
 A write off that is refused or fails is tried again twice a second, the operator is told, and no page can start a jog until it
 is taken. A press within a quarter of a second of a release of the same button does not start one.
 
 **A network that drops without a word takes up to 30 s to end a jog.** A browser that closes or crashes ends it within a second or two,
-but a cable pulled or a Wi-Fi link that dies says nothing to the gateway, and until it notices only the 30 s limit ends the jog. And nothing here can help
-if the gateway itself stops while a button is held. So **the PLC needs its own time-out on the jog bits**.
+but a cable pulled or a Wi-Fi link that dies says nothing to the gateway, and until it notices only the 30 s limit ends the jog. And
+while the gateway is stopped or hangs, nothing here can write at all: the jog ends when it runs again. So **the PLC needs its own time-out on the jog bits**.
 
 A finger counts as slid off after about 15 px, often before it reaches the edge of the button. Touch is tested in
 Chromium, which Chrome, Edge and Perspective Workstation are built on. In another browser try it first: there a slide may end the jog only when the finger is lifted.

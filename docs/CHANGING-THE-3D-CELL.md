@@ -22,6 +22,28 @@ The fastest way to see it is the **Geometry** button on the 3D page.
 
 ---
 
+## Keeping your parts list through an upgrade
+
+The arrangement of the parts is a list in the view `Machine/Scene`, under its custom properties. You can edit it in the Designer, and an open
+3D page rebuilds when you save.
+
+**A new version replaces it.** Importing a version over the one you have, or on Edge replacing the project folder, puts that version's
+own views, scripts and stylesheet in place of yours. Your parts list is one of them: it is back to the shipped one, and no message says so. Your tags,
+and the CAD models you uploaded, are not in the project and stay.
+
+To keep it:
+
+1. **Before the upgrade**, copy this folder on the gateway to a place outside the project (`<project>` is `Machine_HMI_Demo`, or `Edge`):
+   `data/projects/<project>/com.inductiveautomation.perspective/views/Machine/Scene`
+2. Upgrade as usual.
+3. Copy the folder back over the new one, both files in it. Make them belong to the account the gateway runs as.
+4. Config → Platform → Projects → **Scan File System**, and once more where it asks. Then press **RUN SETUP** if you have not yet.
+
+The list is then wholly yours, so a part that the new version added to its own list is not in it. The same step keeps any other view you
+changed, as long as the new version did not need to change that view too.
+
+---
+
 ## Level 1 — the proportions are tags
 
 `[MachineDemo]Config` holds the cell's dimensions in whole millimetres:

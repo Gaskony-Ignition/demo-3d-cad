@@ -22,7 +22,9 @@ There is no project import on Edge; the project replaces the contents of Edge's 
 by the same steps.
 
 **Upgrade:** repeat steps 3 and 4, then press **RUN SETUP** once. It adds what the new version needs and
-leaves your values and re-pointed tags as they are.
+leaves your values and re-pointed tags as they are. Step 3 replaces every view and script you changed, without a message. If you
+edited the 3D cell's parts list, copy it out first:
+[how to keep it](CHANGING-THE-3D-CELL.md#keeping-your-parts-list-through-an-upgrade).
 
 ## What is different
 
