@@ -46,11 +46,19 @@ const OK = { 'Safety/EStopOK': true, 'Safety/GuardsClosed': true, 'Safety/AirPre
 // Whatever an earlier test left on or locked is not this one's failure.
 const bitsOff = async () => { await rig({ configure: { parent: 'MyPlc', tags: ['JogUp', 'JogDown'].map(name => ({ name, readOnly: false })) } }); await L.setTags({ [BIT.JogUp]: false, [BIT.JogDown]: false }); };
 const manual = async b => {
-  await bitsOff(); await L.setTags(OK); const p = await open(b, '/manual'); await comp(p, 'Manual', 'Banner/Sim/SimMt').click();
-  await until('JOG to be enabled', () => comp(p, 'Manual', LIFT + 'JogUp').isEnabled()); return p;
+  await bitsOff(); await L.setTags(OK); const p = await open(b, '/manual'); await jogReady(p); return p;
 };
+// Maintenance, and JOG live. A page is drawn with its buttons live for a moment before the gateway's first word on them comes, and
+// a press in that moment is refused: so the page has to say that motion is permitted, and the button to stay live.
+async function jogReady(p) {
+  await comp(p, 'Manual', 'Banner/Sim/SimMt').click(); let live = 0;
+  await until('JOG to be enabled, and to stay so', async () => { const on = /MAINTENANCE \(simulated\)/.test(await comp(p, 'Manual', 'Banner/V').innerText()) && /MOTION PERMITTED/.test(await comp(p, 'Manual', 'Footer/S').innerText()) && await comp(p, 'Manual', LIFT + 'JogUp').isEnabled();
+    live = on ? live + 1 : 0; return live > 7; });
+}
 // A press within a quarter of a second of a release does not start a jog: MachineDemo.jog.
-const press = async (p, n) => { await comp(p, 'Manual', LIFT + n).hover(); await new Promise(r => setTimeout(r, 400)); await p.mouse.down(); await tagIs(BIT[n], true); };
+const press = async (p, n) => { await comp(p, 'Manual', LIFT + n).hover(); await new Promise(r => setTimeout(r, 400)); await p.mouse.down(); await started(n); };
+// A press that starts nothing is reported with what the gateway said about it.
+const started = n => tagIs(BIT[n], true).catch(e => { const log = execFileSync('bash', ['-c', `docker logs --since 40s ${L.GATEWAY} 2>&1 | grep -E 'MachineDemo|M\\.jog|M\\.plant|ClientSession|missing view' | tail -12 | cut -c40-330`], { encoding: 'utf8' }); throw new Error(`${e.message}; the gateway's log:\n${log}`); });
 const rest = ms => new Promise(r => setTimeout(r, ms));
 // A finger, as the browser's own touch input: what is a scroll or a cancelled touch is decided by the browser.
 async function finger(p) {
@@ -58,7 +66,7 @@ async function finger(p) {
   const send = (type, ...touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints }).catch(() => {}); let at;
   const f = { middle: async n => { const b = await comp(p, 'Manual', LIFT + n).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; },
     down: async n => { at = { ...await f.middle(n), id: 0 }; await send('touchStart', at); },
-    press: async n => { await rest(400); await f.down(n); await tagIs(BIT[n], true); },
+    press: async n => { await rest(400); await f.down(n); await started(n); },
     to: async (x, y) => { for (const k of [0.25, 0.5, 0.75, 1]) await send('touchMove', { x: at.x + (x - at.x) * k, y: at.y + (y - at.y) * k, id: 0 }); },
     second: q => send('touchStart', at, { ...q, id: 1 }), lift: () => send('touchEnd'), cancel: () => send('touchCancel') };
   return f;
@@ -74,7 +82,7 @@ async function popups(p) {
 // Another screen on Manual: a session of its own, or on Edge, which has only one, another tab.
 async function second(b, p) {
   let t; if (EDGE) { [t] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(u => { window.open(u, '_blank', 'noopener'); }, L.url('/manual'))]); await t.setViewportSize({ width: 1366, height: 640 }); await L.settled(t); } else t = await L.open(b, '/manual');
-  await comp(t, 'Manual', 'Banner/Sim/SimMt').click(); await until('JOG to be enabled', () => comp(t, 'Manual', LIFT + 'JogUp').isEnabled()); return t;
+  await jogReady(t); return t;
 }
 const released = p => p.mouse.up().catch(() => {});
 
@@ -104,6 +112,7 @@ L.run('plc', [
     const p = await open(b, '/setup'), before = (await rig({ stamps: PLC })).result.join();
     await comp(p, 'Setup', 'Body/Left/Install/Body/R/Reset').click(); await panel.answer(p, /^reset -> FAILED/);
     await comp(p, 'Setup', 'Body/Right/Faults/Body/FaultGuardOpen/B/Inj').click(); await p.locator('#popup-notDone').getByText('The simulation is off').waitFor();
+    await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await p.locator('#popup-notDone').waitFor({ state: 'detached' });      // as a person does; on Edge the next page is the same one
     if ((await rig({ stamps: PLC })).result.join() !== before) throw new Error('a write arrived at the PLC');
   }],
   ['an operator button whose tag is pointed at the PLC writes there, once, with no popup', async b => {
@@ -171,8 +180,7 @@ L.run('plc', [
     if ((await rig({ jogOvertaken: 1900, bit: BIT.JogUp })).result !== false) throw new Error('a press from before the release started a jog');
   }],
   ['a page that is loaded again takes the first press', async b => {
-    const p = await manual(b); for (let i = 0; i < 2; i++) { await rest(4000); await press(p, 'JogUp'); await released(p); await ended('let go'); await p.reload(); await L.settled(p); await comp(p, 'Manual', 'Banner/Sim/SimMt').click();
-      await until('JOG to be enabled', () => comp(p, 'Manual', LIFT + 'JogUp').isEnabled()); await press(p, 'JogUp'); await released(p); await ended('let go after the reload'); }
+    const p = await manual(b); for (let i = 0; i < 2; i++) { await rest(4000); await press(p, 'JogUp'); await released(p); await ended('let go'); await p.reload(); await L.settled(p); await jogReady(p); await press(p, 'JogUp'); await released(p); await ended('let go after the reload'); }
   }],
   ...Object.entries({ 'still the old value': READS['still the old value'], 'what was written': READS['what was written'] }).map(([reads, getter]) => [`a gateway killed during a jog ends it when it starts, on a tag that reads ${reads}, and leaves the other bit alone`, async b => {
     await jogReads(getter);
@@ -189,7 +197,7 @@ L.run('plc', [
     await press(p, 'JogDown'); await lock(true); await rest(2000); await L.kill(p); await rest(5000); if (await tag(BIT.JogDown) !== true) throw new Error('the write was not refused: nothing was proved');
     const own = await require('playwright').chromium.launch(), q = await L.open(own, '/manual');
     try {
-      await comp(q, 'Manual', 'Banner/Sim/SimMt').click(); await until('JOG to be enabled', () => comp(q, 'Manual', LIFT + 'JogUp').isEnabled());
+      await jogReady(q);
       await comp(q, 'Manual', LIFT + 'JogUp').hover(); await rest(400); await q.mouse.down(); await q.locator('#popup-notDone').getByText('has not been cleared yet').waitFor(); if (await tag(BIT.JogUp)) throw new Error('up was started while down was still on');
       await lock(false); await ended('the PLC takes writes again'); await released(q);
     } finally { await lock(false); await own.close(); L.drop(); }

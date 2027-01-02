@@ -1,5 +1,28 @@
 # Flakes
 
+**A press on JOG just after a gateway had started again**, in `plc` on commit `1766cbd`, two tests:
+
+```text
+FAIL  a gateway killed during a jog ends it when it starts, on a tag that reads still the old value, and leaves the other bit alone: tag MyPlc/JogUp = true: not within 20 s (last: "MyPlc/JogUp is false")
+```
+
+The killed jog had been ended as it should; it is the jog after it that did not start. Found with the gateway writing down each press: `press JogUp ...
+enabled False`. A page is drawn with its buttons live before the gateway's first word on them comes. On a gateway that has just started that takes
+up to 0.8 s, seen in 8 of 13 pages opened: enabled, greyed out, enabled. The gateway refuses a press in that moment, which is right; the
+test took the first look for the answer. It now wants the page to say that motion is permitted, and the button live in eight looks running.
+
+**A popup that gave an earlier reason**, in `plc-edge` on commit `1766cbd`:
+
+```text
+FAIL  the machine's size, set by the PLC, is shown and not written: locator.waitFor: Timeout 30000ms exceeded.
+  - waiting for locator('#popup-notDone').getByText('comes from somewhere else') to be visible
+```
+
+The popup was there and said that the simulation is off, which was the answer to a press two tests before. That test left its popup open, and on Edge
+the next one loads its page in the same session. Measured on a standard gateway: a page loaded again with the popup open shows the right
+reason in the next one for 13 s, and the old reason from 15 s on. It is the same timer of Perspective as below: it keeps the view of a popup that was never closed. The
+test now closes its popup.
+
 **A test gateway whose project never answered: not explained.** Once in 18 suites, `routes` on commit `311b32e`, before any test of it ran:
 
 ```text
