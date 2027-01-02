@@ -2,7 +2,7 @@ CAD: IN PROGRESS
 
 # 1.21.0, second candidate
 
-**State.** The product is commit `26a8074b384af886fcdc94a4c474ac2c7e35d7a6` on `cloud/next-1210` and can be reviewed. The whole gate is running at it. It holds one more
+**State.** The product is commit `26a8074b384af886fcdc94a4c474ac2c7e35d7a6` on `cloud/next-1210`. All 18 suites of the gate pass at it, and the release zips pass theirs; the breaks are running. It holds one more
 change to the jog than `ccf75c3`: a press counts when the pointer comes straight from the other button. The candidate will be `cloud/rc-1.21.0-b`.
 
 ## RESUME
