@@ -55,10 +55,10 @@ b jog "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
 b jog-lost "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down
-for m in careless finger mouse; do b jog-$m "WAIT_MS=90000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
+for m in careless finger mouse reload; do b jog-$m "WAIT_MS=90000 node tools/test/suite-plc.js"; tools/test/gateway.sh down; done
 b claims-new "node tools/test/suite-setup.js"
 tools/test/gateway.sh down
-b plc "WAIT_MS=90000 node tools/test/suite-plc.js" "until curl -fs \$GW_URL/system/webdev/\$MHD_PROJECT/admin?cmd=version; do sleep 1; done; ONLY='is set up and changed' node tools/test/suite-plc.js"
+b plc "WAIT_MS=90000 node tools/test/suite-plc.js" "until curl -fs \$GW_URL/system/webdev/\$MHD_PROJECT/admin?cmd=version >/dev/null; do sleep 1; done; ONLY='is set up and changed' node tools/test/suite-plc.js"
 tools/test/gateway.sh down
 b plc-import "WAIT_MS=90000 node tools/test/suite-plc.js"
 tools/test/gateway.sh down

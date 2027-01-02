@@ -1,16 +1,21 @@
 """
 Hold-to-run jog of the lift, by mouse, finger or pen. The bits may be a PLC's: a jog that was started is
 always ended, whatever the tags read and whether the simulation is on or off; and nothing but a press and
-the end of its own jog writes them. When in doubt the lift stays still.
+the end of its own jog writes them. One page jogs at a time. What is held is also on disk, so that a gateway
+that is killed ends it when it starts again. When in doubt the lift stays still.
 """
 
+from java.io import FileOutputStream
 from java.lang import Boolean, Integer, Object, String, System as JSystem, Throwable
 from java.lang.invoke import MethodHandleProxies, MethodHandles, MethodType
+from java.nio.channels import FileChannel
+from java.nio.file import CopyOption, Files, LinkOption, OpenOption, Paths, StandardCopyOption, StandardOpenOption
 from java.util import Optional, UUID
 from java.util.concurrent import ConcurrentHashMap
 from java.util.concurrent.atomic import AtomicReference
 from java.util.concurrent.locks import ReentrantLock
 from java.util.function import Function
+from jarray import array
 
 P = MachineDemo.plant
 LOG = system.util.getLogger("MachineDemo.jog")
@@ -28,6 +33,13 @@ AFTER_RELEASE_MS = 250
 # How late the gateway may get to a release whose page is being loaded again, ms.
 LOAD_MARGIN_MS = 1000
 
+# In the gateway's data directory: the bit of the jog that is under way, or nothing.
+RECORD = "machine-demo-jog.txt"
+
+# How long a bit that was cleared after a start of the gateway is looked at again, ms: a tag provider that is
+# still loading can bring the old value back.
+SETTLE_MS = 2000
+
 
 def _store(name):
 	# In the gateway's globals, so that a project scan in the middle of a press does not lose it.
@@ -36,15 +48,15 @@ def _store(name):
 
 
 def _held():
-	"""The jogs under way: {"session page": {"since": ms, "ending": why, or "", "on": _connection()}}."""
+	"""The jog under way, if any: {"session page": {"bit": tag, "since": ms, "ending": why, or "", "on": _connection()}}."""
 	return _store("held")
 
 
-def _lock(key):
-	"""One page's presses and releases take turns, so that a release is never overtaken by its press."""
+def _lock():
+	"""All presses and releases take turns: a release is never overtaken by its press, nor one page's press by another's."""
 	locks = _store("locks")
-	locks.putIfAbsent(key, ReentrantLock())
-	return locks.get(key)
+	locks.putIfAbsent("all", ReentrantLock())
+	return locks.get("all")
 
 
 def _key(component):
@@ -56,15 +68,55 @@ def _button(component):
 	return "%s %s" % (_key(component), component.meta.name)
 
 
-def _clear():
-	"""Write both bits False without reading them first; return what was refused or failed, as text."""
+def _clear(bits):
+	"""Write these bits False without reading them first; return what was refused or failed, as text."""
 	# A PLC tag reads its old value until the next poll, so what it reads now decides nothing.
 	try:
-		quals = system.tag.writeBlocking([P.tag(b) for b in BITS], [False, False])
+		quals = system.tag.writeBlocking([P.tag(b) for b in bits], [False] * len(bits))
 	except (Exception, Throwable) as e:
 		# Nobody knows what arrived: the same as refused, so it is tried again.
-		return ["%s: the write failed, %s" % (" and ".join(BITS), e)]
-	return ["%s: %s" % (b, q) for b, q in zip(BITS, quals) if not q.isGood()]
+		return ["%s: the write failed, %s" % (" and ".join(bits), e)]
+	return ["%s: %s" % (b, q) for b, q in zip(bits, quals) if not q.isGood()]
+
+
+def _recordPath():
+	from com.inductiveautomation.ignition.gateway import IgnitionGateway
+	return Paths.get(IgnitionGateway.get().getSystemManager().getDataDir().getAbsolutePath(), array([RECORD], String))
+
+
+def _record(bit):
+	"""Put on disk which bit is about to be set, or "" for none. It is there when this returns."""
+	path = _recordPath()
+	new = path.resolveSibling(RECORD + ".new")
+	stream = FileOutputStream(new.toFile())
+	try:
+		stream.write(String(bit).getBytes("UTF-8"))
+		stream.getFD().sync()
+	finally:
+		stream.close()
+	# Swapped in whole: a kill in the middle leaves the old record or the new one.
+	Files.move(new, path, array([StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING], CopyOption))
+	try:
+		folder = FileChannel.open(path.getParent(), array([StandardOpenOption.READ], OpenOption))
+		try:
+			folder.force(True)
+		finally:
+			folder.close()
+	except (Exception, Throwable) as e:
+		LOG.debugf("this system cannot flush a folder: %s", unicode(e))
+
+
+def _recover():
+	"""Once after each start of the gateway: take up the jog that was under way when it stopped, to end it."""
+	# The gateway's globals are empty after a start, and outlive a project that is loaded again.
+	if _store("started").get("read"):
+		return
+	path = _recordPath()
+	bit = unicode(String(Files.readAllBytes(path), "UTF-8")).strip() if Files.exists(path, array([], LinkOption)) else u""
+	if bit in BITS and not _held():
+		_held().put("before the start", {"bit": bit, "since": JSystem.currentTimeMillis(), "on": None,
+		                                 "ending": "the gateway stopped while it was held", "settle": SETTLE_MS})
+	_store("started").put("read", True)
 
 
 def start(component, direction, event):
@@ -73,25 +125,34 @@ def start(component, direction, event):
 	event: the button's onPointerDown, which a mouse, a finger and a pen all give."""
 	key = _key(component)
 	pressed = JSystem.currentTimeMillis()
-	lock = _lock(key)
+	lock = _lock()
 	lock.lock()
 	try:
+		_recover()
 		if _held().containsKey(key):
 			# A second finger or button, or a jog whose end was refused: end it, and start nothing.
-			_stop(key, "something else was pressed")
+			_stop(key, "something else was pressed", True)
 			return
 		if event.button != 0 or not event.isPrimary or not component.props.enabled:
 			return
 		if _released(component, pressed, event):
 			LOG.info("a press of %s was not taken: it came with a release" % component.meta.name)
 			return
-		if [k for k in list(_held().keySet()) if (_held().get(k) or {}).get("ending")]:
+		others = [j for j in [_held().get(k) for k in list(_held().keySet())] if j]
+		if [j for j in others if j["ending"]]:
 			raise P.NotDone("An earlier jog has not been cleared yet. It is tried again twice a second. "
 			                "Use the machine's own stop.")
-		# Noted before the bit is written, so there is no moment when it is on and nobody knows.
-		_held().put(key, {"since": pressed, "ending": "", "on": _connection(*key.split(" "))})
+		if others:
+			raise P.NotDone("Another screen is jogging the lift. It has to let go first.")
+		bit = BITS[0] if direction > 0 else BITS[1]
 		try:
-			P.act({"Operator/SeekLift": False, BITS[0] if direction > 0 else BITS[1]: True})
+			_record(bit)
+		except (Exception, Throwable) as e:
+			raise P.NotDone("The jog was not started: the gateway could not note it down first. %s" % e)
+		# Noted before the bit is written, so there is no moment when it is on and nobody knows.
+		_held().put(key, {"bit": bit, "since": pressed, "ending": "", "on": _connection(*key.split(" "))})
+		try:
+			P.act({"Operator/SeekLift": False, bit: True})
 		except (Exception, Throwable):
 			_end(key, "it did not start")
 			raise
@@ -130,54 +191,86 @@ def lost(component):
 	_stop(_key(component), "its button was greyed out, or its view was closed")
 
 
-def _stop(key, why):
-	"""End the jog of a page that has one; of a page that has none, write nothing."""
+def _stop(key, why, again=False):
+	"""End the jog of a page that has one; of a page that has none, write nothing.
+
+	A refusal is raised the first time. One release comes as several events: again says it once more.
+	"""
 	# Looked up under the lock: a press that is being written has noted its jog by the time this gets in.
-	lock = _lock(key)
+	lock = _lock()
 	lock.lock()
 	try:
-		bad = _end(key, why) if _held().containsKey(key) else []
+		jog = _held().get(key)
+		bad = _end(key, why) if jog else []
 	finally:
 		lock.unlock()
-	if bad:
+	if bad and (again or not jog["ending"]):
 		raise P.NotDone("The jog bit could not be cleared: %s. It is tried again twice a second. "
 		                "Use the machine's own stop." % "; ".join(bad))
 
 
 def _end(key, why):
-	"""Clear the bits; forget the jog only when they took it. Return what was refused."""
-	bad = _clear()
-	if not bad:
-		_held().remove(key)
-	elif _held().containsKey(key):
-		_held().put(key, dict(_held().get(key), ending=why))
+	"""Clear the jog's bit; forget the jog only when that was taken. Return what was refused."""
+	jog = _held().get(key)
+	# A jog that an older version started, before the project was imported, does not say which bit.
+	bad = _clear([jog["bit"]] if jog.get("bit") else BITS)
+	if bad:
+		_held().put(key, dict(jog, ending=why))
+	elif jog.get("settle"):
+		_held().put(key, dict(jog, cleared=JSystem.currentTimeMillis()))
+	else:
+		_drop(key)
 	return bad
+
+
+def _drop(key):
+	_held().remove(key)
+	try:
+		_record("")
+	except (Exception, Throwable) as e:
+		# The next start of the gateway clears a bit that is off already.
+		LOG.warn("the end of a jog could not be noted: %s" % e)
 
 
 def watch():
 	"""End every jog whose page is gone, that has lasted too long, or whose end was refused (CellSim timer)."""
 	# Nothing is written unless a jog was started here and has not been ended.
+	# A press or a release that is being written has the lock: look again on the next tick.
+	lock = _lock()
+	if not lock.tryLock():
+		return
 	try:
+		_recover()
 		for key in list(_held().keySet()):
-			jog = _held().get(key)
-			if jog is None:
-				continue
-			why = jog["ending"]
-			if not why and not _sameConnection(jog.get("on"), _connection(*key.split(" "))):
-				why = "its page is gone, or was loaded again"
-			if not why and JSystem.currentTimeMillis() - jog["since"] > HOLD_MAX_S * 1000:
-				why = "it was held for more than %.0f s" % HOLD_MAX_S
-			# A press or a release that is being written has the lock: look again on the next tick.
-			lock = _lock(key)
-			if why and lock.tryLock():
-				try:
-					bad = _end(key, why)
-				finally:
-					lock.unlock()
-				LOG.warn("jog ended, because %s%s" % (why, ": REFUSED, %s" % "; ".join(bad) if bad else ""))
+			_watch(key, _held().get(key))
 		_forget()
 	except (Exception, Throwable) as e:
 		LOG.warn("jog watch failed: %s" % e)
+	finally:
+		lock.unlock()
+
+
+def _watch(key, jog):
+	why = jog["ending"]
+	if jog.get("cleared"):
+		# After a start: off once, and still off when the tags have settled.
+		if P.readOne(jog["bit"]) is not True:
+			if JSystem.currentTimeMillis() - jog["cleared"] > jog["settle"]:
+				_drop(key)
+			return
+	if not why and not _sameConnection(jog.get("on"), _connection(*key.split(" "))):
+		why = "its page is gone, or was loaded again"
+	if not why and JSystem.currentTimeMillis() - jog["since"] > HOLD_MAX_S * 1000:
+		why = "it was held for more than %.0f s" % HOLD_MAX_S
+	if not why:
+		return
+	bad = _end(key, why)
+	said = "jog ended, because %s%s" % (why, ": REFUSED, %s" % "; ".join(bad) if bad else "")
+	# Tried twice a second, and said once.
+	if said != jog.get("said"):
+		LOG.warn(said)
+	if _held().containsKey(key):
+		_held().put(key, dict(_held().get(key), said=said))
 
 
 def _forget():
@@ -187,7 +280,6 @@ def _forget():
 		key = button.rsplit(" ", 1)[0]
 		if _store("releases").get(button)["at"] < old and not _held().containsKey(key):
 			_store("releases").remove(button)
-			_store("locks").remove(key)
 
 
 def _sameConnection(then, now):

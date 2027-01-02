@@ -5,7 +5,7 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "jog", "jog-pause", "jog-lost", "jog-careless", "jog-finger", "jog-mouse", "hang", "stall", "views", "badge", "pieces", "ack", "download", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 and later added or tightened;
+"stopped", "jog", "jog-pause", "jog-lost", "jog-careless", "jog-finger", "jog-mouse", "jog-reload", "hang", "stall", "views", "badge", "pieces", "ack", "download", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 and later added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
 their colours, "a11y" a header control; "racking", "scenery", "paint" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
@@ -172,6 +172,9 @@ elif batch == "jog-finger":
         s = s.replace('"%s"' % a, '"onKeyUp"' if a == "onPointerLeave" else '"onKeyDown"')
     open(f, "w", encoding="utf-8").write(s)
     edit(S + "jog/code.py", ("	if event.button != 0 or not getattr(event, \"isPrimary\", True):\n", "	if False:\n"), ("			_stop(key, \"something else was pressed\")\n", ""))
+elif batch == "jog-reload":
+    # A page that is loaded again counts as the one that was there, because its id is the same.
+    edit(S + "jog/code.py", ("	return now is None or (now != 0 and then in (None, now))\n", "	return now is None or now != 0\n"))
 elif batch == "jog-mouse":
     # The buttons listen for a mouse only. And a page that was loaded again loses its first press.
     f = V + "Manual/view.json"

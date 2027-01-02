@@ -64,6 +64,12 @@ async function finger(p) {
   return f;
 }
 const ended = async (what, ms = 4000) => { for (const n of Object.keys(BIT)) await until(`${n} cleared: ${what}`, async () => await tag(BIT[n]) === false, ms); };
+const ended1 = (n, what, ms = 4000) => until(`${n} cleared: ${what}`, async () => await tag(BIT[n]) === false, ms);
+// Another screen on Manual: a session of its own, or on Edge, which has only one, another tab.
+async function second(b, p) {
+  let t; if (EDGE) { [t] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(u => { window.open(u, '_blank', 'noopener'); }, L.url('/manual'))]); await t.setViewportSize({ width: 1366, height: 640 }); await L.settled(t); } else t = await L.open(b, '/manual');
+  await comp(t, 'Manual', 'Banner/Sim/SimMt').click(); await until('JOG to be enabled', () => comp(t, 'Manual', LIFT + 'JogUp').isEnabled()); return t;
+}
 const released = p => p.mouse.up().catch(() => {});
 
 L.run('plc', [
@@ -140,7 +146,7 @@ L.run('plc', [
   ['a release the PLC refuses is not forgotten when the other direction is pressed', async b => {
     const p = await manual(b), lock = on => rig({ configure: { parent: 'MyPlc', tags: [{ name: 'JogDown', readOnly: on }] } }), pop = p.locator('#popup-notDone');
     const shut = async () => { await pop.getByText('could not be cleared').waitFor(); await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); };
-    await press(p, 'JogDown'); await lock(true); await released(p); await shut();
+    await press(p, 'JogDown'); await lock(true); await released(p); await shut(); await rest(1000); if (await pop.isVisible()) throw new Error('one release was reported twice');
     await comp(p, 'Manual', LIFT + 'JogUp').hover(); await rest(400); await p.mouse.down(); await pop.getByText('could not be cleared').waitFor();
     if (await tag(BIT.JogUp) !== false) throw new Error('up was started while down could not be stopped');
     // The button is still held: it is not its release that clears the other bit.
@@ -161,6 +167,66 @@ L.run('plc', [
   ['a page that is loaded again takes the first press', async b => {
     const p = await manual(b); for (let i = 0; i < 2; i++) { await rest(4000); await press(p, 'JogUp'); await released(p); await ended('let go'); await p.reload(); await L.settled(p); await comp(p, 'Manual', 'Banner/Sim/SimMt').click();
       await until('JOG to be enabled', () => comp(p, 'Manual', LIFT + 'JogUp').isEnabled()); await press(p, 'JogUp'); await released(p); await ended('let go after the reload'); }
+  }],
+  ...Object.entries({ 'still the old value': READS['still the old value'], 'what was written': READS['what was written'] }).map(([reads, getter]) => [`a gateway killed during a jog ends it when it starts, on a tag that reads ${reads}, and leaves the other bit alone`, async b => {
+    await jogReads(getter);
+    for (const n of Object.keys(BIT)) {
+      const other = n === 'JogUp' ? 'JogDown' : 'JogUp', p = await manual(b); await press(p, n);
+      // Somebody else's: not this demo's to clear.
+      await L.setTags({ [BIT[other]]: true }); await rest(2000); await L.kill(p); await ended1(n, 'the gateway was killed'); await rest(4000);
+      if (await tag(BIT[other]) !== true) throw new Error(`${other}, which something else had set, was cleared`); if (await tag(BIT[n])) throw new Error(n + ' came back');
+      await bitsOff(); const q = await manual(b); await press(q, n); await released(q); await ended('the next jog');
+    }
+  }]),
+  ['a gateway killed during a jog ends it as soon as the PLC takes the write', async b => {
+    const p = await manual(b), lock = on => rig({ configure: { parent: 'MyPlc', tags: [{ name: 'JogDown', readOnly: on }] } });
+    await press(p, 'JogDown'); await lock(true); await rest(2000); await L.kill(p); await rest(5000); if (await tag(BIT.JogDown) !== true) throw new Error('the write was not refused: nothing was proved');
+    const own = await require('playwright').chromium.launch(), q = await L.open(own, '/manual');
+    try {
+      await comp(q, 'Manual', 'Banner/Sim/SimMt').click(); await until('JOG to be enabled', () => comp(q, 'Manual', LIFT + 'JogUp').isEnabled());
+      await comp(q, 'Manual', LIFT + 'JogUp').hover(); await rest(400); await q.mouse.down(); await q.locator('#popup-notDone').getByText('has not been cleared yet').waitFor(); if (await tag(BIT.JogUp)) throw new Error('up was started while down was still on');
+      await lock(false); await ended('the PLC takes writes again'); await released(q);
+    } finally { await lock(false); await own.close(); L.drop(); }
+  }],
+  ['a gateway killed with no jog under way leaves the bits alone', async b => {
+    const p = await manual(b); await press(p, 'JogUp'); await released(p); await ended('let go'); await L.setTags({ [BIT.JogUp]: true, [BIT.JogDown]: true }); await rest(2000);
+    await L.kill(p); await rest(5000); const now = await L.tags(Object.values(BIT)); if (now.join() !== 'true,true') throw new Error(`the bits something else had set are ${now}`); await bitsOff();
+  }],
+  ['two screens: while one holds a jog the other starts none, is told why, and stops nothing', async b => {
+    const a = await manual(b), c = await second(b, a), pop = c.locator('#popup-notDone');
+    for (const mine of Object.keys(BIT)) for (const theirs of Object.keys(BIT)) {
+      const when = `${mine} held, ${theirs} pressed on the other screen`, want = Object.keys(BIT).map(n => n === mine).join(); await press(a, mine);
+      const same = async what => { const now = (await L.tags(Object.values(BIT))).join(); if (now !== want) throw new Error(`${when}, ${what}: the bits are ${now}`); };
+      const before = (await rig({ stamps: Object.values(BIT) })).result.join();
+      await comp(c, 'Manual', LIFT + theirs).hover(); await rest(400); await c.mouse.down(); await pop.getByText('Another screen is jogging').waitFor(); await same('held'); await c.mouse.up(); await rest(700); await same('let go');
+      if ((await rig({ stamps: Object.values(BIT) })).result.join() !== before) throw new Error(when + ': the bits were written');
+      await comp(c, 'NotDone', 'Buttons/Close', 'notDone').click(); await pop.waitFor({ state: 'detached' }); await released(a); await ended('let go');
+      await press(c, theirs); await released(c); await ended('the other screen, once it was free');
+    }
+    await c.close();
+  }],
+  ['two screens pressed in the same instant: one jog, one told', async b => {
+    const a = await manual(b), c = await second(b, a), pops = [a, c].map(p => p.locator('#popup-notDone'));
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = [['JogUp', 'JogDown'], ['JogDown', 'JogUp'], ['JogUp', 'JogUp'], ['JogDown', 'JogDown']][i % 4];
+      await comp(a, 'Manual', LIFT + x).hover(); await comp(c, 'Manual', LIFT + y).hover(); await rest(500); await Promise.all([a.mouse.down(), c.mouse.down()]);
+      await until('one of them told', async () => (await Promise.all(pops.map(q => q.isVisible()))).some(Boolean)); await rest(300);
+      const on = (await L.tags(Object.values(BIT))).filter(Boolean).length, told = (await Promise.all(pops.map(q => q.isVisible()))).filter(Boolean).length;
+      if (on !== 1 || told !== 1) throw new Error(`${x} and ${y} at once: ${on} bits on, ${told} screens told`);
+      await Promise.all([released(a), released(c)]); await ended('both let go');
+      for (const [k, p] of [a, c].entries()) if (await pops[k].isVisible()) { await comp(p, 'NotDone', 'Buttons/Close', 'notDone').click(); await pops[k].waitFor({ state: 'detached' }); }
+    }
+    await c.close();
+  }],
+  ['a jog held while the gateway stands still ends as soon as it goes on', async b => {
+    const p = await manual(b); L.expectError(/./); await press(p, 'JogUp'); execFileSync('docker', ['pause', L.GATEWAY]);
+    try { await rest(35000); } finally { execFileSync('docker', ['unpause', L.GATEWAY]); }
+    await ended('the gateway went on', 4000); await released(p);
+  }],
+  ['a jog whose page no longer gets through to the gateway ends by itself', async b => {
+    const p = await manual(b); L.expectError(/./); await press(p, 'JogDown'); const t = Date.now();
+    // The connection stays open and nothing more arrives on it, the release included.
+    await p.evaluate(() => { WebSocket.prototype.send = () => {}; }); await released(p); await ended('nothing arrives', 36000); console.log(`      after ${((Date.now() - t) / 1000).toFixed(0)} s`);
   }],
   ['the mouse passing over JOG, and its other buttons, write nothing', async b => {
     const p = await manual(b), j = n => comp(p, 'Manual', LIFT + n);

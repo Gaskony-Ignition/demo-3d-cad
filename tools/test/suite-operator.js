@@ -102,6 +102,19 @@ test('jog: a press straight after a release does not start one', async b => {
     }
   }
 });
+test('jog: a gateway that is killed during one starts again with the lift still', async b => {
+  for (const [name, bit] of [['JogDown', 'Robot/JogDown'], ['JogUp', 'Robot/JogUp']]) {
+    await L.setTags({ 'Line/SimEnabled': true }); const p = await manual(b); await call('api.setSpeed', 5);
+    await press(p, 'Manual', SERVICE + 'R1/Service'); await tagHolds('Robot/Lift_mm', 900); await call('api.setSpeed', 1);      // room both ways
+    await comp(p, 'Manual', LIFT + 'Jogs/' + name).hover(); await p.mouse.down(); await tagIs(bit, true);
+    const from = await tag('Robot/Lift_mm'); await until('the lift to move', async () => Math.abs(await tag('Robot/Lift_mm') - from) > 150);
+    const at = await tag('Robot/Lift_mm'); await L.kill(p); await tagIs(bit, false, 4000);
+    await until('the simulation running', async () => await call('sim.ticks') > 3); const now = await tag('Robot/Lift_mm');
+    // 120 mm a second: what it still did before the kill, and no more.
+    if (Math.abs(now - at) > 130) throw new Error(`the lift went on by itself from ${at} to ${now}`);
+    await tagHolds('Robot/Lift_mm', now); await tagHolds(bit, false);
+  }
+});
 test('MOVE TO SERVICE POS, MOVE TO HOME and STOP MOTION', async b => {
   await L.call('api.setSpeed', 5);
   const p = await manual(b);

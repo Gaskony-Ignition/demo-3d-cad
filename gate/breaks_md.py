@@ -34,6 +34,7 @@ WHAT = [
     ("jog-careless", "A press forgets a release that was refused, a write that throws is not tried again, and every pointer that leaves the button writes. Any mouse button starts a jog, greyed out or not, and a press counts after its own release."),
     ("jog-finger", "Only lifting the finger ends its jog: not a slide, a cancelled touch, a second finger or a second mouse button."),
     ("jog-mouse", "The jog buttons listen for a mouse only, and a page that was loaded again loses its first press."),
+    ("jog-reload", "A page that is loaded again counts as the page that was there, and its jog goes on."),
     ("pieces", "The parts of an answer on Setup reach the browser one after the other, in sight."),
     ("ack", "The project is sound. The checks' way of acknowledging takes a greyed-out Acknowledge button for one that can be pressed."),
     ("hang", "The 3D page waits for an answer without a limit."),

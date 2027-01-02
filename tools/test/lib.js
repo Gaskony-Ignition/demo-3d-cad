@@ -3,6 +3,7 @@
 // page or the gateway says, never on a length of time.
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const { settled, watch } = require('../verify/ready.js');
 
@@ -110,6 +111,12 @@ async function open(browser, route, size = [1366, 640]) {
   return page;
 }
 
+// The gateway's process killed, as by a power cut, and started again. A page that was open is of no more use.
+async function kill(page) {
+  const docker = a => execFileSync('docker', [a, GATEWAY]); module.exports.expectError(/./);
+  docker('kill'); await page.context().close(); drop(); docker('start');
+  await until('the gateway back', async () => (await json('admin?cmd=version')).ok, 120000, 250);
+}
 // Before a test takes the gateway away: no page is left open to lose it.
 // The kept page is of no more use: a test crashed it.
 const drop = () => { held = null; };
@@ -147,4 +154,4 @@ async function run(suite, tests, setup) {
   if (!n) { console.log(`${suite}: no test ran`); bad = 1; }
   process.exitCode = bad ? 1 : 0;
 }
-module.exports = { BASE, GATEWAY, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits, leave, drop };
+module.exports = { BASE, GATEWAY, PROJECT, url, web, json, state, rig, call, tags, tag, setTags, tagHolds, fresh, until, tagIs, stateIs, comp, pathOf, settled, open, run, idpLogin, fits, leave, drop, kill };
