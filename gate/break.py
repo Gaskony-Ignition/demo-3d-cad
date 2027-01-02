@@ -5,7 +5,7 @@ Every edit must find what it breaks, or this stops: a break that did not happen 
 nothing. batches "controls" and "inner" stop each
 control doing its job; batch "page" breaks what the
 3D and CAD pages draw and say; batch "library" breaks the gateway side;
-"stopped", "jog", "jog-pause", "jog-lost", "jog-careless", "jog-finger", "jog-mouse", "jog-reload", "jog-killed", "lift-killed", "jog-killed-all", "jog-screens", "jog-instant", "jog-limit", "jog-twice", "hang", "stall", "views", "badge", "pieces", "ack", "download", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 and later added or tightened;
+"stopped", "jog", "jog-pause", "jog-lost", "jog-careless", "jog-finger", "jog-mouse", "jog-reload", "jog-killed", "lift-killed", "jog-killed-all", "jog-passing", "jog-screens", "jog-instant", "jog-limit", "jog-twice", "hang", "stall", "views", "badge", "pieces", "ack", "download", "plc", "simoff", "simoff-label", "claims", "refused", "refused-page", "setup-undoes", "setup-blind", "answers", "mixed-rows", "mixed-lamps", "mixed-raw", "fixes", "signin", "account", "upgrade" and "errors" break what 1.20.1 and later added or tightened;
 "edge", "edge-restart" and "edge-project" the Edge build; "parity" the 3D document, "overview" and "hud"
 their colours, "a11y" a header control; "racking", "scenery", "paint" and "labels" break what stands round the cell, "sweeps" and "box" the layout and
 colours the checks sweep, "setup" the first run.
@@ -178,6 +178,9 @@ elif batch == "jog-reload":
 elif batch in ("jog-killed", "lift-killed"):
     # A gateway that starts does not look whether a jog was under way.
     edit(S + "jog/code.py", ("	if bit in BITS and not _held():\n", "	if False:\n"))
+elif batch == "jog-passing":
+    # A pointer that leaves one button ends the jog of the other.
+    edit(S + "jog/code.py", ("		if jog and button and jog.get(\"button\") not in (None, button):\n", "		if False:\n"))
 elif batch == "jog-killed-all":
     # A gateway that starts writes both bits off, whether or not a jog was under way and whoever set them.
     edit(S + "jog/code.py", ("	if bit in BITS and not _held():\n", "	if not _held():\n"), ("_clear([jog[\"bit\"]] if jog.get(\"bit\") else BITS)", "_clear(BITS)"), ("		if P.readOne(jog[\"bit\"]) is not True:\n", "		if True:\n"))

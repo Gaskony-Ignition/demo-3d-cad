@@ -38,6 +38,7 @@ WHAT = [
     ("jog-killed", "A gateway that starts does not look whether a jog was under way."),
     ("lift-killed", "The same, with the simulated lift."),
     ("jog-killed-all", "A gateway that starts writes both jog bits off, whoever set them."),
+    ("jog-passing", "A pointer that leaves one jog button ends the jog of the other."),
     ("jog-screens", "Every page jogs, whether or not another one does."),
     ("jog-instant", "Two presses on two screens do not take turns."),
     ("jog-limit", "The gateway ends no jog by itself."),

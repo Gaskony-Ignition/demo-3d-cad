@@ -48,7 +48,7 @@ def _store(name):
 
 
 def _held():
-	"""The jog under way, if any: {"session page": {"bit": tag, "since": ms, "ending": why, or "", "on": _connection()}}."""
+	"""The jog under way, if any: {"session page": {"bit": tag, "button": name, "since": ms, "ending": why, or "", "on": _connection()}}."""
 	return _store("held")
 
 
@@ -131,7 +131,7 @@ def start(component, direction, event):
 		_recover()
 		if _held().containsKey(key):
 			# A second finger or button, or a jog whose end was refused: end it, and start nothing.
-			_stop(key, "something else was pressed", True)
+			_stop(key, "something else was pressed", again=True)
 			return
 		if event.button != 0 or not event.isPrimary or not component.props.enabled:
 			return
@@ -150,7 +150,7 @@ def start(component, direction, event):
 		except (Exception, Throwable) as e:
 			raise P.NotDone("The jog was not started: the gateway could not note it down first. %s" % e)
 		# Noted before the bit is written, so there is no moment when it is on and nobody knows.
-		_held().put(key, {"bit": bit, "since": pressed, "ending": "", "on": _connection(*key.split(" "))})
+		_held().put(key, {"bit": bit, "button": component.meta.name, "since": pressed, "ending": "", "on": _connection(*key.split(" "))})
 		try:
 			P.act({"Operator/SeekLift": False, bit: True})
 		except (Exception, Throwable):
@@ -173,10 +173,12 @@ def _released(component, pressed, event):
 
 def stop(component, event):
 	"""End this page's jog, if it has one. Raise NotDone if the bits refuse to be cleared."""
-	# A pointer that only passes over the button leaves it with nothing pressed.
-	if event.buttons or event.type != "pointerleave":
+	# A pointer that only passes over the button leaves it with nothing pressed. That ends a jog of this button,
+	# but not of the other one: on the way there its press can come first.
+	passing = not event.buttons and event.type == "pointerleave"
+	if not passing:
 		_store("releases").put(_button(component), {"at": JSystem.currentTimeMillis(), "stamp": event.timeStamp})
-	_stop(_key(component), "the button was let go")
+	_stop(_key(component), "the button was let go", button=component.meta.name if passing else None)
 
 
 def other(component, event):
@@ -191,16 +193,19 @@ def lost(component):
 	_stop(_key(component), "its button was greyed out, or its view was closed")
 
 
-def _stop(key, why, again=False):
+def _stop(key, why, again=False, button=None):
 	"""End the jog of a page that has one; of a page that has none, write nothing.
 
 	A refusal is raised the first time. One release comes as several events: again says it once more.
+	button: only a jog that this button started.
 	"""
 	# Looked up under the lock: a press that is being written has noted its jog by the time this gets in.
 	lock = _lock()
 	lock.lock()
 	try:
 		jog = _held().get(key)
+		if jog and button and jog.get("button") not in (None, button):
+			return
 		bad = _end(key, why) if jog else []
 	finally:
 		lock.unlock()

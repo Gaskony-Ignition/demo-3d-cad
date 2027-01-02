@@ -70,6 +70,7 @@ The test gateway has one route the release does not, `testrig` (`tools/test/rig/
 | TAKE MANUAL, BACK TO AUTO | Manual | `tools/test/suite-operator.js` "TAKE MANUAL" | operator |
 | Jog up and down: press, hold, let go, slide off | Manual | `tools/test/suite-operator.js` "jog" | operator |
 | Jog pressed again within a quarter of a second of letting go: it does not start | Manual | `tools/test/suite-operator.js` "straight after a release" | operator |
+| Jog pressed straight after the pointer comes from the other button, on a slow gateway | Manual | `tools/test/suite-operator.js` "straight from one" | operator |
 | MOVE TO HOME, MOVE TO SERVICE POS, STOP MOTION | Manual | `tools/test/suite-operator.js` "MOVE TO SERVICE" | operator |
 | Guard opened during a move | Manual | `tools/test/suite-operator.js` "open guard" | operator |
 | CUPS UP, CUPS DOWN, VACUUM ON, VACUUM OFF | Manual | `tools/test/suite-operator.js` "gripper" | operator |

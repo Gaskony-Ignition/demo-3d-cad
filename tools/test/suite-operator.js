@@ -102,6 +102,19 @@ test('jog: a press straight after a release does not start one', async b => {
     }
   }
 });
+test('jog: a press counts when the pointer comes straight from one button to the other, however slow the gateway', async b => {
+  const p = await manual(b), cpus = n => execFileSync('docker', ['update', '--cpus', String(n), L.GATEWAY]), other = { JogUp: 'JogDown', JogDown: 'JogUp' }, at = {};
+  for (const n of Object.keys(other)) { const q = await comp(p, 'Manual', LIFT + 'Jogs/' + n).boundingBox(); at[n] = [q.x + q.width / 2, q.y + q.height / 2]; }
+  cpus(0.5);                     // the gateway runs the scripts of "left" and "pressed" side by side, and here often the second one first
+  try {
+    for (let i = 0; i < 16; i++) {
+      const n = i % 2 ? 'JogUp' : 'JogDown'; await p.mouse.move(...at[other[n]]); await rest(700);
+      await Promise.all([p.mouse.move(...at[n]), p.mouse.down()]); await rest(2000); const on = await L.tags(['Robot/JogUp', 'Robot/JogDown']);
+      if (on[n === 'JogUp' ? 0 : 1] !== true || on.filter(Boolean).length !== 1) throw new Error(`press ${i + 1}, on ${n}: the bits are ${on}`);
+      await p.mouse.up(); await tagIs('Robot/' + n, false);
+    }
+  } finally { cpus(require('os').cpus().length); await p.mouse.up(); }
+});
 test('jog: a gateway that is killed during one starts again with the lift still', async b => {
   for (const [name, bit] of [['JogDown', 'Robot/JogDown'], ['JogUp', 'Robot/JogUp']]) {
     await L.setTags({ 'Line/SimEnabled': true }); const p = await manual(b); await call('api.setSpeed', 5);

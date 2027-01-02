@@ -25,6 +25,7 @@ b answers "ONLY='Setup shows the answer' WAIT_MS=60000 $O"
 for m in rows lamps raw; do b mixed-$m "ONLY='reply on the page' $O" "ONLY='a step that fails' $O" "ONLY='with the line stopped changes' $O"; done
 b jog-pause "ONLY='straight after' $O"
 b lift-killed "ONLY='is killed' WAIT_MS=40000 $O"
+b jog-passing "ONLY='straight from one' WAIT_MS=20000 $O"
 b pieces "ONLY='never draws' $O"
 b ack "d=\$(mktemp -d); cp -r tools project \$d; cd \$d; sed -i 's/ && await ack.isEnabled()//' tools/verify/ready.js; ONLY='acknowledge all' $O"
 b hang "ONLY='that hangs' WAIT_MS=20000 $M"

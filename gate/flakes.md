@@ -1,5 +1,15 @@
 # Flakes
 
+**A press on JOG that started nothing**, in `operator` on commit `57cb1d5`:
+
+```text
+FAIL  jog: held it moves, let go it stops, both ways: tag Robot/JogUp = true: not within 20 s (last: "Robot/JogUp is false")
+```
+
+Found and fixed. The pointer left JOG - and pressed JOG + a few milliseconds later. Perspective runs the two scripts side by side, and when
+"left" came last it ended the jog that the press had just started. On a gateway slowed to half a processor 23 of 40 such presses were lost. A
+pointer that only leaves a button now ends no jog but that button's own; letting go still ends any.
+
 **The HD pages were not ready in a minute**, in `look` on commit `c7511d9`:
 
 ```text
